@@ -1,0 +1,86 @@
+import { useCallback, useState } from 'react'
+import '@/features/landing/styles/landing.css'
+import type { AuthMode, LandingPageProps } from '@/features/landing/types'
+import { Navbar } from '@/features/landing/components/Navbar'
+import { HeroSection } from '@/features/landing/components/HeroSection'
+import { CampaignSection } from '@/features/landing/components/CampaignSection'
+import { DonationInfoSection } from '@/features/landing/components/DonationInfoSection'
+import { HowToDonateSection } from '@/features/landing/components/HowToDonateSection'
+import { DonationTrackingSection } from '@/features/landing/components/DonationTrackingSection'
+import { TestimonialSection } from '@/features/landing/components/TestimonialSection'
+import { FAQSection } from '@/features/landing/components/FAQSection'
+import { CTASection } from '@/features/landing/components/CTASection'
+import { Footer } from '@/features/landing/components/Footer'
+
+interface AuthState {
+  isOpen: boolean
+  mode: AuthMode
+}
+
+/**
+ * Landing Page DONDU.
+ *
+ * Integrasi autentikasi:
+ * - Navbar, CTA, dan tombol donasi memanggil `onOpenAuth(mode)`.
+ * - Bila prop `AuthModal` diberikan (AuthModal milik anggota 2), LandingPage
+ *   merender modal tersebut dengan kontrak `AuthModalProps`.
+ */
+export default function LandingPage({ onOpenAuth, AuthModal }: LandingPageProps) {
+  const [auth, setAuth] = useState<AuthState>({ isOpen: false, mode: 'login' })
+  const [query, setQuery] = useState('')
+
+  const openAuth = useCallback(
+    (mode: AuthMode) => {
+      setAuth({ isOpen: true, mode })
+      onOpenAuth?.(mode)
+    },
+    [onOpenAuth],
+  )
+
+  const closeAuth = useCallback(() => {
+    setAuth((current) => ({ ...current, isOpen: false }))
+  }, [])
+
+  const switchAuthMode = useCallback((mode: AuthMode) => {
+    setAuth({ isOpen: true, mode })
+  }, [])
+
+  return (
+    <div className="landing-root">
+      <a
+        href="#konten-utama"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-[13px] focus:font-medium focus:text-white"
+      >
+        Lewati ke konten utama
+      </a>
+
+      <Navbar onOpenAuth={openAuth} query={query} onQueryChange={setQuery} />
+
+      <main id="konten-utama">
+        <HeroSection />
+        <CampaignSection
+          query={query}
+          onDonate={() => openAuth('login')}
+          onResetQuery={() => setQuery('')}
+        />
+        <DonationInfoSection />
+        <HowToDonateSection />
+        <DonationTrackingSection />
+        <TestimonialSection />
+        <FAQSection />
+        <CTASection onOpenAuth={openAuth} />
+      </main>
+
+      <Footer />
+
+      {AuthModal ? (
+        <AuthModal
+          isOpen={auth.isOpen}
+          mode={auth.mode}
+          onClose={closeAuth}
+          onSwitchMode={switchAuthMode}
+        />
+      ) : null}
+    </div>
+  )
+}
