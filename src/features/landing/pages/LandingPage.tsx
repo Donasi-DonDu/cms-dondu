@@ -1,49 +1,57 @@
-import { useCallback, useState } from 'react'
-import '@/features/landing/styles/landing.css'
-import type { AuthMode, LandingPageProps } from '@/features/landing/types'
-import { Navbar } from '@/features/landing/components/Navbar'
-import { HeroSection } from '@/features/landing/components/HeroSection'
-import { CampaignSection } from '@/features/landing/components/CampaignSection'
-import { DonationInfoSection } from '@/features/landing/components/DonationInfoSection'
-import { HowToDonateSection } from '@/features/landing/components/HowToDonateSection'
-import { DonationTrackingSection } from '@/features/landing/components/DonationTrackingSection'
-import { TestimonialSection } from '@/features/landing/components/TestimonialSection'
-import { FAQSection } from '@/features/landing/components/FAQSection'
-import { CTASection } from '@/features/landing/components/CTASection'
-import { Footer } from '@/features/landing/components/Footer'
+import { useCallback, useState } from "react";
+import "@/features/landing/styles/landing.css";
+import type { AuthMode, LandingPageProps } from "@/features/landing/types";
+import { Navbar } from "@/features/landing/components/Navbar";
+import { HeroSection } from "@/features/landing/components/HeroSection";
+import { CampaignSection } from "@/features/landing/components/CampaignSection";
+import { DonationInfoSection } from "@/features/landing/components/DonationInfoSection";
+import { HowToDonateSection } from "@/features/landing/components/HowToDonateSection";
+import { DonationTrackingSection } from "@/features/landing/components/DonationTrackingSection";
+import { TestimonialSection } from "@/features/landing/components/TestimonialSection";
+import { FAQSection } from "@/features/landing/components/FAQSection";
+import { CTASection } from "@/features/landing/components/CTASection";
+import { Footer } from "@/features/landing/components/Footer";
 
 interface AuthState {
-  isOpen: boolean
-  mode: AuthMode
+  isOpen: boolean;
+  mode: AuthMode;
 }
 
 /**
  * Landing Page DONDU.
  *
  * Integrasi autentikasi:
- * - Navbar, CTA, dan tombol donasi memanggil `onOpenAuth(mode)`.
- * - Bila prop `AuthModal` diberikan (AuthModal milik anggota 2), LandingPage
- *   merender modal tersebut dengan kontrak `AuthModalProps`.
+ * - Navbar mengarahkan pengguna ke halaman login/register melalui route.
+ * - CTA dan tombol donasi tetap menggunakan openAuth(mode).
+ * - Bila prop AuthModal diberikan (AuthModal milik anggota 2), LandingPage
+ *   merender modal tersebut dengan kontrak AuthModalProps.
  */
-export default function LandingPage({ onOpenAuth, AuthModal }: LandingPageProps) {
-  const [auth, setAuth] = useState<AuthState>({ isOpen: false, mode: 'login' })
-  const [query, setQuery] = useState('')
+export default function LandingPage({
+  onOpenAuth,
+  AuthModal,
+}: LandingPageProps) {
+  const [auth, setAuth] = useState<AuthState>({
+    isOpen: false,
+    mode: "login",
+  });
+
+  const [query, setQuery] = useState("");
 
   const openAuth = useCallback(
     (mode: AuthMode) => {
-      setAuth({ isOpen: true, mode })
-      onOpenAuth?.(mode)
+      setAuth({ isOpen: true, mode });
+      onOpenAuth?.(mode);
     },
     [onOpenAuth],
-  )
+  );
 
   const closeAuth = useCallback(() => {
-    setAuth((current) => ({ ...current, isOpen: false }))
-  }, [])
+    setAuth((current) => ({ ...current, isOpen: false }));
+  }, []);
 
   const switchAuthMode = useCallback((mode: AuthMode) => {
-    setAuth({ isOpen: true, mode })
-  }, [])
+    setAuth({ isOpen: true, mode });
+  }, []);
 
   return (
     <div className="landing-root">
@@ -54,14 +62,14 @@ export default function LandingPage({ onOpenAuth, AuthModal }: LandingPageProps)
         Lewati ke konten utama
       </a>
 
-      <Navbar onOpenAuth={openAuth} query={query} onQueryChange={setQuery} />
+      <Navbar query={query} onQueryChange={setQuery} />
 
       <main id="konten-utama">
         <HeroSection />
         <CampaignSection
           query={query}
-          onDonate={() => openAuth('login')}
-          onResetQuery={() => setQuery('')}
+          onDonate={() => openAuth("login")}
+          onResetQuery={() => setQuery("")}
         />
         <DonationInfoSection />
         <HowToDonateSection />
@@ -82,5 +90,5 @@ export default function LandingPage({ onOpenAuth, AuthModal }: LandingPageProps)
         />
       ) : null}
     </div>
-  )
+  );
 }
