@@ -1,0 +1,36 @@
+/*
+ * Override autofill browser supaya input di modal auth tetap putih
+ * (bukan abu-abu/kuning bawaan Chrome/Safari/Firefox).
+ *
+ * PENTING: selector lintas vendor harus dipisah per aturan.
+ * Satu saja selector yang tidak dikenal browser (mis. :-moz-autofill
+ * di Chrome) membuat SELURUH daftar selector gugur.
+ */
+
+/* Chrome, Safari, Edge (Blink/WebKit) */
+.auth-modal input:-webkit-autofill,
+.auth-modal input:-webkit-autofill:hover,
+.auth-modal input:-webkit-autofill:focus,
+.auth-modal input:-webkit-autofill:active,
+.auth-modal input:-webkit-autofill:invalid,
+.auth-modal input:-webkit-autofill:selected {
+  -webkit-text-fill-color: var(--color-ink) !important;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  transition: background-color 99999s ease-out 0s !important;
+  caret-color: var(--color-ink) !important;
+}
+
+/* Firefox */
+.auth-modal input:-moz-autofill,
+.auth-modal input:-moz-autofill:hover,
+.auth-modal input:-moz-autofill:focus {
+  color: var(--color-ink) !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  transition: background-color 99999s ease-out 0s !important;
+  caret-color: var(--color-ink) !important;
+}

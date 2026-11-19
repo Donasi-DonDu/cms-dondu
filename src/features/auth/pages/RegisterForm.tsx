@@ -1,3 +1,6 @@
+import type { FormEvent } from "react";
+import { AuthInput } from "@/features/auth/components/AuthInput";
+
 interface RegisterFormProps {
   onSubmit?: (data: {
     fullName: string;
@@ -11,7 +14,7 @@ export default function RegisterForm({
   onSubmit,
   onSwitchToLogin,
 }: RegisterFormProps) {
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
@@ -26,15 +29,16 @@ export default function RegisterForm({
   return (
     <div className="w-full">
       {/* Header */}
-      <div className="mb-4">
-        <h2 className="text-[28px] font-semibold leading-[34px] text-[#008F63]">
+      <div className="mb-5">
+        <h2 className="text-[26px] font-semibold leading-8 text-brand-600">
           Belum Punya Akun?
         </h2>
 
-        <div className="mt-3 text-sm leading-[22px] text-[#171717]">
-          <p className="font-bold">Mulai langkah pertamamu untuk berbagi.</p>
-
-          <p>
+        <div className="mt-2.5 text-sm leading-[22px] text-ink">
+          <p className="font-semibold">
+            Mulai langkah pertamamu untuk berbagi.
+          </p>
+          <p className="mt-1 text-muted">
             Daftar di Dondu dan dapatkan akses untuk menemukan campaign,
             memberikan donasi uang maupun barang, serta memantau riwayat
             donasimu.
@@ -43,89 +47,57 @@ export default function RegisterForm({
       </div>
 
       {/* Register Form */}
-      <form onSubmit={handleSubmit}>
-        <div className="space-y-4">
-          {/* Nama Lengkap */}
-          <div>
-            <label
-              htmlFor="register-fullname"
-              className="mb-1.5 block text-[11px] font-normal uppercase leading-4 text-[#858585]"
-            >
-              Nama Lengkap
-            </label>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <AuthInput
+          label="Nama Lengkap"
+          name="fullName"
+          type="text"
+          autoComplete="name"
+          placeholder="Masukkan nama lengkap"
+          required
+        />
 
-            <input
-              id="register-fullname"
-              name="fullName"
-              type="text"
-              autoComplete="name"
-              required
-              className="h-10 w-full rounded-[9px] border border-[#AFAFAF] bg-white px-3 text-sm text-[#171717] outline-none focus:border-[#008F63]"
-            />
-          </div>
+        <AuthInput
+          label="Username"
+          name="username"
+          type="text"
+          autoComplete="username"
+          placeholder="Pilih username"
+          required
+        />
 
-          {/* Username */}
-          <div>
-            <label
-              htmlFor="register-username"
-              className="mb-1.5 block text-[11px] font-normal uppercase leading-4 text-[#858585]"
-            >
-              Username
-            </label>
-
-            <input
-              id="register-username"
-              name="username"
-              type="text"
-              autoComplete="username"
-              required
-              className="h-10 w-full rounded-[9px] border border-[#AFAFAF] bg-white px-3 text-sm text-[#171717] outline-none focus:border-[#008F63]"
-            />
-          </div>
-
-          {/* Alamat Email */}
-          <div>
-            <label
-              htmlFor="register-email"
-              className="mb-1.5 block text-[11px] font-normal uppercase leading-4 text-[#858585]"
-            >
-              Alamat Email
-            </label>
-
-            <input
-              id="register-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              className="h-10 w-full rounded-[9px] border border-[#AFAFAF] bg-white px-3 text-sm text-[#171717] outline-none focus:border-[#008F63]"
-            />
-          </div>
-        </div>
+        <AuthInput
+          label="Alamat Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="nama@email.com"
+          required
+        />
 
         {/* Submit Button */}
         <button
           type="submit"
-          className="mt-9 h-10 w-full rounded-[9px] bg-[#008F63] text-[13px] font-semibold text-white transition-colors hover:bg-[#007A54]"
+          className="mt-4 h-11 w-full rounded-[10px] bg-brand-600 text-sm font-semibold text-white transition hover:bg-brand-700"
         >
           Konfirmasi
         </button>
       </form>
 
       {/* Login Link */}
-      <p className="mt-4 text-center text-[13px] leading-5 text-[#171717]">
-        Sudah Memiliki akun?
+      <p className="mt-4 text-center text-[13px] leading-5 text-ink">
+        Sudah memiliki akun?{" "}
         <button
           type="button"
           onClick={onSwitchToLogin}
-          className="ml-8 font-semibold text-[#008F63]"
+          className="font-semibold text-brand-600 hover:underline"
         >
           Masuk
         </button>
       </p>
 
       {/* Disclaimer */}
-      <p className="mt-4 text-center text-[10px] leading-[14px] text-[#999999]">
+      <p className="mt-3 text-center text-[10px] leading-4 text-muted">
         Dengan mendaftar di Dondu, kamu menyetujui kebijakan privasi dan
         ketentuan layanan yang berlaku.
       </p>
