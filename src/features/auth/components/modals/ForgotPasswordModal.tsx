@@ -23,56 +23,49 @@ export default function ForgotPasswordForm({
   return (
     <div className="w-full">
       {/* Header */}
-      <div className="mb-5">
-        <h2 className="text-[26px] font-semibold leading-8 text-brand-600">
+      <div className="mb-[clamp(14px,1.35vw,26px)]">
+        <h2 className="text-[clamp(21px,1.46vw,28px)] font-semibold leading-[1.25] text-[#06865d]">
           Lupa Password?
         </h2>
 
-        <p className="mt-2 text-sm leading-[22px] text-ink">
+        <p className="mt-[clamp(8px,0.75vw,14px)] max-w-[34em] text-[clamp(13.5px,0.78vw,15px)] leading-[1.65] text-[#171717]">
           Masukkan email yang terdaftar di akun Dondu, kami akan mengirimkan
           kode OTP untuk mengatur ulang password-mu.
         </p>
       </div>
 
       {/* Forgot Password Form */}
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit}>
         <AuthInput
           id="forgot-password-email"
-          label="Alamat Email"
+          label="Email"
           type="email"
           autoComplete="email"
-          placeholder="nama@email.com"
+          placeholder="xxxx@gmail.com"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           required
         />
 
-        {/* Submit Button */}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="h-11 w-full rounded-[10px] bg-brand-600 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {submitting ? "Mengirim..." : "Kirim"}
-        </button>
+        {/* Buttons */}
+        <div className="mt-[clamp(16px,1.35vw,26px)] flex flex-wrap items-center justify-end gap-[10px]">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="h-[clamp(38px,2.3vw,44px)] rounded-[8px] border border-[#bdbdbd] px-[clamp(18px,1.35vw,26px)] text-[clamp(12.5px,0.7vw,13px)] font-medium text-[#171717] transition hover:bg-[#f5f5f5]"
+          >
+            Kembali
+          </button>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="h-[clamp(38px,2.3vw,44px)] min-w-[110px] rounded-[8px] bg-[#06865d] px-[clamp(18px,1.35vw,26px)] text-[clamp(12.5px,0.7vw,13px)] font-semibold text-white transition hover:bg-[#05724f] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting ? "Mengirim..." : "Kirim"}
+          </button>
+        </div>
       </form>
-
-      {/* Cancel Button */}
-      <div className="mt-2 text-center">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="text-xs font-semibold text-brand-600 transition hover:underline"
-        >
-          Batal
-        </button>
-      </div>
-
-      {/* Disclaimer */}
-      <p className="mt-4 px-1 text-center text-[10px] leading-[14px] text-muted">
-        Dengan mengirimkan email melalui Dondu, kamu menyetujui penggunaan data
-        sesuai dengan kebijakan privasi dan ketentuan layanan yang berlaku.
-      </p>
     </div>
   );
 }

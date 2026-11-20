@@ -65,7 +65,16 @@
   text-align: left;
 }
 
+/* Scroll mulus untuk tautan anchor (navbar, tombol, footer). */
+:root:has(.landing-root) {
+  scroll-behavior: smooth;
+}
+
 .landing-root {
+  /* Membuat stacking context supaya lingkaran dekoratif (-z-10) tampil di atas
+     warna latar tetapi tetap di belakang konten. */
+  position: relative;
+  isolation: isolate;
   min-height: 100svh;
   overflow-x: clip;
   text-align: left;
@@ -144,6 +153,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root:has(.landing-root) {
+    scroll-behavior: auto;
+  }
+
   .landing-root *,
   .landing-root *::before,
   .landing-root *::after {

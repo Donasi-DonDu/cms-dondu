@@ -44,10 +44,14 @@ export function DonationInfoSection() {
   const [first, second, third] = JOURNEY_STEPS
 
   return (
-    <section id="transparansi" className="relative scroll-mt-24 overflow-hidden py-14 sm:py-16">
-      <Blob className="top-[-8rem] left-[-10rem] size-[26rem] opacity-70" tone="mint" />
-      <Blob className="right-[-12rem] bottom-[-6rem] size-[30rem] opacity-60" tone="soft" />
-      <Blob className="top-1/3 left-1/2 size-[18rem] -translate-x-1/2 opacity-50" tone="brand" />
+    <section id="transparansi" className="relative scroll-mt-24 py-14 sm:py-16">
+      {/* Latar section sedikit lebih abu daripada section lain, seperti pada desain. */}
+      <div className="absolute inset-0 -z-10 bg-soft" aria-hidden="true" />
+      <Blob tone="soft" edge="left" className="top-[-6rem] left-[-16rem] size-[40rem]" />
+      <Blob tone="mint" edge="left" className="top-[26rem] left-[-14rem] size-[24rem]" />
+      <Blob tone="soft" edge="right" className="top-[24rem] right-[-12rem] size-[28rem]" />
+      <Blob tone="mint" edge="left" className="bottom-[-10rem] left-[-9rem] size-[24rem]" />
+      <Blob tone="soft" edge="right" className="right-[-8rem] bottom-[-9rem] size-[26rem]" />
 
       <div className="container-x relative">
         <SectionHeading

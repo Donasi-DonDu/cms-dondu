@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
-import heroImage from "../../../assets/hero.png";
+import TermsModal from "@/features/auth/components/modals/TermsModal";
+import PrivacyPolicyModal from "@/features/auth/components/modals/PrivacyPolicyModal";
+
+import "@/features/auth/styles/auth.css";
 
 type DocumentType = "terms" | "privacy" | null;
 
@@ -38,61 +41,6 @@ function EyeIcon({ visible }: { visible: boolean }) {
   );
 }
 
-interface DocumentModalProps {
-  type: Exclude<DocumentType, null>;
-  onClose: () => void;
-}
-
-function DocumentModal({ type, onClose }: DocumentModalProps) {
-  const isTerms = type === "terms";
-
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 px-4 py-6 backdrop-blur-sm"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="w-full max-w-[650px] max-h-[85vh] overflow-y-auto rounded-[20px] bg-white p-7 shadow-2xl sm:p-10"
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold text-[#00875e]">
-            {isTerms ? "Syarat & Ketentuan" : "Kebijakan Privasi"}
-          </h2>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-2xl text-gray-500 hover:bg-gray-100"
-            aria-label="Tutup"
-          >
-            &times;
-          </button>
-        </div>
-
-        <div className="mt-6 border-t border-gray-100 pt-6">
-          <p className="text-sm leading-7 text-gray-600">
-            {isTerms
-              ? "Konten Syarat & Ketentuan Dondu akan ditampilkan di sini."
-              : "Konten Kebijakan Privasi Dondu akan ditampilkan di sini."}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-8 h-11 w-full rounded-lg bg-[#00875e] text-sm font-semibold text-white hover:bg-[#00734f]"
-        >
-          Tutup
-        </button>
-      </div>
-    </div>
-  );
-}
-
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -108,6 +56,19 @@ export default function RegisterPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [openedTerms, setOpenedTerms] = useState(false);
   const [error, setError] = useState("");
+
+  const openDocument = (type: Exclude<DocumentType, null>) => {
+    setDocumentType(type);
+
+    if (type === "terms") setOpenedTerms(true);
+  };
+
+  const handleAcceptDocument = () => {
+    setAcceptedTerms(true);
+    setOpenedTerms(true);
+    setDocumentType(null);
+    setError("");
+  };
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -139,81 +100,66 @@ export default function RegisterPage() {
   };
 
   const inputClass =
-    "h-[46px] w-full rounded-[10px] border border-[#bdbdbd] bg-white px-[19px] text-[13px] text-[#222] outline-none transition placeholder:text-[#b8b8b8] focus:border-[#00875e] focus:ring-2 focus:ring-[#00875e]/10";
+    "h-[clamp(34px,4.6vh,44px)] w-full rounded-[10px] border border-[#bdbdbd] bg-white px-[clamp(12px,1vw,19px)] text-[clamp(12.5px,0.7vw,13px)] text-[#222] outline-none transition placeholder:text-[#b8b8b8] focus:border-[#06865d] focus:ring-2 focus:ring-[#06865d]/10";
 
-  const labelClass = "mb-[5px] block text-[13px] font-normal text-[#222]";
+  const labelClass =
+    "mb-[4px] block text-[clamp(12px,0.7vw,13px)] font-normal text-[#222]";
 
   return (
-    <main className="relative min-h-screen w-full overflow-hidden bg-[#07865f]">
-      {/* BACKGROUND IMAGE */}
-      <div
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: `url(${heroImage})`,
-        }}
-      />
-
-      {/* GREEN OVERLAY */}
-      <div className="fixed inset-0 bg-gradient-to-r from-[#00875f]/90 via-[#168f72]/65 to-[#d4d9c5]/45" />
-
-      {/* DECORATIVE CIRCLES */}
-      <div className="pointer-events-none fixed -left-[180px] top-[15%] h-[570px] w-[570px] rounded-full bg-[#21a985]/25" />
-
-      <div className="pointer-events-none fixed -left-[80px] bottom-[10%] h-[280px] w-[280px] rounded-full bg-white/10" />
-
+    <main className="auth-page bg-white">
       {/* MAIN CONTAINER */}
-      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1920px] items-center px-6 py-8 sm:px-10 lg:px-[6.6%]">
-        <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_642px] lg:gap-[70px]">
+      <div className="relative z-10 mx-auto flex min-h-full w-full max-w-[1920px] items-center px-[clamp(18px,4vw,40px)] py-[clamp(20px,4vw,32px)] lg:px-[6.6%]">
+        <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(340px,33.4vw)] lg:gap-[70px]">
           {/* LEFT SIDE */}
-          <section className="flex min-h-[800px] flex-col justify-between py-5 lg:min-h-[850px] lg:py-5">
+          <section className="flex flex-col justify-between gap-[clamp(18px,3vw,48px)] py-[clamp(8px,2vw,20px)] lg:max-h-[min(760px,84vh)] lg:self-center">
             {/* LOGO */}
             <div>
-              <h1 className="text-[34px] font-extrabold leading-none tracking-tight text-white">
+              <h1 className="text-[clamp(24px,1.77vw,34px)] font-extrabold leading-none tracking-tight text-[#06865d]">
                 DONDU
               </h1>
 
-              <p className="mt-[2px] text-[7px] font-medium text-white/90">
+              <p className="mt-[2px] text-[8px] font-medium text-[#94a29b]">
                 Donasi Lebih Mudah, Kebaikan Lebih Luas
               </p>
             </div>
 
             {/* HERO CONTENT */}
-            <div className="my-10 max-w-[720px]">
-              <h2 className="text-[38px] font-bold leading-[1.22] tracking-[-1px] text-white sm:text-[46px] lg:text-[48px]">
+            <div className="max-w-[720px]">
+              <h2 className="text-[clamp(28px,2.5vw,48px)] font-bold leading-[1.18] tracking-[-1px] text-[#12211c]">
                 Mulai Menjadi Bagian Dari
                 <br />
                 Kebaikan
               </h2>
 
-              <p className="mt-[22px] max-w-[650px] text-[20px] leading-[1.75] text-white sm:text-[22px] lg:text-[24px]">
+              <p className="mt-[clamp(12px,1.15vw,22px)] max-w-[34em] text-[clamp(15px,1.25vw,24px)] leading-[1.6] text-[#5b6b64]">
                 Buat akun Dondu untuk menemukan campaign, memberikan donasi uang
                 maupun barang, dan memantau donasi yang telah kamu berikan.
               </p>
             </div>
 
             {/* BOTTOM TEXT */}
-            <p className="ml-[2px] text-[14px] font-semibold text-white">
+            <p className="ml-[2px] text-[14px] font-semibold text-[#06865d]">
               Platform donasi uang &amp; barang
             </p>
           </section>
 
           {/* RIGHT SIDE - REGISTER CARD */}
           <section className="flex w-full items-center justify-center">
-            <div className="w-full rounded-[22px] bg-white px-7 py-9 shadow-[0_15px_50px_rgba(0,0,0,0.10)] sm:px-10 sm:py-10 lg:px-[44px] lg:py-[54px]">
+            <div className="w-full max-w-[642px] rounded-[22px] border border-[#e9edeb] bg-white px-[clamp(20px,2.1vw,40px)] py-[clamp(16px,3.2vh,54px)] shadow-[0_18px_50px_-32px_rgba(16,24,21,0.18)]">
               {/* CARD HEADING */}
-              <div className="mb-[23px]">
-                <h2 className="text-[27px] font-semibold leading-tight tracking-[-0.5px] text-[#00875e] sm:text-[28px]">
+              <div className="mb-[clamp(10px,1.6vh,24px)]">
+                <h2 className="text-[clamp(20px,1.46vw,28px)] font-semibold leading-tight tracking-[-0.5px] text-[#06865d]">
                   Belum Punya Akun?
                 </h2>
 
-                <p className="mt-[13px] text-[14px] leading-[23px] text-[#171717]">
+                <p className="mt-[clamp(6px,0.65vw,12px)] text-[clamp(13px,0.78vw,15px)] leading-[1.65] text-[#171717]">
                   Daftar untuk mulai menemukan dan menyalurkan bantuan melalui
                   Dondu
                 </p>
               </div>
 
               {/* REGISTER FORM */}
-              <form onSubmit={handleSubmit} className="space-y-[14px]">
+              <form onSubmit={handleSubmit} className="space-y-[clamp(7px,1.7vh,18px)]">
                 {/* FULL NAME */}
                 <div>
                   <label htmlFor="fullName" className={labelClass}>
@@ -285,7 +231,7 @@ export default function RegisterPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-[17px] top-1/2 -translate-y-1/2 text-[#888] hover:text-[#00875e]"
+                      className="absolute right-[17px] top-1/2 -translate-y-1/2 text-[#888] hover:text-[#06865d]"
                       aria-label="Tampilkan atau sembunyikan password"
                     >
                       <EyeIcon visible={showPassword} />
@@ -315,7 +261,7 @@ export default function RegisterPage() {
                       onClick={() =>
                         setShowConfirmPassword(!showConfirmPassword)
                       }
-                      className="absolute right-[17px] top-1/2 -translate-y-1/2 text-[#888] hover:text-[#00875e]"
+                      className="absolute right-[17px] top-1/2 -translate-y-1/2 text-[#888] hover:text-[#06865d]"
                       aria-label="Tampilkan atau sembunyikan konfirmasi password"
                     >
                       <EyeIcon visible={showConfirmPassword} />
@@ -325,41 +271,41 @@ export default function RegisterPage() {
 
                 {/* TERMS AND PRIVACY */}
                 <div className="pt-[2px]">
-                  <p className="text-[12px] leading-[17px] text-[#999]">
+                  <p className="text-[clamp(11px,0.63vw,12px)] leading-[1.45] text-[#999]">
                     Dengan mendaftar, kamu menyetujui{" "}
                     <button
                       type="button"
-                      onClick={() => setDocumentType("terms")}
-                      className="font-semibold underline underline-offset-2 hover:text-[#00875e]"
+                      onClick={() => openDocument("terms")}
+                      className="font-semibold underline underline-offset-2 hover:text-[#06865d]"
                     >
                       Syarat &amp; Ketentuan
                     </button>{" "}
                     dan{" "}
                     <button
                       type="button"
-                      onClick={() => setDocumentType("privacy")}
-                      className="font-semibold underline underline-offset-2 hover:text-[#00875e]"
+                      onClick={() => openDocument("privacy")}
+                      className="font-semibold underline underline-offset-2 hover:text-[#06865d]"
                     >
                       Kebijakan Privasi
                     </button>{" "}
                     Dondu
                   </p>
 
-                  <label className="mt-[9px] flex cursor-pointer items-start gap-[10px]">
+                  <label className="mt-[clamp(4px,0.7vh,9px)] flex cursor-pointer items-start gap-[8px]">
                     <input
                       type="checkbox"
                       checked={acceptedTerms}
                       onChange={(e) => setAcceptedTerms(e.target.checked)}
-                      className="mt-[2px] h-[14px] w-[14px] shrink-0 accent-[#00875e]"
+                      className="mt-[2px] h-[14px] w-[14px] shrink-0 accent-[#06865d]"
                     />
 
-                    <span className="text-[12px] leading-[17px] text-[#999]">
+                    <span className="text-[clamp(11px,0.63vw,12px)] leading-[1.45] text-[#999]">
                       Saya telah membaca dan menyetujui Syarat & Ketentuan
                       Dondu.
                     </span>
                   </label>
 
-                  <p className="mt-[9px] text-[12px] leading-[17px] text-[#999]">
+                  <p className="mt-[clamp(4px,0.7vh,9px)] text-[clamp(11px,0.63vw,12px)] leading-[1.4] text-[#999]">
                     Buka Syarat &amp; Ketentuan terlebih dahulu untuk
                     melanjutkan.
                   </p>
@@ -378,26 +324,27 @@ export default function RegisterPage() {
                 {/* SUBMIT BUTTON */}
                 <button
                   type="submit"
-                  className="h-[40px] w-full rounded-[9px] bg-[#00875e] text-[13px] font-semibold text-white transition duration-200 hover:bg-[#00734f] active:scale-[0.99]"
+                  className="h-[clamp(36px,4.4vh,45px)] w-full rounded-[9px] bg-[#06865d] text-[clamp(12.5px,0.7vw,13px)] font-semibold text-white transition duration-200 hover:bg-[#05724f] active:scale-[0.99]"
                 >
                   Konfirmasi
                 </button>
               </form>
 
               {/* LOGIN LINK */}
-              <div className="mt-[17px] flex items-center justify-center gap-[8px] text-[12px]">
+              <div className="mt-[clamp(10px,1.9vh,22px)] flex items-center justify-center gap-[8px] text-[clamp(11.5px,0.63vw,12px)]">
                 <span className="text-[#171717]">Sudah Memiliki akun?</span>
 
                 <Link
                   to="/login"
-                  className="font-semibold text-[#00875e] hover:underline"
+                  viewTransition
+                  className="font-semibold text-[#06865d] hover:underline"
                 >
                   Masuk
                 </Link>
               </div>
 
               {/* FOOTER */}
-              <p className="mt-[9px] text-center text-[10px] leading-[14px] text-[#999]">
+              <p className="mt-[clamp(6px,1.2vh,14px)] text-center text-[clamp(10.5px,0.58vw,11px)] leading-[1.4] text-[#999]">
                 Dengan mendaftar di Dondu, kamu menyetujui kebijakan privasi dan
                 ketentuan layanan yang berlaku.
               </p>
@@ -406,13 +353,18 @@ export default function RegisterPage() {
         </div>
       </div>
 
-      {/* DOCUMENT MODAL */}
-      {documentType && (
-        <DocumentModal
-          type={documentType}
-          onClose={() => setDocumentType(null)}
-        />
-      )}
+      {/* DOCUMENT MODALS */}
+      <TermsModal
+        isOpen={documentType === "terms"}
+        onClose={() => setDocumentType(null)}
+        onAccept={handleAcceptDocument}
+      />
+
+      <PrivacyPolicyModal
+        isOpen={documentType === "privacy"}
+        onClose={() => setDocumentType(null)}
+        onAccept={handleAcceptDocument}
+      />
     </main>
   );
 }

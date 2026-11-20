@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FAQ_ITEMS } from '@/features/landing/data/faq'
+import { Blob } from '@/features/landing/components/shared/Blob'
 import { Icon } from '@/features/landing/components/shared/Icon'
 
 export function FAQSection() {
@@ -10,7 +11,8 @@ export function FAQSection() {
   }
 
   return (
-    <section id="faq" className="scroll-mt-24 border-t border-line/70 py-16 sm:py-20">
+    <section id="faq" className="relative scroll-mt-24 py-16 sm:py-20">
+      <Blob tone="soft" edge="right" className="right-[-10rem] bottom-[-10rem] size-[38rem]" />
       <div className="container-x grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div>
           <h2 className="text-[22px] leading-tight font-semibold text-brand-700 sm:text-[26px]">
@@ -56,10 +58,17 @@ export function FAQSection() {
                   id={`faq-panel-${item.id}`}
                   role="region"
                   aria-labelledby={`faq-button-${item.id}`}
-                  hidden={!isOpen}
-                  className="pb-5"
+                  inert={!isOpen}
+                  className={[
+                    'grid transition-[grid-template-rows,opacity] duration-300 ease-out',
+                    isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+                  ].join(' ')}
                 >
-                  <p className="max-w-2xl text-[11.5px] leading-relaxed text-muted">{item.answer}</p>
+                  <div className="overflow-hidden">
+                    <p className="max-w-2xl pb-5 text-[11.5px] leading-relaxed text-muted">
+                      {item.answer}
+                    </p>
+                  </div>
                 </div>
               </div>
             )

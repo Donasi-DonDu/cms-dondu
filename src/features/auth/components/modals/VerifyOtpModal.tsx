@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   type ClipboardEvent,
@@ -17,6 +18,7 @@ interface VerifyOtpFormProps {
 }
 
 const OTP_LENGTH = 6;
+const RESEND_SECONDS = 25;
 
 export default function VerifyOtpForm({
   email,
@@ -27,11 +29,20 @@ export default function VerifyOtpForm({
   onResetError,
 }: VerifyOtpFormProps) {
   const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(""));
+  const [seconds, setSeconds] = useState(RESEND_SECONDS);
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  const otpCode = otp.join("");
-  const isComplete = otp.every((digit) => digit !== "");
+  // Hitung mundur seperti pada desain: "Tidak Menerima OTP? (25)".
+  useEffect(() => {
+    if (seconds <= 0) return;
+
+    const timer = window.setTimeout(() => {
+      setSeconds((current) => current - 1);
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [seconds]);
 
   /** Kirim kode hanya sekali — abaikan selama proses berjalan. */
   const submitCode = (code: string) => {
@@ -39,7 +50,7 @@ export default function VerifyOtpForm({
     onSubmit?.(code);
   };
 
-    const handleChange = (index: number, value: string) => {
+  const handleChange = (index: number, value: string) => {
     onResetError?.();
 
     const digit = value.replace(/\D/g, "").slice(-1);
@@ -106,6 +117,7 @@ export default function VerifyOtpForm({
     if (submitting) return;
     onResetError?.();
     setOtp(Array(OTP_LENGTH).fill(""));
+    setSeconds(RESEND_SECONDS);
     inputRefs.current[0]?.focus();
     onResend?.();
   };
@@ -113,22 +125,26 @@ export default function VerifyOtpForm({
   return (
     <div className="w-full">
       {/* Header */}
-      <div className="text-center">
-        <h2 className="text-[26px] font-semibold leading-8 text-brand-600">
+      <div>
+        <h2 className="text-[clamp(21px,1.46vw,28px)] font-semibold leading-[1.25] text-[#06865d]">
           Verifikasi OTP
         </h2>
 
-        <div className="mt-3 space-y-1">
-          <p className="text-sm leading-[22px] text-muted">
-            Kami telah mengirimkan kode OTP ke email
-          </p>
+        <p className="mt-[clamp(8px,0.75vw,14px)] max-w-[34em] text-[clamp(13.5px,0.78vw,15px)] leading-[1.65] text-[#171717]">
+          Silahkan buka email anda dan konfirmasi. Kami telah mengirimkan kode
+          otp ke email
+        </p>
 
-          <p className="text-sm font-semibold leading-5 text-ink">{email}</p>
-        </div>
+        <p className="mt-[2px] text-[clamp(13.5px,0.78vw,15px)] font-semibold leading-[1.65] text-[#171717] break-all">
+          {email}
+        </p>
       </div>
 
       {/* OTP Inputs */}
-      <div className="mt-16 flex justify-center gap-2" onPaste={handlePaste}>
+      <div
+        className="mt-[clamp(16px,1.35vw,26px)] flex flex-wrap items-center gap-[clamp(6px,0.55vw,10px)]"
+        onPaste={handlePaste}
+      >
         {otp.map((digit, index) => (
           <input
             key={index}
@@ -144,41 +160,37 @@ export default function VerifyOtpForm({
             onKeyDown={(event) => handleKeyDown(index, event)}
             aria-label={`Digit OTP ${index + 1}`}
             disabled={submitting}
-            className="h-[67px] w-[61px] rounded-[15px] border border-line bg-white text-center text-xl font-semibold text-ink outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-[clamp(46px,5vw,96px)] w-[clamp(44px,5.2vw,100px)] shrink-0 rounded-[10px] bg-[#e6e6e6] text-center text-[clamp(16px,1.35vw,26px)] font-semibold text-[#171717] outline-none transition focus:bg-[#dcdcdc] disabled:cursor-not-allowed disabled:opacity-60"
           />
         ))}
       </div>
 
-      {/* Verifikasi */}
-      <button
-        type="button"
-        disabled={!isComplete || submitting}
-        onClick={() => submitCode(otpCode)}
-        className="mt-8 h-11 w-full rounded-[10px] bg-brand-600 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {submitting ? "Memverifikasi..." : "Verifikasi"}
-      </button>
-
-      {/* Resend OTP */}
-      <div className="mt-6 text-center">
-        <p className="text-sm text-muted">Tidak menerima kode OTP?</p>
-
-        <button
-          type="button"
-          onClick={handleResend}
-          disabled={submitting}
-          className="mt-3 text-[11px] font-medium text-brand-600 hover:underline disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          Kirim Ulang
-        </button>
+      {/* Resend hint */}
+      <div className="mt-[clamp(8px,0.75vw,14px)] flex justify-end">
+        <p className="text-[12px] text-[#8a8a8a]">
+          Tidak Menerima OTP?{" "}
+          {seconds > 0 ? (
+            <span className="font-semibold text-[#3d3d3d]">({seconds})</span>
+          ) : null}
+        </p>
       </div>
 
-      {/* Kembali */}
-      <div className="mt-4 text-center">
+      {/* Kirim Ulang */}
+      <button
+        type="button"
+        onClick={handleResend}
+        disabled={submitting}
+        className="mt-[10px] h-[clamp(38px,2.3vw,44px)] w-full rounded-[8px] bg-[#06865d] text-[clamp(12.5px,0.7vw,13px)] font-semibold text-white transition hover:bg-[#05724f] disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        Kirim Ulang
+      </button>
+
+      <div className="mt-[clamp(8px,0.75vw,14px)] flex justify-center">
         <button
           type="button"
           onClick={onCancel}
-          className="text-xs font-semibold text-muted transition hover:text-brand-600"
+          disabled={submitting}
+          className="text-[clamp(11.5px,0.64vw,12px)] font-semibold text-[#06865d] transition hover:underline disabled:cursor-not-allowed disabled:opacity-60"
         >
           Kembali ke email
         </button>

@@ -6,6 +6,12 @@ interface ModalProps {
   onClose: () => void;
   label: string;
   className?: string;
+  /**
+   * Saat true, panel tidak ikut scroll: anak-anaknya yang mengatur
+   * (header tetap, body scroll, footer tetap) supaya tombol utama
+   * selalu kelihatan di layar pendek.
+   */
+  scrollBody?: boolean;
   children: ReactNode;
 }
 
@@ -14,6 +20,7 @@ export function Modal({
   onClose,
   label,
   className = "",
+  scrollBody = false,
   children,
 }: ModalProps) {
   useEffect(() => {
@@ -42,13 +49,19 @@ export function Modal({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="absolute inset-0 bg-black/50" aria-hidden="true" />
+      <div className="absolute inset-0 bg-black/55" aria-hidden="true" />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`relative max-h-[90vh] w-full max-w-[440px] overflow-y-auto rounded-2xl bg-white p-6 font-sans text-ink shadow-2xl sm:p-8 ${className}`}
+        className={[
+          "relative max-h-[90vh] w-full max-w-[min(92vw,clamp(360px,41.8vw,802px))] rounded-[20px] bg-white shadow-2xl",
+          scrollBody
+            ? "flex flex-col overflow-hidden"
+            : "overflow-y-auto px-[clamp(18px,2.9vw,56px)] py-[clamp(20px,2.7vw,52px)]",
+          className,
+        ].join(" ")}
       >
         {children}
       </div>

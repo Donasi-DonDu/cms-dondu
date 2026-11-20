@@ -1,11 +1,35 @@
 import { useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { flushSync } from "react-dom";
 
 import { NAV_LINKS } from "@/features/landing/data/site";
 import type { AuthMode } from "@/features/landing/types";
 import { Button } from "@/features/landing/components/shared/Button";
 import { Icon } from "@/features/landing/components/shared/Icon";
 import { Logo } from "@/features/landing/components/shared/Logo";
+
+const HEADER_OFFSET = 96;
+const SCROLL_SETTLE_MS = 160;
+
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function scrollToHash(href: string) {
+  const behavior: ScrollBehavior = prefersReducedMotion() ? "auto" : "smooth";
+
+  if (href === "#beranda") {
+    window.scrollTo({ top: 0, behavior });
+    return;
+  }
+
+  document.querySelector(href)?.scrollIntoView({ behavior, block: "start" });
+}
 
 interface NavbarProps {
   query: string;
@@ -17,15 +41,100 @@ export function Navbar({ query, onQueryChange }: NavbarProps) {
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [activeHref, setActiveHref] = useState(NAV_LINKS[0].href);
+  const [indicator, setIndicator] = useState<{
+    left: number;
+    width: number;
+  } | null>(null);
+
+  const listRef = useRef<HTMLUListElement>(null);
+  const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const lockUntil = useRef(0);
+
+  const syncActiveLink = useCallback(() => {
+    const atBottom =
+      window.innerHeight + window.scrollY >=
+      document.documentElement.scrollHeight - 4;
+    let current = NAV_LINKS[0].href;
+
+    if (atBottom) {
+      current = NAV_LINKS[NAV_LINKS.length - 1].href;
+    } else {
+      for (const link of NAV_LINKS) {
+        const section = document.querySelector(link.href);
+        if (
+          section &&
+          section.getBoundingClientRect().top <= HEADER_OFFSET + 80
+        ) {
+          current = link.href;
+        }
+      }
+    }
+
+    setActiveHref(current);
+  }, []);
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 8);
+    let frame = 0;
+
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 8);
+
+      if (Date.now() < lockUntil.current) {
+        lockUntil.current = Date.now() + SCROLL_SETTLE_MS;
+        return;
+      }
+
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(syncActiveLink);
+    };
 
     handleScroll();
+    syncActiveLink();
     window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleScroll);
 
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+    };
+  }, [syncActiveLink]);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const link = linkRefs.current[activeHref];
+      if (link)
+        setIndicator({ left: link.offsetLeft, width: link.offsetWidth });
+    };
+
+    measure();
+
+    const list = listRef.current;
+    if (!list) return;
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    void document.fonts?.ready.then(measure);
+
+    return () => observer.disconnect();
+  }, [activeHref]);
+
+  const handleNavClick = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    href: string,
+  ) => {
+    event.preventDefault();
+
+    flushSync(() => {
+      setIsMenuOpen(false);
+      setActiveHref(href);
+    });
+
+    lockUntil.current = Date.now() + SCROLL_SETTLE_MS;
+    scrollToHash(href);
+    window.history.replaceState(null, "", href);
+  };
 
   useEffect(() => {
     if (!isMenuOpen) return;
@@ -47,11 +156,7 @@ export function Navbar({ query, onQueryChange }: NavbarProps) {
   const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsMenuOpen(false);
-
-    document.querySelector("#kampanye")?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+    scrollToHash("#kampanye");
   };
 
   return (
@@ -69,23 +174,47 @@ export function Navbar({ query, onQueryChange }: NavbarProps) {
       >
         <Logo size="md" />
 
-        <ul className="hidden items-center gap-7 lg:flex">
-          {NAV_LINKS.map((link, index) => (
-            <li key={link.href}>
-              <a
-                href={link.href}
-                aria-current={index === 0 ? "page" : undefined}
-                className={[
-                  "relative inline-flex py-2 text-[13px] transition",
-                  index === 0
-                    ? "font-medium text-brand-600 after:absolute after:inset-x-0 after:-bottom-[18px] after:h-[3px] after:rounded-full after:bg-brand-500"
-                    : "text-muted hover:text-brand-600",
-                ].join(" ")}
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
+        <ul
+          ref={listRef}
+          className="relative hidden h-full items-center gap-7 lg:flex"
+        >
+          {NAV_LINKS.map((link) => {
+            const isActive = link.href === activeHref;
+
+            return (
+              <li key={link.href}>
+                <a
+                  ref={(node) => {
+                    linkRefs.current[link.href] = node;
+                  }}
+                  href={link.href}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={(event) => handleNavClick(event, link.href)}
+                  className={[
+                    "inline-flex py-2 text-[13px] transition-colors duration-300",
+                    isActive
+                      ? "font-medium text-brand-600"
+                      : "text-muted hover:text-brand-600",
+                  ].join(" ")}
+                >
+                  {link.label}
+                </a>
+              </li>
+            );
+          })}
+
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-0 h-[3px] rounded-full bg-brand-500"
+            style={{
+              width: indicator?.width ?? 0,
+              transform: `translateX(${indicator?.left ?? 0}px)`,
+              opacity: indicator ? 1 : 0,
+              transition: indicator
+                ? "transform 420ms cubic-bezier(0.22, 0.61, 0.36, 1), width 420ms cubic-bezier(0.22, 0.61, 0.36, 1)"
+                : "none",
+            }}
+          />
         </ul>
 
         <form
@@ -182,8 +311,14 @@ export function Navbar({ query, onQueryChange }: NavbarProps) {
               <a
                 key={link.href}
                 href={link.href}
-                onClick={() => setIsMenuOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-[13px] font-medium text-ink/80 transition hover:bg-brand-50 hover:text-brand-700"
+                onClick={(event) => handleNavClick(event, link.href)}
+                aria-current={link.href === activeHref ? "page" : undefined}
+                className={[
+                  "rounded-xl px-3 py-2.5 text-[13px] font-medium transition",
+                  link.href === activeHref
+                    ? "bg-brand-50 text-brand-700"
+                    : "text-ink/80 hover:bg-brand-50 hover:text-brand-700",
+                ].join(" ")}
               >
                 {link.label}
               </a>

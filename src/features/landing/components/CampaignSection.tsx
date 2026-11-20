@@ -3,6 +3,7 @@ import { CAMPAIGNS, CATEGORIES, FEATURED_IDS } from '@/features/landing/data/cam
 import type { Campaign, CategoryFilter } from '@/features/landing/types'
 import { CampaignCard } from '@/features/landing/components/shared/CampaignCard'
 import { CampaignCarousel } from '@/features/landing/components/shared/CampaignCarousel'
+import { Blob } from '@/features/landing/components/shared/Blob'
 import { Icon } from '@/features/landing/components/shared/Icon'
 
 interface CampaignSectionProps {
@@ -39,7 +40,10 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
   }, [filter, query])
 
   return (
-    <section id="kampanye" className="scroll-mt-24 pt-14 pb-10 sm:pt-20 sm:pb-12">
+    <section id="kampanye" className="relative scroll-mt-24 pt-14 pb-10 sm:pt-20 sm:pb-12">
+      <Blob tone="strong" edge="left" className="bottom-[-7rem] left-[-14rem] size-[34rem]" />
+      <Blob tone="soft" edge="right" className="right-[-16rem] bottom-[-2rem] size-[36rem]" />
+
       <div className="container-x">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

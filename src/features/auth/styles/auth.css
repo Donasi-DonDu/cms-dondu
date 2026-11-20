@@ -1,3 +1,102 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+/*
+ * Base halaman auth (login & register).
+ *
+ * src/index.css masih memakai style bawaan template Vite
+ * (#root dibatasi 1126px, text-align center, font system-ui).
+ * Supaya halaman auth tampil full-bleed sesuai desain tanpa
+ * mengubah style landing page, halaman auth dirender sebagai
+ * layer fixed selebar viewport dan me-reset tipografi di dalamnya.
+ */
+.auth-page {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  text-align: left;
+  font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #171717;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  animation: auth-page-in 340ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.auth-page h1,
+.auth-page h2,
+.auth-page h3,
+.auth-page h4 {
+  margin: 0;
+  font-family: inherit;
+  font-weight: 600;
+  color: inherit;
+}
+
+.auth-page p {
+  margin: 0;
+}
+
+/* Transisi masuk halaman: fade + geser halus. */
+@keyframes auth-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Cross-fade native saat pindah halaman (View Transitions API). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-page {
+    animation: none;
+  }
+}
+
+/* Panel modal auth (di-portal ke body, jadi butuh style sendiri). */
+.auth-modal {
+  font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  text-align: left;
+  color: #171717;
+  animation: auth-modal-in 260ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.auth-modal h2,
+.auth-modal h3 {
+  margin: 0;
+  font-family: inherit;
+}
+
+.auth-modal p {
+  margin: 0;
+}
+
+/* Animasi halus saat modal terbuka. */
+@keyframes auth-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-modal {
+    animation: none;
+  }
+}
+
 /*
  * Override autofill browser supaya input di modal auth tetap putih
  * (bukan abu-abu/kuning bawaan Chrome/Safari/Firefox).
@@ -12,25 +111,24 @@
 .auth-modal input:-webkit-autofill:hover,
 .auth-modal input:-webkit-autofill:focus,
 .auth-modal input:-webkit-autofill:active,
-.auth-modal input:-webkit-autofill:invalid,
-.auth-modal input:-webkit-autofill:selected {
-  -webkit-text-fill-color: var(--color-ink) !important;
+.auth-modal input:-webkit-autofill:invalid {
+  -webkit-text-fill-color: #171717 !important;
   -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
   box-shadow: 0 0 0 1000px #ffffff inset !important;
   background-color: #ffffff !important;
   background-image: none !important;
   transition: background-color 99999s ease-out 0s !important;
-  caret-color: var(--color-ink) !important;
+  caret-color: #171717 !important;
 }
 
 /* Firefox */
 .auth-modal input:-moz-autofill,
 .auth-modal input:-moz-autofill:hover,
 .auth-modal input:-moz-autofill:focus {
-  color: var(--color-ink) !important;
+  color: #171717 !important;
   box-shadow: 0 0 0 1000px #ffffff inset !important;
   background-color: #ffffff !important;
   background-image: none !important;
   transition: background-color 99999s ease-out 0s !important;
-  caret-color: var(--color-ink) !important;
+  caret-color: #171717 !important;
 }

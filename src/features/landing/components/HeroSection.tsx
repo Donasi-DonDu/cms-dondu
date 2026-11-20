@@ -90,7 +90,7 @@ export function HeroSection() {
   return (
     <section
       id="beranda"
-      className="relative overflow-hidden bg-brand-900"
+      className="relative scroll-mt-0 overflow-hidden bg-brand-900"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
@@ -113,12 +113,17 @@ export function HeroSection() {
         />
       ))}
 
+      {/* Overlay sesuai desain: hijau pekat di kiri memudar ke transparan di kanan. */}
       <div
-        className="absolute inset-0 bg-linear-to-r from-[#04382b]/95 via-[#04382b]/80 to-transparent"
+        className="absolute inset-0 bg-linear-to-r from-[#06764f] from-0% via-[#06764f]/55 via-35% to-transparent to-65%"
         aria-hidden="true"
       />
-
-      <div className="container-x relative flex min-h-[32rem] flex-col justify-center py-16 sm:min-h-[36rem] lg:min-h-[40rem] lg:py-20">
+      {/* Tepi kanan memudar ke warna latar halaman. */}
+      <div
+        className="absolute inset-y-0 right-0 w-[18%] bg-linear-to-l from-shell via-shell/40 to-transparent"
+        aria-hidden="true"
+      />
+      <div className="container-x relative flex min-h-[32rem] flex-col justify-center py-16 sm:min-h-[36rem] lg:min-h-[36.75rem] lg:py-20">
         <div key={slide.id} className="animate-rise" aria-live="polite" aria-atomic="true">
           <div className="flex flex-wrap gap-2" aria-label="Kategori campaign">
             {slide.tags.map((tag) => (

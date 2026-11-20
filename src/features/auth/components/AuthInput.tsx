@@ -9,6 +9,13 @@ interface AuthInputProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
 }
 
+/**
+ * Input form auth.
+ *
+ * Tampilan mengikuti desain Dondu 1: label kecil abu tua (bukan kapital),
+ * kotak input 42px dengan border abu, dan tombol mata di sisi kanan untuk
+ * field password.
+ */
 export function AuthInput({
   label,
   error,
@@ -26,7 +33,7 @@ export function AuthInput({
     <div>
       <label
         htmlFor={inputId}
-        className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-muted"
+        className="mb-[5px] block text-[clamp(12px,0.7vw,13px)] font-medium text-[#3d3d3d]"
       >
         {label}
       </label>
@@ -37,10 +44,10 @@ export function AuthInput({
           type={actualType}
           aria-invalid={error ? true : undefined}
           className={[
-            "h-11 w-full rounded-[10px] border bg-white px-3.5 text-sm text-ink outline-none transition",
-            "placeholder:text-muted/70",
-            "focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15",
-            error ? "border-red-500" : "border-line",
+            "h-[clamp(38px,2.2vw,42px)] w-full rounded-[10px] border bg-white px-[clamp(11px,0.75vw,14px)] text-[clamp(12.5px,0.7vw,13px)] text-[#171717] outline-none transition",
+            "placeholder:text-[#b8b8b8]",
+            "focus:border-[#06865d] focus:ring-2 focus:ring-[#06865d]/10",
+            error ? "border-red-500" : "border-[#bdbdbd]",
             isPassword ? "pr-11" : "",
           ].join(" ")}
           {...inputProps}
@@ -53,7 +60,7 @@ export function AuthInput({
             aria-label={
               isVisible ? "Sembunyikan password" : "Tampilkan password"
             }
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted transition hover:text-brand-600"
+            className="absolute right-[12px] top-1/2 -translate-y-1/2 text-[#8a8a8a] transition hover:text-[#06865d]"
           >
             {isVisible ? (
               <svg
@@ -62,12 +69,13 @@ export function AuthInput({
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="1.7"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
-                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
                 <circle cx="12" cy="12" r="3" />
+                <path d="m3 3 18 18" />
               </svg>
             ) : (
               <svg
@@ -76,14 +84,12 @@ export function AuthInput({
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="1.7"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
-                <path d="M3 3l18 18" />
-                <path d="M10.6 10.6a2 2 0 002.8 2.8" />
-                <path d="M9.9 5.2A11 11 0 0112 5c5 0 9 7 9 7a15 15 0 01-3.2 3.8" />
-                <path d="M6.6 6.6C4.2 8.2 3 12 3 12s4 7 9 7a10 10 0 004-.9" />
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
               </svg>
             )}
           </button>

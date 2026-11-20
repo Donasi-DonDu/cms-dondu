@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 import AuthModal from "../components/AuthModal";
 
-import heroImage from "../../../assets/hero.png";
+import "@/features/auth/styles/auth.css";
 
 function EyeIcon({ visible }: { visible: boolean }) {
   return visible ? (
@@ -55,74 +55,61 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="relative min-h-screen w-full overflow-hidden bg-[#087f5b]">
-      {/* Background */}
-      <div
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${heroImage})` }}
-      />
-
-      {/* Green overlay */}
-      <div className="fixed inset-0 bg-gradient-to-r from-[#00875f]/90 via-[#168f72]/65 to-[#d4d9c5]/45" />
-
-      {/* Decorative circles */}
-      <div className="pointer-events-none fixed -left-40 top-[17%] h-[500px] w-[500px] rounded-full bg-[#20a984]/25" />
-      <div className="pointer-events-none fixed -left-20 bottom-[10%] h-[280px] w-[280px] rounded-full bg-white/10" />
-
-      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1680px] flex-col justify-center px-6 py-10 sm:px-10 lg:px-[6.55%]">
-        <div className="grid flex-1 items-center gap-12 lg:grid-cols-[1fr_560px] lg:gap-16">
+    <main className="auth-page bg-white">
+      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1920px] flex-col justify-center px-[clamp(18px,4vw,40px)] py-[clamp(24px,4vw,40px)] lg:px-[6.55%]">
+        <div className="grid flex-1 items-center gap-12 lg:grid-cols-[1fr_minmax(340px,33.75vw)] lg:gap-[clamp(32px,4vw,64px)]">
           {/* Left content */}
           <section className="flex flex-col justify-between self-stretch py-5 lg:py-10">
             {/* Logo */}
             <div>
-              <div className="text-[32px] font-extrabold leading-none tracking-tight text-white">
+              <div className="text-[clamp(24px,1.67vw,32px)] font-extrabold leading-none tracking-tight text-[#06865d]">
                 DONDU
               </div>
-              <p className="mt-0.5 text-[7px] font-medium text-white/90">
+              <p className="mt-0.5 text-[8px] font-medium text-[#94a29b]">
                 Donasi Lebih Mudah, Kebaikan Lebih Luas
               </p>
             </div>
 
             {/* Hero text */}
             <div className="my-12 max-w-[650px]">
-              <h1 className="text-4xl font-bold leading-[1.2] tracking-tight text-white sm:text-5xl lg:text-[48px]">
+              <h1 className="text-[clamp(28px,2.5vw,48px)] font-bold leading-[1.15] tracking-tight text-[#12211c]">
                 Selamat Datang
                 <br />
                 Kembali!
               </h1>
 
-              <p className="mt-6 max-w-[650px] text-lg leading-[1.8] text-white sm:text-xl lg:text-[24px]">
+              <p className="mt-[clamp(14px,1.25vw,24px)] max-w-[34em] text-[clamp(15px,1.25vw,24px)] leading-[1.6] text-[#5b6b64]">
                 Masuk ke akun Dondu dan lanjutkan langkah baikmu. Temukan
                 campaign, berikan bantuan, dan pantau perjalanan donasimu.
               </p>
             </div>
 
             {/* Bottom text */}
-            <p className="ml-1 text-sm font-semibold text-white">
+            <p className="ml-1 text-sm font-semibold text-[#06865d]">
               Platform donasi uang &amp; barang
             </p>
           </section>
 
           {/* Login card */}
           <section className="flex w-full items-center justify-center">
-            <div className="w-full rounded-[22px] bg-white px-7 py-10 shadow-xl sm:px-11 sm:py-12 lg:px-[44px] lg:py-[54px]">
-              <div className="mb-5">
-                <h2 className="text-[28px] font-semibold leading-tight text-[#00875e]">
+            <div className="w-full max-w-[648px] rounded-[22px] border border-[#e9edeb] bg-white px-[clamp(22px,2.3vw,44px)] py-[clamp(26px,3.2vw,62px)] shadow-[0_18px_50px_-32px_rgba(16,24,21,0.18)]">
+              <div className="mb-[clamp(16px,1.5vw,28px)]">
+                <h2 className="text-[clamp(21px,1.46vw,28px)] font-semibold leading-[1.2] text-[#06865d]">
                   Masuk ke Dondu
                 </h2>
 
-                <p className="mt-3 text-sm leading-6 text-[#171717]">
+                <p className="mt-[clamp(8px,0.75vw,14px)] text-[clamp(13.5px,0.78vw,15px)] leading-[1.7] text-[#171717]">
                   Akses kembali akunmu untuk melanjutkan aktivitas donasi dan
                   memantau bantuanmu
                 </p>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-[15px]">
+              <form onSubmit={handleSubmit} className="space-y-[clamp(14px,1.15vw,22px)]">
                 {/* Email */}
                 <div>
                   <label
                     htmlFor="login-email"
-                    className="mb-1.5 block text-[13px] font-medium text-[#222]"
+                    className="mb-[4px] block text-[clamp(12.5px,0.7vw,13px)] font-medium text-[#222]"
                   >
                     Email
                   </label>
@@ -134,7 +121,7 @@ export default function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="h-[40px] w-full rounded-[10px] border border-[#bdbdbd] px-[18px] text-[13px] text-[#222] outline-none transition placeholder:text-[#b8b8b8] focus:border-[#00875e] focus:ring-2 focus:ring-[#00875e]/10"
+                    className="h-[clamp(38px,2.3vw,44px)] w-full rounded-[10px] border border-[#bdbdbd] px-[clamp(12px,0.95vw,18px)] text-[clamp(12.5px,0.7vw,13px)] text-[#222] outline-none transition placeholder:text-[#b8b8b8] focus:border-[#06865d] focus:ring-2 focus:ring-[#06865d]/10"
                   />
                 </div>
 
@@ -142,7 +129,7 @@ export default function LoginPage() {
                 <div>
                   <label
                     htmlFor="login-password"
-                    className="mb-1.5 block text-[13px] font-medium text-[#222]"
+                    className="mb-[4px] block text-[clamp(12.5px,0.7vw,13px)] font-medium text-[#222]"
                   >
                     Password
                   </label>
@@ -155,7 +142,7 @@ export default function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="h-[40px] w-full rounded-[10px] border border-[#bdbdbd] px-[18px] pr-12 text-[13px] text-[#222] outline-none transition placeholder:text-[#b8b8b8] focus:border-[#00875e] focus:ring-2 focus:ring-[#00875e]/10"
+                      className="h-[clamp(38px,2.3vw,44px)] w-full rounded-[10px] border border-[#bdbdbd] px-[clamp(12px,0.95vw,18px)] pr-12 text-[clamp(12.5px,0.7vw,13px)] text-[#222] outline-none transition placeholder:text-[#b8b8b8] focus:border-[#06865d] focus:ring-2 focus:ring-[#06865d]/10"
                     />
 
                     <button
@@ -166,7 +153,7 @@ export default function LoginPage() {
                           ? "Sembunyikan password"
                           : "Tampilkan password"
                       }
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[#888] transition hover:text-[#00875e]"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[#888] transition hover:text-[#06865d]"
                     >
                       <EyeIcon visible={showPassword} />
                     </button>
@@ -174,11 +161,11 @@ export default function LoginPage() {
                 </div>
 
                 {/* Forgot password */}
-                <div className="-mt-1 flex justify-end">
+                <div className="-mt-[6px] flex justify-end">
                   <button
                     type="button"
                     onClick={() => setIsForgotOpen(true)}
-                    className="text-[12px] font-medium text-[#00875e] hover:underline"
+                    className="text-[12px] font-medium text-[#06865d] hover:underline"
                   >
                     Lupa Password ?
                   </button>
@@ -187,26 +174,27 @@ export default function LoginPage() {
                 {/* Submit */}
                 <button
                   type="submit"
-                  className="mt-1 h-[40px] w-full rounded-[9px] bg-[#00875e] text-[13px] font-semibold text-white transition hover:bg-[#00734f] active:scale-[0.99]"
+                  className="h-[clamp(40px,2.35vw,45px)] w-full rounded-[9px] bg-[#06865d] text-[clamp(12.5px,0.7vw,13px)] font-semibold text-white transition hover:bg-[#05724f] active:scale-[0.99]"
                 >
                   Konfirmasi
                 </button>
               </form>
 
               {/* Register link */}
-              <div className="mt-4 flex items-center justify-center gap-2 text-[12px]">
+              <div className="mt-[22px] flex items-center justify-center gap-2 text-[12px]">
                 <span className="text-[#222]">Belum Memiliki akun?</span>
 
                 <Link
                   to="/register"
-                  className="font-semibold text-[#00875e] hover:underline"
+                  viewTransition
+                  className="font-semibold text-[#06865d] hover:underline"
                 >
                   Daftar
                 </Link>
               </div>
 
               {/* Footer */}
-              <p className="mt-2 text-center text-[10px] leading-[14px] text-[#999]">
+              <p className="mt-[16px] text-center text-[11px] leading-[15px] text-[#999]">
                 Dengan mendaftar di Dondu, kamu menyetujui kebijakan privasi dan
                 ketentuan layanan yang berlaku.
               </p>

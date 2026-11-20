@@ -1,10 +1,13 @@
 import { TESTIMONIALS } from '@/features/landing/data/testimonials'
+import { Blob } from '@/features/landing/components/shared/Blob'
 import { Icon } from '@/features/landing/components/shared/Icon'
 import { SectionHeading } from '@/features/landing/components/shared/SectionHeading'
 
 export function TestimonialSection() {
   return (
-    <section id="testimoni" className="scroll-mt-24 py-16 sm:py-20">
+    <section id="testimoni" className="relative scroll-mt-24 py-16 sm:py-20">
+      <Blob tone="strong" edge="left" className="top-[18rem] left-[-17rem] size-[40rem]" />
+      <Blob tone="soft" edge="right" className="top-[14rem] right-[-12rem] size-[36rem]" />
       <div className="container-x">
         <SectionHeading
           title="Cerita dari Mereka yang Sudah Berbagi"
@@ -17,7 +20,7 @@ export function TestimonialSection() {
           {TESTIMONIALS.map((testimonial) => (
             <figure
               key={testimonial.id}
-              className="flex h-full flex-col rounded-xl border border-brand-500/45 bg-white p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-500 hover:shadow-card"
+              className="flex h-full flex-col rounded-xl border-2 border-brand-500 bg-transparent p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-500 hover:shadow-card"
             >
               <Icon name="quote" size={22} className="text-brand-500" />
 

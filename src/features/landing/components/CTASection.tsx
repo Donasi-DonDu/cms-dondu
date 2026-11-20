@@ -8,7 +8,7 @@ interface CTASectionProps {
 
 export function CTASection({ onOpenAuth }: CTASectionProps) {
   return (
-    <section className="pb-16 sm:pb-20">
+    <section className="bg-[linear-gradient(to_bottom,transparent_60%,#dcece6)] pb-16 sm:pb-20">
       <div className="container-x">
         <div className="relative flex flex-col gap-8 overflow-hidden rounded-3xl bg-linear-to-r from-[#058d62] to-[#01ca8a] px-7 py-10 sm:px-10 sm:py-12 lg:flex-row lg:items-center lg:justify-between lg:px-14 lg:py-14">
           <div className="max-w-xl">

@@ -91,6 +91,25 @@ export function CampaignCarousel({ items }: CampaignCarouselProps) {
     setIndex(((target % total) + total) % total)
   }, [total])
 
+  // Mundur dari slide pertama: lompat (tanpa animasi) ke klon pertama lalu geser
+  // satu langkah ke slide terakhir, supaya tidak menyapu seluruh track.
+  const goPrev = useCallback(() => {
+    if (index > 0) {
+      setAnimate(true)
+      setIndex(index - 1)
+      return
+    }
+
+    setAnimate(false)
+    setIndex(total)
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        setAnimate(true)
+        setIndex(total - 1)
+      }),
+    )
+  }, [index, total])
+
   return (
     <div
       className="relative"
@@ -169,7 +188,7 @@ export function CampaignCarousel({ items }: CampaignCarouselProps) {
         <button
           type="button"
           aria-label="Kampanye sebelumnya"
-          onClick={() => goTo(index - 1)}
+          onClick={goPrev}
           className="grid size-8 place-items-center rounded-full border border-line bg-white text-ink/70 transition hover:border-brand-300 hover:text-brand-600"
         >
           <Icon name="chevron-left" size={15} />

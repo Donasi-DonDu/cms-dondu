@@ -12,6 +12,7 @@ import {
 
 import { Modal } from "@/components/ui/Modal";
 
+import "@/features/auth/styles/auth.css";
 import ForgotPasswordForm from "@/features/auth/components/modals/ForgotPasswordModal";
 import VerifyOtpForm from "@/features/auth/components/modals/VerifyOtpModal";
 import ChangePasswordForm from "@/features/auth/components/modals/ChangePasswordForm";
@@ -179,7 +180,7 @@ export default function AuthModal({
       {step === "change-password" && (
         <ChangePasswordForm
           onSubmit={handleChangePasswordSubmit}
-          onSwitchToLogin={onClose}
+          onCancel={onClose}
           submitting={submitting}
         />
       )}

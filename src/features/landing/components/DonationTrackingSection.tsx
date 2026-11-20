@@ -4,9 +4,9 @@ import { Icon } from '@/features/landing/components/shared/Icon'
 
 export function DonationTrackingSection() {
   return (
-    <section className="soft-bg relative overflow-hidden border-y border-line/70 py-16 sm:py-20">
-      <Blob className="top-[-6rem] right-[-8rem] size-[24rem] opacity-60" tone="mint" />
-      <Blob className="bottom-[-10rem] left-[-10rem] size-[28rem] opacity-50" tone="soft" />
+    <section className="relative py-16 sm:py-20">
+      <Blob tone="strong" edge="right" className="top-[-6rem] right-[-12rem] size-[44rem]" />
+      <Blob tone="soft" edge="left" className="bottom-[-12rem] left-[-14rem] size-[30rem]" />
 
       <div className="container-x relative">
         <div className="mx-auto max-w-2xl text-center">
@@ -22,9 +22,9 @@ export function DonationTrackingSection() {
           {TRACKING_FEATURES.map((feature) => (
             <article
               key={feature.id}
-              className="flex min-w-[15rem] snap-start flex-col rounded-xl border border-line bg-white p-5 shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift sm:min-w-0"
+              className="flex min-w-[15rem] snap-start flex-col rounded-xl bg-soft p-5 shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift sm:min-w-0"
             >
-              <span className="grid size-10 place-items-center rounded-full bg-brand-50 text-brand-600">
+              <span className="grid size-10 place-items-center rounded-full bg-[#e8e8e8] text-brand-600">
                 <Icon name={feature.icon} size={19} />
               </span>
               <h3 className="mt-3.5 text-[12.5px] leading-snug font-semibold text-ink">
