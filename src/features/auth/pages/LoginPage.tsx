@@ -55,37 +55,37 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="auth-page bg-white">
+    <main className="auth-page auth-page--hero">
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1920px] flex-col justify-center px-[clamp(18px,4vw,40px)] py-[clamp(24px,4vw,40px)] lg:px-[6.55%]">
         <div className="grid flex-1 items-center gap-12 lg:grid-cols-[1fr_minmax(340px,33.75vw)] lg:gap-[clamp(32px,4vw,64px)]">
           {/* Left content */}
           <section className="flex flex-col justify-between self-stretch py-5 lg:py-10">
             {/* Logo */}
             <div>
-              <div className="text-[clamp(24px,1.67vw,32px)] font-extrabold leading-none tracking-tight text-[#06865d]">
+              <div className="text-[clamp(24px,1.67vw,32px)] font-extrabold leading-none tracking-tight text-white">
                 DONDU
               </div>
-              <p className="mt-0.5 text-[8px] font-medium text-[#94a29b]">
+              <p className="mt-0.5 text-[8px] font-medium text-white/80">
                 Donasi Lebih Mudah, Kebaikan Lebih Luas
               </p>
             </div>
 
             {/* Hero text */}
             <div className="my-12 max-w-[650px]">
-              <h1 className="text-[clamp(28px,2.5vw,48px)] font-bold leading-[1.15] tracking-tight text-[#12211c]">
+              <h1 className="text-[clamp(28px,2.5vw,48px)] font-bold leading-[1.15] tracking-tight text-white">
                 Selamat Datang
                 <br />
                 Kembali!
               </h1>
 
-              <p className="mt-[clamp(14px,1.25vw,24px)] max-w-[34em] text-[clamp(15px,1.25vw,24px)] leading-[1.6] text-[#5b6b64]">
+              <p className="mt-[clamp(14px,1.25vw,24px)] max-w-[34em] text-[clamp(15px,1.25vw,24px)] leading-[1.6] text-white/85">
                 Masuk ke akun Dondu dan lanjutkan langkah baikmu. Temukan
                 campaign, berikan bantuan, dan pantau perjalanan donasimu.
               </p>
             </div>
 
             {/* Bottom text */}
-            <p className="ml-1 text-sm font-semibold text-[#06865d]">
+            <p className="ml-1 text-sm font-semibold text-white/90">
               Platform donasi uang &amp; barang
             </p>
           </section>

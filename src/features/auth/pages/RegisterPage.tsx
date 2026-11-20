@@ -106,7 +106,7 @@ export default function RegisterPage() {
     "mb-[4px] block text-[clamp(12px,0.7vw,13px)] font-normal text-[#222]";
 
   return (
-    <main className="auth-page bg-white">
+    <main className="auth-page auth-page--hero">
       {/* MAIN CONTAINER */}
       <div className="relative z-10 mx-auto flex min-h-full w-full max-w-[1920px] items-center px-[clamp(18px,4vw,40px)] py-[clamp(20px,4vw,32px)] lg:px-[6.6%]">
         <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(340px,33.4vw)] lg:gap-[70px]">
@@ -114,31 +114,31 @@ export default function RegisterPage() {
           <section className="flex flex-col justify-between gap-[clamp(18px,3vw,48px)] py-[clamp(8px,2vw,20px)] lg:max-h-[min(760px,84vh)] lg:self-center">
             {/* LOGO */}
             <div>
-              <h1 className="text-[clamp(24px,1.77vw,34px)] font-extrabold leading-none tracking-tight text-[#06865d]">
+              <h1 className="text-[clamp(24px,1.77vw,34px)] font-extrabold leading-none tracking-tight text-white">
                 DONDU
               </h1>
 
-              <p className="mt-[2px] text-[8px] font-medium text-[#94a29b]">
+              <p className="mt-[2px] text-[8px] font-medium text-white/80">
                 Donasi Lebih Mudah, Kebaikan Lebih Luas
               </p>
             </div>
 
             {/* HERO CONTENT */}
             <div className="max-w-[720px]">
-              <h2 className="text-[clamp(28px,2.5vw,48px)] font-bold leading-[1.18] tracking-[-1px] text-[#12211c]">
+              <h2 className="text-[clamp(28px,2.5vw,48px)] font-bold leading-[1.18] tracking-[-1px] text-white">
                 Mulai Menjadi Bagian Dari
                 <br />
                 Kebaikan
               </h2>
 
-              <p className="mt-[clamp(12px,1.15vw,22px)] max-w-[34em] text-[clamp(15px,1.25vw,24px)] leading-[1.6] text-[#5b6b64]">
+              <p className="mt-[clamp(12px,1.15vw,22px)] max-w-[34em] text-[clamp(15px,1.25vw,24px)] leading-[1.6] text-white/85">
                 Buat akun Dondu untuk menemukan campaign, memberikan donasi uang
                 maupun barang, dan memantau donasi yang telah kamu berikan.
               </p>
             </div>
 
             {/* BOTTOM TEXT */}
-            <p className="ml-[2px] text-[14px] font-semibold text-[#06865d]">
+            <p className="ml-[2px] text-[14px] font-semibold text-white/90">
               Platform donasi uang &amp; barang
             </p>
           </section>

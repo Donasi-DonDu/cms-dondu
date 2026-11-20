@@ -172,7 +172,7 @@ cms-dondu/
 │   └── landing/                     # 9 foto campaign (jpg)
 ├── src/
 │   ├── assets/
-│   │   └── hero.png                 # aset latar placeholder
+│   │   └── hero.png                 # foto latar Login & Register
 │   ├── components/
 │   │   └── ui/
 │   │       └── Modal.tsx            # shell modal: portal, ESC, scrim, dua mode scroll
