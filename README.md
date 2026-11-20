@@ -1,84 +1,112 @@
-# Dondu — Frontend Web Platform
+<a id="readme-top"></a>
 
-> Platform donasi uang & barang: temukan campaign, salurkan bantuan, dan pantau perjalanan donasi dalam satu tempat.
+<div align="center">
 
-[![Live](https://img.shields.io/badge/live-dondu.websocket.web.id-06865d?style=flat-square)](https://dondu.websocket.web.id)
-[![React](https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+# Dondu
 
----
+**Platform donasi uang & barang — temukan campaign, salurkan bantuan, dan pantau perjalanan donasi dalam satu tempat.**
 
-## Ringkasan
+[![React][react-shield]][react-url]
+[![TypeScript][ts-shield]][ts-url]
+[![Vite][vite-shield]][vite-url]
+[![Tailwind CSS][tailwind-shield]][tailwind-url]
+[![React Router][router-shield]][router-url]
+[![Oxlint][oxlint-shield]][oxlint-url]
 
-**Dondu** adalah aplikasi web untuk penggalangan dan penyaluran donasi. Repositori ini berisi **frontend** Dondu: landing page publik, alur autentikasi pengguna (masuk, daftar, lupa password, verifikasi OTP, ubah password), serta dokumen legal (Syarat & Ketentuan dan Kebijakan Privasi) yang ditampilkan langsung di dalam aplikasi.
+<sub>Repositori privat · frontend <em>single page application</em> · Bahasa Indonesia</sub>
 
-Antarmuka dibangun dari desain visual Dondu dengan pendekatan **fluid layout**: satu set ukuran (`clamp()`) yang menyesuaikan diri dari ponsel ~360 px hingga monitor 1920 px, tanpa lompatan breakpoint dan tanpa penskalaan paksa.
-
-| | |
-|---|---|
-| **URL produksi** | https://dondu.websocket.web.id |
-| **Stack** | React 19 · TypeScript 7 · Vite 8 · Tailwind CSS 4 · React Router 7 |
-| **Arsitektur** | Single Page Application (statis, tanpa server rendering) |
-| **Bahasa UI** | Bahasa Indonesia |
+</div>
 
 ---
 
 ## Daftar Isi
 
-- [Tampilan](#tampilan)
+- [Ringkasan](#ringkasan)
+- [Sorotan](#sorotan)
 - [Fitur](#fitur)
 - [Tech Stack](#tech-stack)
+- [Arsitektur & Routing](#arsitektur--routing)
 - [Struktur Proyek](#struktur-proyek)
 - [Menjalankan Proyek](#menjalankan-proyek)
 - [Konfigurasi](#konfigurasi)
 - [Alur Autentikasi](#alur-autentikasi)
 - [Sistem Desain & Responsivitas](#sistem-desain--responsivitas)
-- [Build & Deployment](#build--deployment)
 - [Kualitas Kode](#kualitas-kode)
 - [Batasan & Rencana Lanjutan](#batasan--rencana-lanjutan)
+- [Kontribusi](#kontribusi)
 - [Lisensi](#lisensi)
+- [Kredit](#kredit)
 
 ---
 
-## Tampilan
+## Ringkasan
 
-| Masuk (1280×720) | Daftar (1280×720) |
+**Dondu** adalah platform penggalangan dan penyaluran donasi. Repositori ini berisi **frontend** Dondu berupa *single page application*: landing page publik, alur autentikasi (masuk, daftar, lupa password, verifikasi OTP, ubah password), serta dokumen legal — Syarat & Ketentuan dan Kebijakan Privasi — yang ditampilkan langsung di dalam aplikasi.
+
+| Aspek | Keterangan |
 |---|---|
-| ![Halaman masuk](docs/screenshots/login.jpg) | ![Halaman daftar](docs/screenshots/register.jpg) |
+| Jenis proyek | Frontend SPA — hasil build statis, tanpa server rendering |
+| Stack | React 19 · TypeScript 7 · Vite 8 · Tailwind CSS 4 · React Router 7 |
+| Halaman | `/` landing · `/login` · `/register` · path lain dialihkan ke `/` |
+| Bahasa antarmuka | Bahasa Indonesia |
+| Data landing | Statis, terpusat di `src/features/landing/data/` |
+| Sumber data auth | `VITE_API_BASE_URL` (lihat [Konfigurasi](#konfigurasi)) |
+| Status repositori | Privat — **tidak menyediakan tautan demo maupun server publik** |
 
-![Halaman masuk pada 1440 px](docs/screenshots/login-wide.jpg)
+> Aplikasi dijalankan sepenuhnya secara lokal. Langkahnya ada di [Menjalankan Proyek](#menjalankan-proyek).
+
+### Sorotan
+
+- **Satu skala untuk semua layar** — ukuran halaman auth memakai `clamp()`, menyesuaikan dari ponsel ±360 px hingga monitor 1920 px tanpa lompatan breakpoint.
+- **Reset password satu alur** — tiga langkah (email → OTP → password baru) di dalam satu modal, sehingga pengguna tidak kehilangan konteks.
+- **Dokumen legal siap pakai** — Syarat & Ketentuan serta Kebijakan Privasi dibaca pada modal bertinggi tetap, dan persetujuan otomatis tercentang di form pendaftaran.
+- **Navigasi landing adaptif** — scroll-spy dengan indikator bergerak, deep-link ke seksi, serta perilaku navbar saat halaman digulir.
+- **Ramah aksesibilitas** — label eksplisit, `role="alert"` / `aria-live`, fokus terkelola di dalam modal, dan animasi dinonaktifkan pada `prefers-reduced-motion`.
+- **Tanpa UI kit & state manager eksternal** — seluruh komponen dan token desain ditulis di dalam repositori.
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
 ---
 
 ## Fitur
 
 ### Landing page
-- Hero dengan pencarian campaign, grid campaign, dan carousel.
-- Seksi informasi donasi, panduan cara berdonasi, pelacakan donasi, testimoni, dan FAQ.
-- Navigasi responsif; CTA mengarah ke halaman masuk/daftar.
+
+- **Navbar** — logo, tautan seksi dengan scroll-spy, pencarian cepat, serta tombol *Masuk* / *Daftar* yang mengarah ke `/login` dan `/register`.
+- **Hero** — foto penuh dengan overlay, kolom pencarian campaign, dan CTA utama.
+- **Campaign** — filter kategori, grid kartu campaign (target, terkumpul, progres), dan carousel.
+- **Informasi & panduan** — seksi "Lebih Dekat dengan Perjalanan Donasimu", stepper donasi uang & donasi barang, serta pelacakan donasi.
+- **Sosial proof** — enam testimoni donatur.
+- **FAQ** — akordeon dengan `aria-expanded` dan region yang konsisten.
+- **Penutup** — banner "Mulai Galang Dana", footer, dan tautan legal.
 
 ### Autentikasi
 
 | Halaman / Modal | Cakupan |
 |---|---|
-| **Masuk** | Email + password, toggle visibilitas password, tautan lupa password |
-| **Daftar** | Nama lengkap, email, nomor telepon, password + konfirmasi, persetujuan S&K |
+| **Masuk** (`/login`) | Email + password, toggle visibilitas password, tautan *Lupa Password?* |
+| **Daftar** (`/register`) | Nama lengkap, username, email, nomor telepon, password + konfirmasi, persetujuan S&K |
 | **Lupa Password** | Input email, kirim kode OTP |
-| **Verifikasi OTP** | 6 kotak input (auto-focus, paste 6 digit, submit otomatis), hitung mundur kirim ulang |
-| **Ubah Password** | Password baru + konfirmasi dengan validasi kesesuaian |
+| **Verifikasi OTP** | Enam kotak input (auto-focus, navigasi panah, *paste* 6 digit, submit otomatis), hitung mundur kirim ulang 25 detik, tautan kembali ke input email |
+| **Ubah Password** | Password baru + konfirmasi, validasi kesesuaian di sisi klien |
+
+Seluruh alur reset password diorkestrasi oleh `AuthModal.tsx` sehingga berjalan sebagai satu modal tiga langkah.
 
 ### Dokumen legal
-- **Syarat dan Ketentuan** (5 pasal) dan **Kebijakan Privasi** (6 pasal), konten terpisah di `src/features/auth/data/`.
-- Modal dengan header tetap, isi yang dapat di-scroll, dan aksi *Setuju & Kembali* yang selalu terlihat.
+
+- `LegalModal.tsx` menjadi basis tampilan: header tetap, isi yang dapat di-scroll, dan aksi *Setuju & Kembali* yang selalu terlihat.
+- **Syarat & Ketentuan** (5 pasal) dan **Kebijakan Privasi** (6 pasal), kontennya terpisah di `src/features/auth/data/`.
 - Menyetujui dokumen otomatis mencentang persetujuan pada form pendaftaran.
 
 ### Kualitas antarmuka
-- Layout fluid `clamp()` — satu basis ukuran untuk semua lebar layar.
-- Transisi halaman halus (CSS animation + View Transitions API) dan animasi modal.
-- Menghormati `prefers-reduced-motion`.
-- Form dengan label eksplisit, `aria-label` pada kontrol ikon, dan pesan error ber-`role="alert"`.
+
+- Layout fluid berbasis `clamp()` — satu basis ukuran untuk semua lebar layar.
+- Transisi halaman (CSS animation) dan *cross-fade* antar rute Login ⇄ Register memakai View Transitions API.
+- Animasi dinonaktifkan saat pengguna memilih `prefers-reduced-motion: reduce`.
+- Form dengan label eksplisit, `aria-label` pada kontrol ikon, pesan galat ber-`role="alert"`, dan banner sukses ber-`role="status"`.
+- Modal memakai portal, dapat ditutup dengan `Esc` maupun klik scrim, dan menyediakan dua mode tinggi isi (mengikuti konten atau area scroll tetap).
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
 ---
 
@@ -93,7 +121,44 @@ Antarmuka dibangun dari desain visual Dondu dengan pendekatan **fluid layout**: 
 | Routing | React Router DOM | 7.18 |
 | Linter | Oxlint | 1.90 |
 
-Tidak ada state manager eksternal maupun UI kit pihak ketiga — komponen dan token desain ditulis di dalam repositori.
+Catatan:
+
+- Tidak ada UI kit pihak ketiga maupun state manager eksternal — komponen, token desain, dan utilitas ditulis di repositori.
+- Tailwind dimuat sebagai plugin Vite; token warna, tipografi, dan animasi dideklarasikan lewat `@theme` di `src/features/landing/styles/landing.css`.
+- HTTP layer dibungkus `src/lib/api-client.ts` (`apiPost` + `ApiError`), tanpa dependensi tambahan seperti Axios.
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+---
+
+## Arsitektur & Routing
+
+```mermaid
+flowchart TD
+    Main["src/main.tsx"] --> App["src/App.tsx — BrowserRouter"]
+    App --> Landing["/ — LandingPage"]
+    App --> Login["/login — LoginPage"]
+    App --> Register["/register — RegisterPage"]
+    App --> Fallback["* — Navigate ke /"]
+
+    Landing --> Navbar["Navbar"]
+    Navbar --> Login
+    Navbar --> Register
+
+    Login --> AuthModal["AuthModal — Lupa Password"]
+    AuthModal --> StepEmail["1. Input email"]
+    StepEmail --> StepOtp["2. Verifikasi OTP"]
+    StepOtp --> StepPassword["3. Ubah password"]
+
+    Register --> Terms["TermsModal"]
+    Register --> Privacy["PrivacyPolicyModal"]
+```
+
+- Rute didefinisikan langsung di `src/App.tsx` dengan `BrowserRouter` + `Routes`.
+- Alias impor `@/` → `src/`, dikonfigurasi di `vite.config.ts` dan `tsconfig.app.json`.
+- Karena memakai *client-side routing*, server produksi **wajib** mengembalikan `index.html` untuk `/login` dan `/register` (SPA fallback). Tanpa itu, refresh di kedua rute akan menghasilkan 404.
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
 ---
 
@@ -104,53 +169,54 @@ cms-dondu/
 ├── public/
 │   ├── favicon.svg
 │   ├── icons.svg
-│   └── landing/                  # aset gambar campaign (jpg)
+│   └── landing/                     # 9 foto campaign (jpg)
 ├── src/
 │   ├── assets/
-│   │   └── hero.png              # aset latar (putih polos, siap diganti)
-│   ├── components/ui/
-│   │   └── Modal.tsx             # shell modal: portal, ESC, scrim, dua mode scroll
+│   │   └── hero.png                 # aset latar placeholder
+│   ├── components/
+│   │   └── ui/
+│   │       └── Modal.tsx            # shell modal: portal, ESC, scrim, dua mode scroll
 │   ├── features/
 │   │   ├── auth/
-│   │   │   ├── api.ts            # panggilan auth (saat ini dummy)
+│   │   │   ├── api.ts               # login/register + alur reset password (dummy)
 │   │   │   ├── components/
 │   │   │   │   ├── AuthInput.tsx
-│   │   │   │   ├── AuthModal.tsx # orkestrasi 3 langkah reset password
+│   │   │   │   ├── AuthModal.tsx    # orkestrasi 3 langkah reset password
 │   │   │   │   └── modals/
 │   │   │   │       ├── ForgotPasswordModal.tsx
 │   │   │   │       ├── VerifyOtpModal.tsx
 │   │   │   │       ├── ChangePasswordForm.tsx
-│   │   │   │       ├── LegalModal.tsx        # basis modal dokumen legal
+│   │   │   │       ├── LegalModal.tsx
 │   │   │   │       ├── TermsModal.tsx
 │   │   │   │       └── PrivacyPolicyModal.tsx
-│   │   │   ├── data/            # konten S&K & kebijakan privasi
+│   │   │   ├── data/                # konten S&K & kebijakan privasi
 │   │   │   ├── hooks/useAuthModal.ts
-│   │   │   ├── pages/           # LoginPage.tsx, RegisterPage.tsx
-│   │   │   ├── styles/auth.css  # tipografi auth, animasi, override autofill
+│   │   │   ├── pages/               # LoginPage.tsx, RegisterPage.tsx
+│   │   │   ├── styles/auth.css      # tipografi auth, animasi, override autofill
 │   │   │   └── types/index.ts
 │   │   └── landing/
-│   │       ├── components/      # section landing + komponen bersama
-│   │       ├── data/            # data campaign, FAQ, testimoni, donasi
+│   │       ├── components/          # section landing + shared/ (Navbar, Button, Icon, ...)
+│   │       ├── data/                # campaigns, donation, faq, site, testimonials
 │   │       ├── pages/LandingPage.tsx
-│   │       ├── styles/landing.css   # token desain + Tailwind entry
+│   │       ├── styles/landing.css   # token desain + @theme Tailwind
 │   │       └── types/index.ts
 │   ├── lib/
-│   │   ├── api-client.ts        # pembungkus fetch + ApiError
-│   │   └── constants.ts         # storage keys
-│   ├── App.tsx                  # definisi route
-│   ├── main.tsx                 # entry point
-│   └── index.css                # CSS base
-├── DEPLOY.md
-├── server.py                    # static server + SPA fallback (produksi)
+│   │   ├── api-client.ts            # pembungkus fetch + ApiError
+│   │   └── constants.ts             # STORAGE_KEYS (token, user)
+│   ├── App.tsx                      # definisi route
+│   ├── main.tsx                     # entry point React
+│   └── index.css                    # CSS base (masih membawa gaya template Vite)
+├── .oxlintrc.json
 ├── index.html
 ├── package.json
-├── tsconfig*.json
-└── vite.config.ts
+├── tsconfig.json · tsconfig.app.json · tsconfig.node.json
+├── vite.config.ts
+└── README.md
 ```
 
-**Routing** (`src/App.tsx`): `/` → landing, `/login`, `/register`, selain itu dialihkan ke `/`.
+Dokumentasi khusus landing page tersedia di `src/features/landing/README.md`.
 
-**Alias impor**: `@/` → `src/` (dikonfigurasi di `vite.config.ts` dan `tsconfig.app.json`).
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
 ---
 
@@ -159,7 +225,7 @@ cms-dondu/
 **Prasyarat:** Node.js ≥ 20.19 (disarankan Node 22 LTS) dan npm ≥ 10.
 
 ```bash
-# 1. Dependensi
+# 1. Pasang dependensi
 npm install
 
 # 2. Mode pengembangan (HMR) — http://localhost:5173
@@ -172,31 +238,37 @@ npm run build
 npm run preview
 ```
 
-Menjalankan hasil build dengan server yang mendukung SPA fallback:
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` | Menjalankan Vite dev server dengan hot module replacement |
+| `npm run build` | Pemeriksaan tipe (`tsc -b`) lalu build produksi ke `dist/` |
+| `npm run preview` | Menyajikan hasil `dist/` secara lokal (SPA fallback aktif) |
+| `npm run lint` | Menjalankan Oxlint pada seluruh berkas proyek |
 
-```bash
-python3 server.py     # http://127.0.0.1:8101
-```
+> **SPA fallback.** Deploy statis apa pun harus mengarahkan seluruh path ke `index.html`. Tanpa rewrite tersebut, membuka atau me-refresh `/login` dan `/register` akan berakhir 404.
 
-`server.py` wajib dipakai (bukan `python -m http.server`) karena aplikasi memakai *client-side routing*: refresh di `/login` atau `/register` harus tetap mengembalikan `index.html`.
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
 ---
 
 ## Konfigurasi
 
-Variabel lingkungan dibaca dari `.env` (Vite, prefiks `VITE_`):
+Variabel lingkungan dibaca dari `.env` (Vite, prefiks `VITE_`). Berkas `.env` dan `.env.*` sudah diabaikan git sehingga kredensial tidak ikut ter-commit.
 
 | Variabel | Default | Keterangan |
 |---|---|---|
-| `VITE_API_BASE_URL` | `/api/` | Basis URL untuk seluruh panggilan API di `src/lib/api-client.ts` |
+| `VITE_API_BASE_URL` | `/api/` | Basis URL seluruh panggilan API di `src/lib/api-client.ts` |
 
-Contoh `.env`:
+Contoh `.env` untuk pengembangan lokal:
 
 ```dotenv
-VITE_API_BASE_URL=https://api.dondu.example/api/
+VITE_API_BASE_URL=http://localhost:8000/api/
 ```
 
-> Saat ini `src/features/auth/api.ts` masih memakai implementasi **dummy** (tanpa backend). Kode verifikasi OTP yang diterima adalah **`123456`**, dan password minimal 8 karakter.
+- `apiPost()` menormalkan garis miring di akhir URL, jadi `.../api` dan `.../api/` sama-sama valid.
+- Respons galat backend berformat `{ message, errors: { field: [pesan] } }` dipetakan ke `ApiError` dan ditampilkan per field oleh `formatError()`.
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
 ---
 
@@ -206,19 +278,24 @@ Reset password berjalan sebagai satu modal tiga langkah (`AuthModal.tsx`) sehing
 
 ```mermaid
 flowchart LR
-    A[LoginPage] -->|Lupa Password?| B[Lupa Password<br/>input email]
-    B -->|Kirim| C[Verifikasi OTP<br/>6 digit + hitung mundur]
-    C -->|Kode benar| D[Ubah Password<br/>password baru + konfirmasi]
-    C -->|Kirim ulang| C
-    D -->|Kirim| E[Tutup modal + notifikasi]
+    A["LoginPage"] -->|"Lupa Password?"| B["Lupa Password<br/>input email"]
+    B -->|"Kirim"| C["Verifikasi OTP<br/>6 digit + hitung mundur"]
+    C -->|"Kode benar"| D["Ubah Password<br/>password baru + konfirmasi"]
+    C -->|"Kirim ulang / kembali"| B
+    D -->|"Kirim"| E["Modal ditutup + notifikasi"]
 ```
 
 Poin implementasi:
-- Kode OTP di-submit otomatis ketika enam digit terisi lengkap.
+
+- Kode OTP di-submit otomatis begitu enam digit terisi lengkap.
 - Kotak OTP mendukung navigasi panah, *backspace* antar kotak, dan *paste* enam digit sekaligus.
-- Hitung mundur kirim ulang berjalan 25 detik.
+- Hitung mundur kirim ulang berjalan **25 detik** (`RESEND_SECONDS`), dengan tombol **Kirim Ulang** dan tautan **Kembali ke email**.
 - Validasi konfirmasi password dilakukan di sisi klien sebelum permintaan dikirim.
-- Pesan kegagalan API dinormalisasi oleh `formatError()` (mendukung galat per-field dari `ApiError`).
+- Pesan kegagalan dinormalisasi oleh `formatError()` (mendukung galat per field dari `ApiError`), sedangkan pesan sukses ditampilkan pada banner `notice`.
+
+> **Mode dummy.** `requestResetOtp`, `verifyResetOtp`, dan `resetPassword` masih berupa simulasi: OTP yang diterima adalah **`123456`**, setiap panggilan diberi jeda 700 ms, dan password minimal 8 karakter. Ganti implementasi ini sebelum dipakai di produksi.
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
 ---
 
@@ -238,58 +315,106 @@ Token dan aturan tata letak berada di `src/features/landing/styles/landing.css` 
 
 Jarak vertikal pada halaman pendaftaran diikat ke `vh` agar form lima kolom tetap ringkas di layar pendek.
 
-**Warna utama**: brand `#06865d` (hover `#05724f`), teks `#171717`, garis `#bdbdbd` / `#e9edeb`, latar `#ffffff`.
+| Aspek | Nilai |
+|---|---|
+| Warna brand | `#06865d` (hover `#05724f`) |
+| Warna teks | `#171717` (sekunder `#8a8a8a`) |
+| Garis | `#bdbdbd` / `#e9edeb` |
+| Latar | `#ffffff` (input OTP `#e6e6e6`) |
+| Tipografi | Poppins 300–700 |
 
-**Tipografi**: Poppins (300–700) untuk halaman auth; landing memakai token `--font-sans` yang sama.
+**Motion.** Transisi masuk halaman (fade + geser) dan animasi modal (fade + scale), ditambah *cross-fade* antar rute melalui View Transitions API. Semuanya dinonaktifkan pada `prefers-reduced-motion: reduce`.
 
-**Motion**: transisi masuk halaman (fade + geser) dan animasi modal (fade + scale), ditambah *cross-fade* antar halaman melalui View Transitions API pada tautan Login ⇄ Register. Semua animasi dinonaktifkan saat `prefers-reduced-motion: reduce`.
+**Catatan teknis.** `src/index.css` masih membawa gaya template Vite (lebar `#root` 1126 px dan perataan tengah). Halaman auth karena itu dirender sebagai layer `position: fixed` dengan kelas `.auth-page` yang me-reset tipografi secara lokal, tanpa mengubah gaya landing page.
 
-**Catatan teknis.** `src/index.css` masih membawa gaya template Vite (lebar `#root`, perataan tengah). Halaman auth karena itu dirender sebagai layer `position: fixed` dengan kelas `.auth-page` yang me-reset tipografi secara lokal, tanpa mengubah gaya landing page.
-
----
-
-## Build & Deployment
-
-Ringkasan langkah produksi (detail ada di [`DEPLOY.md`](./DEPLOY.md)):
-
-```bash
-npm ci
-npm run build
-pm2 start /usr/bin/python3 --name dondu-web --cwd "$PWD" -- "$PWD/server.py"
-```
-
-- **Artefak**: `dist/` (~3,4 MB, tanpa server rendering).
-- **Penyajian**: `server.py` pada `127.0.0.1:8101` — static server dengan SPA fallback, menonaktifkan directory listing.
-- **Publikasi**: Cloudflare Tunnel `dondu` (`/root/.cloudflared/configdondu.yml`) → `http://localhost:8101` → `https://dondu.websocket.web.id`.
-- **Cache**: aset diberi hash oleh Vite (`assets/index-<hash>.js|css`), sehingga pembaruan dapat diverifikasi dengan mencocokkan hash pada HTML publik dengan isi `dist/assets/`.
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
 ---
 
 ## Kualitas Kode
 
 ```bash
-npx tsc -b        # pemeriksaan tipe (strict)
-npm run lint      # oxlint
+npx tsc -b        # pemeriksaan tipe proyek (noEmit)
+npm run lint      # oxlint (plugin: react, typescript, oxc)
 npm run build     # tsc -b && vite build
 ```
 
-- TypeScript `strict` aktif; build gagal bila ada tipe/`import` yang tidak valid.
-- Komponen mengikuti pemisahan per fitur (`features/<domain>/components|pages|data|styles`).
+- `tsconfig.app.json` mengaktifkan `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, dan `noFallthroughCasesInSwitch`; build gagal bila ada tipe atau impor yang tidak valid.
+- Aturan Oxlint kustom (`.oxlintrc.json`): `react/rules-of-hooks` = error, `react/only-export-components` = warning.
+- Batas tanggung jawab kode dijaga lewat pemisahan per fitur: `features/<domain>/components|pages|data|hooks|styles|types`.
 - Data statis (campaign, FAQ, testimoni, konten legal) dipisahkan dari komponen agar mudah diganti sumber API.
+- Belum ada test otomatis — belum ada skrip `test` di `package.json`; validasi saat ini mengandalkan pemeriksaan tipe, lint, dan build.
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
 ---
+
 
 ## Batasan & Rencana Lanjutan
 
 | Area | Status saat ini | Rencana |
 |---|---|---|
-| Autentikasi | Dummy di `api.ts`, OTP `123456` | Integrasi endpoint `/login`, `/register`, `/reset-password` |
-| Sesi | Belum ada penyimpanan token | Simpan token di `STORAGE_KEYS` + proteksi route |
-| Landing data | Statis di `features/landing/data` | Ambil dari API campaign |
-| Berkas sisa template | `components/ui/{Button,Input}.tsx`, `features/auth/components/PasswordInput.tsx`, `src/app/*` tidak terpakai | Dihapus pada pembersihan berikutnya |
+| Form masuk & daftar | Validasi dan state masih lokal; `login()` / `register()` sudah tersedia di `features/auth/api.ts` tetapi belum dipanggil halaman | Hubungkan ke API, tangani sukses/gagal |
+| Lupa password | Simulasi (OTP `123456`, jeda 700 ms) | Ganti dengan endpoint reset password backend |
+| Sesi pengguna | `STORAGE_KEYS` (`dondu_token`, `dondu_user`) tersedia namun belum dipakai | Persistensi token + proteksi rute |
+| Data landing | Statis di `features/landing/data/` | Ambil dari API campaign |
+| Berkas sisa template | `src/App.css`, `src/app/` (kosong), `src/styles/index.css` (kosong), `src/assets/react.svg`, `src/assets/vite.svg`, `src/components/ui/{Button,Input}.tsx`, `src/features/auth/components/PasswordInput.tsx`, `src/features/auth/components/modals/ResetPasswordModal.tsx`, `src/hooks/useDebounce.ts` — tidak diimpor di mana pun | Dihapus pada pembersihan berikutnya |
+| Styling global | `src/index.css` masih memuat reset template | Dipindahkan ke `landing.css` / `auth.css` |
+| Test | Belum ada | Tambahkan Vitest + Testing Library untuk alur auth |
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+---
+
+## Kontribusi
+
+Repositori ini privat dan dikelola secara internal. Alur kerja yang dipakai:
+
+```bash
+git switch -c feat/nama-fitur     # atau fix/nama-bug, docs/..., refactor/...
+npm install
+npm run dev
+npm run lint && npm run build     # wajib lolos sebelum push
+```
+
+- **Pesan commit** mengikuti Conventional Commits: `feat:`, `fix:`, `refactor:`, `docs:`, `style:`, `chore:`.
+- **Sebelum merge:** lint tanpa error, build sukses, dan perubahan UI disertai tangkapan layar pada deskripsi PR.
+- **Jangan commit** `.env`, kredensial, atau artefak build (`dist/` sudah di-ignore).
+- Perubahan besar sebaiknya didiskusikan lebih dulu lewat issue agar tidak tumpang tindih dengan pekerjaan lain.
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
 ---
 
 ## Lisensi
 
-Repositori privat — hak cipta Dondu. Dilarang mendistribusikan ulang tanpa izin tertulis dari pemilik proyek.
+Repositori privat — hak cipta Dondu. Dilarang menyalin, mendistribusikan ulang, atau mempublikasikan sebagian maupun seluruh kode tanpa izin tertulis dari pemilik proyek.
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+---
+
+## Kredit
+
+Dibangun dengan teknologi dan referensi berikut:
+
+- [React](https://react.dev) · [TypeScript](https://www.typescriptlang.org) · [Vite](https://vite.dev)
+- [Tailwind CSS](https://tailwindcss.com) · [React Router](https://reactrouter.com) · [Oxlint](https://oxc.rs)
+- [Shields.io](https://shields.io) untuk badge, [Mermaid](https://mermaid.js.org) untuk diagram
+- Struktur dokumentasi terinspirasi [Best-README-Template](https://github.com/othneildrew/Best-README-Template) dan [Make a README](https://www.makeareadme.com)
+
+<p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
+
+[react-shield]: https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white
+[react-url]: https://react.dev
+[ts-shield]: https://img.shields.io/badge/TypeScript-7-3178C6?style=for-the-badge&logo=typescript&logoColor=white
+[ts-url]: https://www.typescriptlang.org
+[vite-shield]: https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white
+[vite-url]: https://vite.dev
+[tailwind-shield]: https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white
+[tailwind-url]: https://tailwindcss.com
+[router-shield]: https://img.shields.io/badge/React_Router-7-CA4245?style=for-the-badge&logo=reactrouter&logoColor=white
+[router-url]: https://reactrouter.com
+[oxlint-shield]: https://img.shields.io/badge/Oxlint-1.90-1F2937?style=for-the-badge&logo=oxc&logoColor=white
+[oxlint-url]: https://oxc.rs
+
