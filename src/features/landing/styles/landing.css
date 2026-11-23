@@ -96,6 +96,14 @@
   letter-spacing: normal;
 }
 
+/* index.css memaksa heading memakai font scaffold; landing memakai Poppins. */
+.landing-root h1,
+.landing-root h2,
+.landing-root h3,
+.landing-root h4 {
+  font-family: var(--font-sans);
+}
+
 .landing-root :focus-visible {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 3px;
@@ -107,6 +115,14 @@
   max-width: 105rem;
   margin-inline: auto;
   padding-inline: 1.25rem;
+}
+
+/* Kontainer bersama untuk komponen layout (navbar/footer). */
+.site-container {
+  width: 100%;
+  max-width: calc(77.875rem + 3rem);
+  margin-inline: auto;
+  padding-inline: 1.5rem;
 }
 
 @media (min-width: 640px) {

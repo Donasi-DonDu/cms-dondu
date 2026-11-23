@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { CAMPAIGNS, CATEGORIES, FEATURED_IDS } from '@/features/landing/data/campaigns'
 import type { Campaign, CategoryFilter } from '@/features/landing/types'
 import { CampaignCard } from '@/features/landing/components/shared/CampaignCard'
@@ -53,8 +54,8 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
             <p className="mt-2 text-[12.5px] text-ink/80">Bantu Mereka Yang Sedang Membutuhkan</p>
           </div>
 
-          <a
-            href="#kampanye"
+          <Link
+            to="/katalog#katalog-donasi"
             className="group ml-auto inline-flex items-center gap-2 text-[12.5px] font-medium text-ink/80 transition hover:text-brand-600"
           >
             Lihat Lainnya
@@ -63,7 +64,7 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
               size={15}
               className="transition group-hover:translate-x-0.5"
             />
-          </a>
+          </Link>
         </div>
 
         <div

@@ -2,7 +2,7 @@ import type { FooterColumn, NavLink, SocialLink } from '@/features/landing/types
 
 export const NAV_LINKS: NavLink[] = [
   { label: 'Beranda', href: '#beranda' },
-  { label: 'Katalog', href: '#kampanye' },
+  { label: 'Katalog', href: '#kampanye', route: '/katalog' },
   { label: 'Cara Berdonasi', href: '#cara-berdonasi' },
   { label: 'Bantuan', href: '#faq' },
 ]

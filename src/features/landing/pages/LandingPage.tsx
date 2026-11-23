@@ -1,7 +1,8 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import "@/features/landing/styles/landing.css";
 import type { AuthMode, LandingPageProps } from "@/features/landing/types";
-import { Navbar } from "@/features/landing/components/Navbar";
+import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { HeroSection } from "@/features/landing/components/HeroSection";
 import { CampaignSection } from "@/features/landing/components/CampaignSection";
 import { DonationInfoSection } from "@/features/landing/components/DonationInfoSection";
@@ -10,7 +11,7 @@ import { DonationTrackingSection } from "@/features/landing/components/DonationT
 import { TestimonialSection } from "@/features/landing/components/TestimonialSection";
 import { FAQSection } from "@/features/landing/components/FAQSection";
 import { CTASection } from "@/features/landing/components/CTASection";
-import { Footer } from "@/features/landing/components/Footer";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 
 interface AuthState {
   isOpen: boolean;
@@ -37,6 +38,15 @@ export default function LandingPage({
 
   const [query, setQuery] = useState("");
 
+  // Halaman lain (mis. katalog) bisa menautkan ke section landing lewat hash.
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash) return;
+
+    document.querySelector(hash)?.scrollIntoView({ behavior: "auto", block: "start" });
+  }, [hash]);
+
   const openAuth = useCallback(
     (mode: AuthMode) => {
       setAuth({ isOpen: true, mode });
@@ -62,7 +72,7 @@ export default function LandingPage({
         Lewati ke konten utama
       </a>
 
-      <Navbar query={query} onQueryChange={setQuery} />
+      <SiteNavbar query={query} onQueryChange={setQuery} containerClassName="container-x" />
 
       <main id="konten-utama">
         <HeroSection />
@@ -79,7 +89,7 @@ export default function LandingPage({
         <CTASection onOpenAuth={openAuth} />
       </main>
 
-      <Footer />
+      <SiteFooter containerClassName="container-x" />
 
       {AuthModal ? (
         <AuthModal

@@ -1,0 +1,37 @@
+/*
+ * Style tambahan halaman Katalog Donasi.
+ * Font, token warna, dan utility dasar sepenuhnya mengikuti landing.css
+ * supaya halaman katalog seragam dengan bagian katalog di beranda.
+ */
+
+/* Bilah kemajuan bersegmen pada hero katalog (4 segmen, 50% terisi). */
+.hero-progress-segment {
+  flex: 1 1 0%;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.38);
+}
+
+.hero-progress-segment[data-filled='true'] {
+  background-color: #ffffff;
+}
+
+/* Latar hijau Penyaluran Donasi: gradasi halus kiri -> kanan. */
+.distribution-surface {
+  background-image: linear-gradient(90deg, #01593d 0%, #036d4b 45%, #068359 100%);
+}
+
+/* Gradasi tipis di atas footer (transisi dari latar halaman ke putih). */
+.footer-fade {
+  background-image: linear-gradient(180deg, #fbfbfb 0%, #f4f8f7 45%, #eef7f4 75%, #ffffff 100%);
+}
+
+/* Scrollbar horizontal disembunyikan pada carousel kartu penyaluran. */
+.catalog-scroll-x {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.catalog-scroll-x::-webkit-scrollbar {
+  display: none;
+}

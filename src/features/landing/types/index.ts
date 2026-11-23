@@ -68,6 +68,8 @@ export type LandingIconName =
 export interface NavLink {
   label: string
   href: string
+  /** Bila diisi, tautan diarahkan ke route halaman lain (bukan scroll anchor). */
+  route?: string
 }
 
 export interface FooterColumn {
@@ -99,7 +101,7 @@ export interface Campaign {
   title: string
   excerpt: string
   organizer: string
-  category: CategoryId
+  category: string
   tags: string[]
   image: string
   imageAlt: string
