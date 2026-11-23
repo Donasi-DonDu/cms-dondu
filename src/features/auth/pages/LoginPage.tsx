@@ -1,7 +1,10 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import AuthModal from "../components/AuthModal";
+import { login } from "@/features/auth/api";
+import { formatError } from "@/lib/api-client";
+import { STORAGE_KEYS } from "@/lib/constants";
 
 import "@/features/auth/styles/auth.css";
 
@@ -41,17 +44,47 @@ function EyeIcon({ visible }: { visible: boolean }) {
 }
 
 export default function LoginPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [showPassword, setShowPassword] = useState(false);
   const [isForgotOpen, setIsForgotOpen] = useState(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  // Pesan sukses (mis. setelah registrasi) dikirim lewat state dari /register.
+  const notice = (location.state as { notice?: string } | null)?.notice ?? null;
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setFormError(null);
+    setSubmitting(true);
 
-    // Integrasi login API dilakukan pada tahap berikutnya.
-    console.log({ email, password });
+    try {
+      const response = await login({ email: email.trim(), password });
+
+      localStorage.setItem(STORAGE_KEYS.token, response.data.token);
+      localStorage.setItem(
+        STORAGE_KEYS.user,
+        JSON.stringify({
+          id: response.data.id,
+          username: response.data.username,
+          name: response.data.name,
+          email: response.data.email,
+          role: response.data.role,
+          is_fundraiser: response.data.is_fundraiser,
+        }),
+      );
+
+      navigate("/", { replace: true });
+    } catch (error) {
+      setFormError(formatError(error));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -105,6 +138,24 @@ export default function LoginPage() {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-[clamp(14px,1.15vw,22px)]">
+                {notice ? (
+                  <div
+                    role="status"
+                    className="rounded-[10px] border border-[#06865d]/30 bg-[#06865d]/10 px-3.5 py-2.5 text-[13px] leading-5 text-[#05724f]"
+                  >
+                    {notice}
+                  </div>
+                ) : null}
+
+                {formError ? (
+                  <div
+                    role="alert"
+                    className="rounded-[10px] border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] leading-5 text-red-600"
+                  >
+                    {formError}
+                  </div>
+                ) : null}
+
                 {/* Email */}
                 <div>
                   <label
@@ -174,9 +225,10 @@ export default function LoginPage() {
                 {/* Submit */}
                 <button
                   type="submit"
-                  className="h-[clamp(40px,2.35vw,45px)] w-full rounded-[9px] bg-[#06865d] text-[clamp(12.5px,0.7vw,13px)] font-semibold text-white transition hover:bg-[#05724f] active:scale-[0.99]"
+                  disabled={submitting}
+                  className="h-[clamp(40px,2.35vw,45px)] w-full rounded-[9px] bg-[#06865d] text-[clamp(12.5px,0.7vw,13px)] font-semibold text-white transition hover:bg-[#05724f] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Konfirmasi
+                  {submitting ? "Memproses..." : "Konfirmasi"}
                 </button>
               </form>
 

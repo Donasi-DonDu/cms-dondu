@@ -16,6 +16,36 @@ export class ApiError extends Error {
   }
 }
 
+/** Bentuk sukses semua endpoint AUTH: { meta, data, success }. */
+export interface ApiResponse<T> {
+  meta: {
+    code: number;
+    status: string;
+    message: string;
+  };
+  data: T;
+  success: boolean;
+}
+
+/** Seragamkan pesan galat menjadi satu string untuk ditampilkan di UI. */
+export function formatError(error: unknown): string {
+  if (error instanceof ApiError) {
+    const fieldMessages = Object.values(error.fields).flat();
+
+    if (fieldMessages.length > 0) {
+      return fieldMessages.join(" ");
+    }
+
+    return error.message;
+  }
+
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return "Terjadi kesalahan. Coba lagi.";
+}
+
 function buildUrl(path: string): string {
   // Base di .env sudah diakhiri "/" (mis. .../api/), jadi dinormalkan dulu
   return `${BASE_URL.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
@@ -60,8 +90,10 @@ export async function apiPost<T>(
   if (!response.ok) {
     // Format error umum Laravel: { message, errors: { field: ["pesan"] } }
     const message =
-      (payload && typeof payload.message === "string" && payload.message) ||
-      `Permintaan gagal (${response.status}).`;
+      response.status === 429
+        ? "Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi."
+        : (payload && typeof payload.message === "string" && payload.message) ||
+          `Permintaan gagal (${response.status}).`;
     const fields =
       payload && typeof payload.errors === "object" && payload.errors !== null
         ? (payload.errors as Record<string, string[]>)

@@ -13,6 +13,8 @@ import type { AuthMode } from "@/features/landing/types";
 import { Button } from "@/features/landing/components/shared/Button";
 import { Icon } from "@/features/landing/components/shared/Icon";
 import { Logo } from "@/features/landing/components/shared/Logo";
+import { logout } from "@/features/auth/api";
+import { STORAGE_KEYS } from "@/lib/constants";
 
 const HEADER_OFFSET = 96;
 const SCROLL_SETTLE_MS = 160;
@@ -42,10 +44,19 @@ export function Navbar({ query, onQueryChange }: NavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeHref, setActiveHref] = useState(NAV_LINKS[0].href);
-  const [indicator, setIndicator] = useState<{
+   const [indicator, setIndicator] = useState<{
     left: number;
     width: number;
   } | null>(null);
+
+  const [authUser, setAuthUser] = useState<{ name: string } | null>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.user);
+      return raw ? (JSON.parse(raw) as { name: string }) : null;
+    } catch {
+      return null;
+    }
+  });
 
   const listRef = useRef<HTMLUListElement>(null);
   const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
@@ -148,9 +159,26 @@ export function Navbar({ query, onQueryChange }: NavbarProps) {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isMenuOpen]);
 
-  const openAuth = (mode: AuthMode) => {
+ const openAuth = (mode: AuthMode) => {
     setIsMenuOpen(false);
     navigate(mode === "login" ? "/login" : "/register");
+  };
+
+  const handleLogout = async () => {
+    const token = localStorage.getItem(STORAGE_KEYS.token);
+
+    setIsMenuOpen(false);
+
+    try {
+      if (token) await logout(token);
+    } catch {
+      // Sesi tetap dibersihkan lokal meski panggilan ke server gagal.
+    } finally {
+      localStorage.removeItem(STORAGE_KEYS.token);
+      localStorage.removeItem(STORAGE_KEYS.user);
+      setAuthUser(null);
+      navigate("/");
+    }
   };
 
   const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
@@ -246,18 +274,32 @@ export function Navbar({ query, onQueryChange }: NavbarProps) {
           </button>
         </form>
 
-        <div className="hidden items-center gap-3 lg:flex">
-          <Button
-            variant="outlineBrand"
-            size="md"
-            onClick={() => openAuth("login")}
-          >
-            Masuk
-          </Button>
+                <div className="hidden items-center gap-3 lg:flex">
+          {authUser ? (
+            <>
+              <span className="text-[13px] font-medium text-ink">
+                Hai, {authUser.name}
+              </span>
 
-          <Button size="md" onClick={() => openAuth("register")}>
-            Daftar
-          </Button>
+              <Button variant="outlineBrand" size="md" onClick={handleLogout}>
+                Keluar
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="outlineBrand"
+                size="md"
+                onClick={() => openAuth("login")}
+              >
+                Masuk
+              </Button>
+
+              <Button size="md" onClick={() => openAuth("register")}>
+                Daftar
+              </Button>
+            </>
+          )}
         </div>
 
         <button
@@ -325,11 +367,28 @@ export function Navbar({ query, onQueryChange }: NavbarProps) {
             ))}
 
             <div className="mt-2 grid grid-cols-2 gap-2 border-t border-line pt-4">
-              <Button variant="outlineBrand" onClick={() => openAuth("login")}>
-                Masuk
-              </Button>
+              {authUser ? (
+                <>
+                  <Button variant="outlineBrand" onClick={handleLogout}>
+                    Keluar
+                  </Button>
 
-              <Button onClick={() => openAuth("register")}>Daftar</Button>
+                  <span className="grid place-items-center text-[13px] font-medium text-ink">
+                    Hai, {authUser.name}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Button
+                    variant="outlineBrand"
+                    onClick={() => openAuth("login")}
+                  >
+                    Masuk
+                  </Button>
+
+                  <Button onClick={() => openAuth("register")}>Daftar</Button>
+                </>
+              )}
             </div>
           </div>
         </div>

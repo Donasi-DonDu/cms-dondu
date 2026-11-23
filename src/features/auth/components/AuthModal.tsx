@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-
-import { ApiError } from "@/lib/api-client";
+import { formatError } from "@/lib/api-client";
 
 import type { CreatePasswordData } from "@/features/auth/types";
 
@@ -25,24 +24,6 @@ interface AuthModalProps {
   onSuccess?: (message: string) => void;
 }
 
-function formatError(error: unknown): string {
-  if (error instanceof ApiError) {
-    const fieldMessages = Object.values(error.fields).flat();
-
-    if (fieldMessages.length > 0) {
-      return fieldMessages.join(" ");
-    }
-
-    return error.message;
-  }
-
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return "Terjadi kesalahan. Coba lagi.";
-}
-
 export default function AuthModal({
   isOpen,
   onClose,
@@ -51,6 +32,7 @@ export default function AuthModal({
   const [step, setStep] = useState<AuthModalStep>("forgot-password");
 
   const [forgotEmail, setForgotEmail] = useState("");
+  const [resetToken, setResetToken] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -60,6 +42,7 @@ export default function AuthModal({
     if (isOpen) {
       setStep("forgot-password");
       setForgotEmail("");
+      setResetToken("");
       setSubmitting(false);
       setFormError(null);
       setNotice(null);
@@ -78,7 +61,7 @@ export default function AuthModal({
       const response = await requestResetOtp(email);
 
       setForgotEmail(email);
-      setNotice(response.message);
+      setNotice(response.meta.message);
       setStep("verify-otp");
     } catch (error) {
       setFormError(formatError(error));
@@ -87,14 +70,15 @@ export default function AuthModal({
     }
   };
 
-  // Verifikasi OTP dummy 123456
+  // Verifikasi OTP lupa password → ambil reset_token
   const handleOtpSubmit = async (otp: string) => {
     setSubmitting(true);
     setFormError(null);
 
     try {
-      await verifyResetOtp(otp);
+      const response = await verifyResetOtp(forgotEmail, otp);
 
+      setResetToken(response.data.reset_token);
       setNotice(null);
       setStep("change-password");
     } catch (error) {
@@ -110,11 +94,17 @@ export default function AuthModal({
     setFormError(null);
 
     try {
-      const response = await resetPassword(data.password);
+      const response = await resetPassword({
+        email: forgotEmail,
+        reset_token: resetToken,
+        password: data.password,
+        password_confirmation: data.confirmPassword,
+      });
 
       setForgotEmail("");
+      setResetToken("");
       onClose();
-      onSuccess?.(response.message);
+      onSuccess?.(response.meta.message);
     } catch (error) {
       setFormError(formatError(error));
     } finally {

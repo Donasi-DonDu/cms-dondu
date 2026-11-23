@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import TermsModal from "@/features/auth/components/modals/TermsModal";
 import PrivacyPolicyModal from "@/features/auth/components/modals/PrivacyPolicyModal";
+import { register } from "@/features/auth/api";
+import { formatError } from "@/lib/api-client";
 
 import "@/features/auth/styles/auth.css";
 
@@ -56,6 +58,9 @@ export default function RegisterPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [openedTerms, setOpenedTerms] = useState(false);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const navigate = useNavigate();
 
   const openDocument = (type: Exclude<DocumentType, null>) => {
     setDocumentType(type);
@@ -70,7 +75,7 @@ export default function RegisterPage() {
     setError("");
   };
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
 
@@ -89,14 +94,27 @@ export default function RegisterPage() {
       return;
     }
 
-    console.log({
-      fullName,
-      email,
-      phone,
-      password,
-    });
+    setSubmitting(true);
 
-    // Integrasi API register dilakukan berikutnya.
+    try {
+      await register({
+        name: fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        password,
+        password_confirmation: confirmPassword,
+        terms: true,
+      });
+
+      navigate("/login", {
+        state: { notice: "Registrasi berhasil. Silakan masuk." },
+        replace: true,
+      });
+    } catch (err) {
+      setError(formatError(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputClass =
@@ -321,12 +339,13 @@ export default function RegisterPage() {
                   </p>
                 )}
 
-                {/* SUBMIT BUTTON */}
+               {/* SUBMIT BUTTON */}
                 <button
                   type="submit"
-                  className="h-[clamp(36px,4.4vh,45px)] w-full rounded-[9px] bg-[#06865d] text-[clamp(12.5px,0.7vw,13px)] font-semibold text-white transition duration-200 hover:bg-[#05724f] active:scale-[0.99]"
+                  disabled={submitting}
+                  className="h-[clamp(36px,4.4vh,45px)] w-full rounded-[9px] bg-[#06865d] text-[clamp(12.5px,0.7vw,13px)] font-semibold text-white transition duration-200 hover:bg-[#05724f] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Konfirmasi
+                  {submitting ? "Mendaftar..." : "Konfirmasi"}
                 </button>
               </form>
 
