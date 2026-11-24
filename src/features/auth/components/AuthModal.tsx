@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { formatError } from "@/lib/api-client";
 
 import type { CreatePasswordData } from "@/features/auth/types";
 
 import {
   requestResetOtp,
+  resendResetOtp,
   verifyResetOtp,
   resetPassword,
 } from "@/features/auth/api";
@@ -24,11 +25,13 @@ interface AuthModalProps {
   onSuccess?: (message: string) => void;
 }
 
-export default function AuthModal({
-  isOpen,
+function ForgotPasswordModalContent({
   onClose,
   onSuccess,
-}: AuthModalProps) {
+}: {
+  onClose: () => void;
+  onSuccess?: (message: string) => void;
+}) {
   const [step, setStep] = useState<AuthModalStep>("forgot-password");
 
   const [forgotEmail, setForgotEmail] = useState("");
@@ -36,18 +39,6 @@ export default function AuthModal({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  // Reset state ketika modal dibuka kembali
-  useEffect(() => {
-    if (isOpen) {
-      setStep("forgot-password");
-      setForgotEmail("");
-      setResetToken("");
-      setSubmitting(false);
-      setFormError(null);
-      setNotice(null);
-    }
-  }, [isOpen]);
 
   // Meminta OTP melalui email
   const handleForgotPasswordSubmit = async (data: { email: string }) => {
@@ -63,6 +54,22 @@ export default function AuthModal({
       setForgotEmail(email);
       setNotice(response.meta.message);
       setStep("verify-otp");
+    } catch (error) {
+      setFormError(formatError(error));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Kirim ulang OTP lupa password (dengan cooldown di backend)
+  const handleResendForgotOtp = async () => {
+    setSubmitting(true);
+    setFormError(null);
+    setNotice(null);
+
+    try {
+      const response = await resendResetOtp(forgotEmail);
+      setNotice(response.meta.message || "Kode OTP baru telah dikirim.");
     } catch (error) {
       setFormError(formatError(error));
     } finally {
@@ -120,12 +127,7 @@ export default function AuthModal({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      label="Lupa Password"
-      className="auth-modal"
-    >
+    <>
       {notice && (
         <div
           role="status"
@@ -157,11 +159,7 @@ export default function AuthModal({
           email={forgotEmail}
           submitting={submitting}
           onSubmit={handleOtpSubmit}
-          onResend={() =>
-            handleForgotPasswordSubmit({
-              email: forgotEmail,
-            })
-          }
+          onResend={handleResendForgotOtp}
           onCancel={handleBackToEmail}
           onResetError={() => setFormError(null)}
         />
@@ -174,6 +172,25 @@ export default function AuthModal({
           submitting={submitting}
         />
       )}
+    </>
+  );
+}
+
+export default function AuthModal({
+  isOpen,
+  onClose,
+  onSuccess,
+}: AuthModalProps) {
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      label="Lupa Password"
+      className="auth-modal"
+    >
+      {isOpen ? (
+        <ForgotPasswordModalContent onClose={onClose} onSuccess={onSuccess} />
+      ) : null}
     </Modal>
   );
 }
