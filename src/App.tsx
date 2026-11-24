@@ -1,6 +1,11 @@
+
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+
 import LandingPage from "@/features/landing/pages/LandingPage";
 import CatalogPage from "@/features/catalog/pages/CatalogPage";
+import SearchPage from "@/features/catalog/pages/SearchPage";
+import SearchHistoryPage from "@/features/catalog/pages/SearchHistoryPage";
+
 import LoginPage from "@/features/auth/pages/LoginPage";
 import RegisterPage from "@/features/auth/pages/RegisterPage";
 import GoogleCallbackPage from "@/features/auth/pages/GoogleCallbackPage";
@@ -12,6 +17,8 @@ function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/katalog" element={<CatalogPage />} />
+        <Route path="/search" element={<SearchPage />} />
+        <Route path="/search/history" element={<SearchHistoryPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
