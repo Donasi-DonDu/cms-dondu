@@ -46,9 +46,60 @@ export function formatError(error: unknown): string {
   return "Terjadi kesalahan. Coba lagi.";
 }
 
-function buildUrl(path: string): string {
+export function buildUrl(path: string): string {
   // Base di .env sudah diakhiri "/" (mis. .../api/), jadi dinormalkan dulu
   return `${BASE_URL.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+}
+
+export interface ApiRequestOptions {
+  token?: string;
+  headers?: Record<string, string>;
+}
+
+export async function apiGet<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    // Mencegah halaman peringatan browser ngrok menggantikan respons JSON
+    "ngrok-skip-browser-warning": "true",
+    ...options.headers,
+  };
+
+  if (options.token) {
+    headers.Authorization = `Bearer ${options.token}`;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path), {
+      method: "GET",
+      headers,
+    });
+  } catch {
+    throw new ApiError(
+      "Tidak bisa terhubung ke server. Periksa koneksi internetmu.",
+      0,
+    );
+  }
+
+  const payload = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const message =
+      response.status === 429
+        ? "Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi."
+        : (payload && typeof payload.message === "string" && payload.message) ||
+          `Permintaan gagal (${response.status}).`;
+    const fields =
+      payload && typeof payload.errors === "object" && payload.errors !== null
+        ? (payload.errors as Record<string, string[]>)
+        : {};
+    throw new ApiError(message, response.status, fields);
+  }
+
+  return payload as T;
 }
 
 interface ApiPostOptions {

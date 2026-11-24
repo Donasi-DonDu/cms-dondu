@@ -1,16 +1,49 @@
-import { apiPost } from "@/lib/api-client";
+import { apiPost, buildUrl } from "@/lib/api-client";
 import type {
+  ForgotPasswordResendOtpResponse,
   ForgotPasswordResponse,
   ForgotVerifyOtpResponse,
   LoginData,
   LoginResponse,
   LogoutResponse,
   RegisterData,
+  RegisterResendOtpResponse,
   RegisterResponse,
+  RegisterSendOtpResponse,
+  RegisterVerifyOtpResponse,
+  ResetPasswordData,
   ResetPasswordResponse,
 } from "@/features/auth/types";
 
-// ---- Auth dasar ----
+/** POST /api/register/send-otp — kirim kode OTP registrasi ke email */
+export function sendRegisterOtp(
+  email: string,
+): Promise<RegisterSendOtpResponse> {
+  return apiPost<RegisterSendOtpResponse>("register/send-otp", { email });
+}
+
+/** POST /api/register/resend-otp — kirim ulang OTP registrasi (dibatasi cooldown) */
+export function resendRegisterOtp(
+  email: string,
+): Promise<RegisterResendOtpResponse> {
+  return apiPost<RegisterResendOtpResponse>("register/resend-otp", { email });
+}
+
+/** POST /api/register/verify-otp → menghasilkan registration_token */
+export function verifyRegisterOtp(
+  email: string,
+  otp: string,
+): Promise<RegisterVerifyOtpResponse> {
+  return apiPost<RegisterVerifyOtpResponse>("register/verify-otp", {
+    email,
+    otp,
+  });
+}
+
+/** POST /api/register — registrasi publik, role otomatis "user". */
+export function register(data: RegisterData): Promise<RegisterResponse> {
+  return apiPost<RegisterResponse>("register", data);
+}
 
 /** POST /api/login — { email, password } */
 export function login(data: LoginData): Promise<LoginResponse> {
@@ -22,18 +55,35 @@ export function logout(token: string): Promise<LogoutResponse> {
   return apiPost<LogoutResponse>("logout", {}, { token });
 }
 
-/** POST /api/register — registrasi publik, role otomatis "user". */
-export function register(data: RegisterData): Promise<RegisterResponse> {
-  return apiPost<RegisterResponse>("register", data);
+/**
+ * GET /api/auth/google/redirect
+ * Mengembalikan URL lengkap untuk mengarahkan pengguna ke halaman autentikasi Google.
+ */
+export function getGoogleRedirectUrl(): string {
+  return buildUrl("auth/google/redirect");
 }
 
-// ---- Lupa password ----
+/**
+ * Mengarahkan window/browser secara langsung ke endpoint GET /api/auth/google/redirect.
+ */
+export function redirectToGoogle(): void {
+  window.location.href = getGoogleRedirectUrl();
+}
 
-/** POST /api/forgot-password — kirim OTP (juga dipakai untuk kirim ulang). */
+/** POST /api/forgot-password — kirim OTP awal */
 export function requestResetOtp(
   email: string,
 ): Promise<ForgotPasswordResponse> {
   return apiPost<ForgotPasswordResponse>("forgot-password", { email });
+}
+
+/** POST /api/forgot-password/resend-otp — kirim ulang OTP lupa password (dibatasi cooldown) */
+export function resendResetOtp(
+  email: string,
+): Promise<ForgotPasswordResendOtpResponse> {
+  return apiPost<ForgotPasswordResendOtpResponse>("forgot-password/resend-otp", {
+    email,
+  });
 }
 
 /** POST /api/forgot-password/verify-otp → menghasilkan reset_token */
@@ -47,12 +97,9 @@ export function verifyResetOtp(
   });
 }
 
-/** POST /api/reset-password */
-export function resetPassword(payload: {
-  email: string;
-  reset_token: string;
-  password: string;
-  password_confirmation: string;
-}): Promise<ResetPasswordResponse> {
+/** POST /api/reset-password — mengubah password dengan reset_token */
+export function resetPassword(
+  payload: ResetPasswordData,
+): Promise<ResetPasswordResponse> {
   return apiPost<ResetPasswordResponse>("reset-password", payload);
 }

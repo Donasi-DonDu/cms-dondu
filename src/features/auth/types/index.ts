@@ -14,12 +14,20 @@ export interface LoginData {
 }
 
 export interface RegisterData {
+  registration_token: string;
   name: string;
-  email: string;
+  email?: string;
   phone: string;
   password: string;
   password_confirmation: string;
-  terms: boolean;
+  terms?: boolean;
+}
+
+export interface ResetPasswordData {
+  email: string;
+  reset_token: string;
+  password: string;
+  password_confirmation: string;
 }
 
 export interface CreatePasswordData {
@@ -30,7 +38,7 @@ export interface CreatePasswordData {
 /** Data pengguna pada respons login (username bisa null). */
 export interface AuthUser {
   id: number;
-  username: string | null;
+  username?: string | null;
   name: string;
   email: string;
   role: string;
@@ -46,12 +54,30 @@ export interface RegisteredUser {
   role: string;
 }
 
-// ---- Bentuk respons tiap endpoint (dokumentasi AUTH API) ----
+// ---- Bentuk respons tiap endpoint (dokumentasi AUTH API DonDu) ----
 
 export type LoginResponse = ApiResponse<AuthUser & { token: string }>;
 export type LogoutResponse = ApiResponse<null>;
 export type RegisterResponse = ApiResponse<RegisteredUser>;
+
+export type RegisterSendOtpResponse = ApiResponse<{
+  email: string;
+  otp_expires_at: string;
+}>;
+
+export type RegisterResendOtpResponse = ApiResponse<{
+  email: string;
+  otp_expires_at: string;
+}>;
+
+export type RegisterVerifyOtpResponse = ApiResponse<{
+  email: string;
+  registration_token: string;
+  expires_at: string;
+}>;
+
 export type ForgotPasswordResponse = ApiResponse<null>;
+export type ForgotPasswordResendOtpResponse = ApiResponse<null>;
 
 export type ForgotVerifyOtpResponse = ApiResponse<{
   email: string;
