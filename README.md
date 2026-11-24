@@ -178,20 +178,25 @@ cms-dondu/
 │   │       └── Modal.tsx            # shell modal: portal, ESC, scrim, dua mode scroll
 │   ├── features/
 │   │   ├── auth/
-│   │   │   ├── api.ts               # login/register + alur reset password (dummy)
+│   │   │   ├── api.ts               # login/register, Google OAuth, & alur reset password
 │   │   │   ├── components/
 │   │   │   │   ├── AuthInput.tsx
 │   │   │   │   ├── AuthModal.tsx    # orkestrasi 3 langkah reset password
-│   │   │   │   └── modals/
-│   │   │   │       ├── ForgotPasswordModal.tsx
-│   │   │   │       ├── VerifyOtpModal.tsx
-│   │   │   │       ├── ChangePasswordForm.tsx
-│   │   │   │       ├── LegalModal.tsx
-│   │   │   │       ├── TermsModal.tsx
-│   │   │   │       └── PrivacyPolicyModal.tsx
+│   │   │   │   ├── GoogleAuthButton.tsx
+│   │   │   │   ├── modals/
+│   │   │   │   │   ├── ForgotPasswordModal.tsx
+│   │   │   │   │   ├── VerifyOtpModal.tsx
+│   │   │   │   │   ├── ChangePasswordForm.tsx
+│   │   │   │   │   ├── LegalModal.tsx
+│   │   │   │   │   ├── TermsModal.tsx
+│   │   │   │   │   └── PrivacyPolicyModal.tsx
+│   │   │   │   └── register/
+│   │   │   │       ├── RegisterEmailStep.tsx
+│   │   │   │       ├── RegisterOtpModal.tsx
+│   │   │   │       └── RegisterProfileStep.tsx
 │   │   │   ├── data/                # konten S&K & kebijakan privasi
 │   │   │   ├── hooks/useAuthModal.ts
-│   │   │   ├── pages/               # LoginPage.tsx, RegisterPage.tsx
+│   │   │   ├── pages/               # LoginPage.tsx, RegisterPage.tsx, GoogleCallbackPage.tsx
 │   │   │   ├── styles/auth.css      # tipografi auth, animasi, override autofill
 │   │   │   └── types/index.ts
 │   │   └── landing/
@@ -292,8 +297,7 @@ Poin implementasi:
 - Hitung mundur kirim ulang berjalan **25 detik** (`RESEND_SECONDS`), dengan tombol **Kirim Ulang** dan tautan **Kembali ke email**.
 - Validasi konfirmasi password dilakukan di sisi klien sebelum permintaan dikirim.
 - Pesan kegagalan dinormalisasi oleh `formatError()` (mendukung galat per field dari `ApiError`), sedangkan pesan sukses ditampilkan pada banner `notice`.
-
-> **Mode dummy.** `requestResetOtp`, `verifyResetOtp`, dan `resetPassword` masih berupa simulasi: OTP yang diterima adalah **`123456`**, setiap panggilan diberi jeda 700 ms, dan password minimal 8 karakter. Ganti implementasi ini sebelum dipakai di produksi.
+- **Integrasi API.** Alur autentikasi (login, registrasi dengan OTP, lupa & ubah password, serta Google OAuth) telah terintegrasi penuh ke backend melalui `src/features/auth/api.ts` dan basis URL `VITE_API_BASE_URL`.
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
@@ -354,11 +358,12 @@ npm run build     # tsc -b && vite build
 
 | Area | Status saat ini | Rencana |
 |---|---|---|
-| Form masuk & daftar | Validasi dan state masih lokal; `login()` / `register()` sudah tersedia di `features/auth/api.ts` tetapi belum dipanggil halaman | Hubungkan ke API, tangani sukses/gagal |
-| Lupa password | Simulasi (OTP `123456`, jeda 700 ms) | Ganti dengan endpoint reset password backend |
-| Sesi pengguna | `STORAGE_KEYS` (`dondu_token`, `dondu_user`) tersedia namun belum dipakai | Persistensi token + proteksi rute |
-| Data landing | Statis di `features/landing/data/` | Ambil dari API campaign |
-| Berkas sisa template | `src/App.css`, `src/app/` (kosong), `src/styles/index.css` (kosong), `src/assets/react.svg`, `src/assets/vite.svg`, `src/components/ui/{Button,Input}.tsx`, `src/features/auth/components/PasswordInput.tsx`, `src/features/auth/components/modals/ResetPasswordModal.tsx`, `src/hooks/useDebounce.ts` — tidak diimpor di mana pun | Dihapus pada pembersihan berikutnya |
+| Form masuk & daftar | Terintegrasi penuh ke API backend (`/api/login`, `/api/register/*`) | Penambahan validasi lanjutan jika diperlukan |
+| Lupa password | Terintegrasi penuh ke API backend (`/api/forgot-password/*`, `/api/reset-password`) | Monitoring error rate |
+| Masuk dengan Google | Frontend siap (`/api/auth/google/redirect`, callback `/auth/google/callback` → simpan token → redirect `/dashboard`) | Sinkronisasi OAuth client ID & secret di backend dan Google Cloud Console | 
+| Sesi pengguna | Token & user tersimpan di `localStorage` (`dondu_token`, `dondu_user`), navbar mendeteksi user aktif dan menyediakan fitur logout | Persistensi token + proteksi rute dashboard lanjutan |
+| Data landing | Statis di `features/landing/data/` | Ambil dari API campaign jika backend sudah menyediakan endpoint |
+| Berkas sisa template | Berkas mati telah dibersihkan | Menjaga repositori tetap ringkas dan bebas dead code |
 | Styling global | `src/index.css` masih memuat reset template | Dipindahkan ke `landing.css` / `auth.css` |
 | Test | Belum ada | Tambahkan Vitest + Testing Library untuk alur auth |
 
