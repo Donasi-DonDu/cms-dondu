@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "@/features/landing/styles/landing.css";
 import type { AuthMode, LandingPageProps } from "@/features/landing/types";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
@@ -31,6 +31,8 @@ export default function LandingPage({
   onOpenAuth,
   AuthModal,
 }: LandingPageProps) {
+  const navigate = useNavigate();
+
   const [auth, setAuth] = useState<AuthState>({
     isOpen: false,
     mode: "login",
@@ -49,10 +51,14 @@ export default function LandingPage({
 
   const openAuth = useCallback(
     (mode: AuthMode) => {
-      setAuth({ isOpen: true, mode });
-      onOpenAuth?.(mode);
+      if (onOpenAuth) {
+        setAuth({ isOpen: true, mode });
+        onOpenAuth(mode);
+      } else {
+        navigate(mode === "login" ? "/login" : "/register");
+      }
     },
-    [onOpenAuth],
+    [onOpenAuth, navigate],
   );
 
   const closeAuth = useCallback(() => {

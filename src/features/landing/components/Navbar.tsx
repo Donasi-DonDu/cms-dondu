@@ -100,8 +100,7 @@ export function Navbar({ query, onQueryChange }: NavbarProps) {
       frame = requestAnimationFrame(syncActiveLink);
     };
 
-    handleScroll();
-    syncActiveLink();
+    frame = requestAnimationFrame(handleScroll);
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", handleScroll);
 
