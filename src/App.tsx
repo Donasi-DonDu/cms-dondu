@@ -3,16 +3,19 @@ import LandingPage from "@/features/landing/pages/LandingPage";
 import CatalogPage from "@/features/catalog/pages/CatalogPage";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import RegisterPage from "@/features/auth/pages/RegisterPage";
-import AuthModal from "@/features/auth/components/AuthModal";
+import GoogleCallbackPage from "@/features/auth/pages/GoogleCallbackPage";
+import DashboardPage from "@/features/dashboard/pages/DashboardPage";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<LandingPage AuthModal={AuthModal} />} />
-        <Route path="/katalog" element={<CatalogPage AuthModal={AuthModal} />} />
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/katalog" element={<CatalogPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

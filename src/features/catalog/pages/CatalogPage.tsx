@@ -27,13 +27,6 @@ interface AuthState {
   mode: AuthMode;
 }
 
-/**
- * Halaman Katalog Donasi.
- *
- * Struktur mengikuti artboard desain: navbar, hero campaign unggulan,
- * toolbar filter + grid campaign, pagination, seksi penyaluran donasi,
- * seksi segera berakhir, lalu footer.
- */
 export default function CatalogPage({ onOpenAuth, AuthModal }: LandingPageProps) {
   const location = useLocation();
 

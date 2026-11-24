@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import AuthModal from "../components/AuthModal";
-import { login } from "@/features/auth/api";
+import { AuthDivider, GoogleAuthButton } from "@/features/auth/components/GoogleAuthButton";
+import { login, redirectToGoogle } from "@/features/auth/api";
 import { formatError } from "@/lib/api-client";
 import { STORAGE_KEYS } from "@/lib/constants";
 
@@ -85,6 +86,10 @@ export default function LoginPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleGoogleLogin = () => {
+    redirectToGoogle();
   };
 
   return (
@@ -232,8 +237,14 @@ export default function LoginPage() {
                 </button>
               </form>
 
+              {/* Divider ATAU */}
+              <AuthDivider />
+
+              {/* Masuk dengan Google */}
+              <GoogleAuthButton onClick={handleGoogleLogin} />
+
               {/* Register link */}
-              <div className="mt-[22px] flex items-center justify-center gap-2 text-[12px]">
+              <div className="mt-[clamp(14px,1.8vh,22px)] flex items-center justify-center gap-2 text-[12px]">
                 <span className="text-[#222]">Belum Memiliki akun?</span>
 
                 <Link
