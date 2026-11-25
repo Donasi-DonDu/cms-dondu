@@ -1,5 +1,6 @@
+
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 
 import "@/features/landing/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
@@ -25,14 +26,16 @@ import { CommentSection } from "@/features/catalog/components/detail/CommentSect
 import { HistoryListCard } from "@/features/catalog/components/detail/HistoryListCard";
 import { RelatedCampaignsSection } from "@/features/catalog/components/detail/RelatedCampaignsSection";
 
+import DonationModal from "@/features/catalog/components/DonationModal";
+
 const DETAIL_GRID =
   "grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)] lg:gap-8";
 
 export default function DetailCatalogPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
 
   const [query, setQuery] = useState("");
+  const [showDonationModal, setShowDonationModal] = useState(false);
 
   const campaign = CATALOG_ITEMS.find((item) => item.id === id);
 
@@ -48,7 +51,7 @@ export default function DetailCatalogPage() {
     (item) => item.id !== campaign.id,
   ).slice(0, 3);
 
-  const handleDonate = () => navigate("/login");
+  const handleDonate = () => setShowDonationModal(true);
 
   return (
     <div className="landing-root catalog-root">
@@ -75,19 +78,24 @@ export default function DetailCatalogPage() {
             <Link to="/katalog" className="transition hover:text-brand-600">
               Katalog Donasi
             </Link>
+
             <Icon name="chevron-right" size={12} />
-            <span className="font-medium text-brand-600">Detail Campaign</span>
+
+            <span className="font-medium text-brand-600">
+              Detail Campaign
+            </span>
           </nav>
 
-          {/* Dua kolom mengalir independen — jarak antar blok seragam 24px */}
+          {/* Layout dua kolom */}
           <section className={DETAIL_GRID}>
-            {/* Kolom kiri: informasi & konten utama */}
+            {/* Kolom kiri */}
             <div className="flex min-w-0 flex-col gap-6">
               <div className="min-w-0">
                 <div className="flex flex-wrap gap-2">
                   <span className="rounded-full bg-brand-50 px-3.5 py-1.5 text-[11px] font-medium text-brand-600">
                     {campaign.category}
                   </span>
+
                   <span className="rounded-full bg-brand-50 px-3.5 py-1.5 text-[11px] font-medium text-brand-600">
                     {campaign.tags[1] ?? "Campaign Donasi"}
                   </span>
@@ -105,6 +113,7 @@ export default function DetailCatalogPage() {
                   <span className="grid size-6 place-items-center rounded-full bg-brand-50 text-brand-500">
                     <Icon name="badge-check" size={14} />
                   </span>
+
                   {campaign.organizer}
                 </p>
 
@@ -117,14 +126,18 @@ export default function DetailCatalogPage() {
                   </div>
 
                   <div className="min-w-0">
-                    <dt className="text-[11px] text-muted">Batas Donasi</dt>
+                    <dt className="text-[11px] text-muted">
+                      Batas Donasi
+                    </dt>
                     <dd className="mt-1 text-[12.5px] leading-snug font-medium text-ink">
                       {campaign.deadline}
                     </dd>
                   </div>
 
                   <div className="min-w-0">
-                    <dt className="text-[11px] text-muted">Status Donasi</dt>
+                    <dt className="text-[11px] text-muted">
+                      Status Donasi
+                    </dt>
                     <dd className="mt-1 text-[12.5px] leading-snug font-medium text-brand-500">
                       {campaign.status}
                     </dd>
@@ -132,7 +145,7 @@ export default function DetailCatalogPage() {
                 </dl>
               </div>
 
-              {/* Kartu donasi — versi layar kecil (tampil di bawah info) */}
+              {/* Kartu donasi layar kecil */}
               <div className="lg:hidden">
                 <DonationProgressCard
                   campaign={campaign}
@@ -140,11 +153,13 @@ export default function DetailCatalogPage() {
                 />
               </div>
 
+              {/* Tentang Campaign */}
               <article className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
                 <DetailSectionTitle title="Tentang Campaign" />
 
                 <div className="space-y-3 text-[12.5px] leading-relaxed text-muted">
                   <p>{campaign.excerpt}</p>
+
                   {CAMPAIGN_ABOUT.map((paragraph) => (
                     <p key={paragraph}>{paragraph}</p>
                   ))}
@@ -156,12 +171,12 @@ export default function DetailCatalogPage() {
               <CommentSection />
             </div>
 
-            {/* Kolom kanan: kartu donasi & ringkasan (mengalir sendiri) */}
+            {/* Kolom kanan */}
             <aside
               className="flex min-w-0 flex-col gap-6"
               aria-label="Ringkasan campaign"
             >
-              {/* Kartu donasi — versi desktop */}
+              {/* Kartu donasi desktop */}
               <div className="hidden lg:block">
                 <DonationProgressCard
                   campaign={campaign}
@@ -171,10 +186,12 @@ export default function DetailCatalogPage() {
 
               <OrganizerCard organizer={campaign.organizer} />
               <PickupLocationsCard />
+
               <HistoryListCard
                 title="Riwayat Penyaluran Dana"
                 entries={FUND_HISTORY}
               />
+
               <HistoryListCard
                 title="Riwayat Donasi Barang"
                 entries={GOODS_HISTORY}
@@ -187,6 +204,16 @@ export default function DetailCatalogPage() {
       <RelatedCampaignsSection campaigns={relatedCampaigns} />
 
       <SiteFooter containerClassName="container-x" />
+
+      {/* Modal Donasikan Sekarang */}
+      {showDonationModal && (
+        <DonationModal
+          onClose={() => setShowDonationModal(false)}
+          onSelect={(type) => {
+            console.log("Pilihan donasi:", type);
+          }}
+        />
+      )}
     </div>
   );
 }
