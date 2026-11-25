@@ -91,10 +91,26 @@ export function SiteNavbar({
   const [authUser, setAuthUser] = useState<{ name: string } | null>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.user);
-      return raw ? (JSON.parse(raw) as { name: string }) : null;
+
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          name?: string;
+          username?: string;
+          email?: string;
+        };
+
+        const name =
+          parsed?.name || parsed?.username || parsed?.email?.split("@")[0];
+
+        if (name) return { name };
+      }
     } catch {
-      return null;
     }
+    if (localStorage.getItem(STORAGE_KEYS.token)) {
+      return { name: "Pengguna" };
+    }
+
+    return null;
   });
 
   const searchSuggestions = useMemo(() => {

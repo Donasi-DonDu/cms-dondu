@@ -11,7 +11,6 @@ import HelpPage from "@/features/help/pages/HelpPages";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import RegisterPage from "@/features/auth/pages/RegisterPage";
 import GoogleCallbackPage from "@/features/auth/pages/GoogleCallbackPage";
-import DashboardPage from "@/features/dashboard/pages/DashboardPage";
 
 function App() {
   return (
@@ -25,7 +24,6 @@ function App() {
         <Route path="/bantuan" element={<HelpPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

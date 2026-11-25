@@ -2,38 +2,97 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { STORAGE_KEYS } from "@/lib/constants";
 
+interface StoredUser {
+  name: string;
+  username?: string | null;
+  email?: string;
+  role?: string;
+}
+
+function decodeParam(value: string): string {
+  try {
+    const decoded = decodeURIComponent(value);
+    return decoded.includes("%") ? decodeURIComponent(decoded) : decoded;
+  } catch {
+    return value;
+  }
+}
+
+function resolveGoogleUser(
+  userParam: string | null,
+  token: string,
+): StoredUser | null {
+  for (const candidate of userParam
+    ? [userParam, decodeParam(userParam)]
+    : []) {
+    try {
+      const parsed = JSON.parse(candidate) as Partial<StoredUser> &
+        Record<string, unknown>;
+      const name =
+        (typeof parsed.name === "string" && parsed.name) ||
+        (typeof parsed.username === "string" && parsed.username) ||
+        (typeof parsed.email === "string" && parsed.email.split("@")[0]) ||
+        "";
+
+      if (name) return { ...parsed, name } as StoredUser;
+    } catch {
+    }
+  }
+
+  if (userParam) {
+    const plain = decodeParam(userParam).trim();
+    if (plain && !plain.includes("{")) return { name: plain };
+  }
+
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+
+    const data = JSON.parse(
+      atob(payload.replace(/-/g, "+").replace(/_/g, "/")),
+    ) as Record<string, unknown>;
+
+    const email = typeof data.email === "string" ? data.email : undefined;
+    const name =
+      (typeof data.name === "string" && data.name) ||
+      (typeof data.username === "string" && data.username) ||
+      (email && email.split("@")[0]) ||
+      "";
+
+    return name ? ({ ...data, name, email } as StoredUser) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function GoogleCallbackPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
 
-useEffect(() => {
-  const searchParams = new URLSearchParams(location.search);
-  const token = searchParams.get("token");
+ useEffect(() => {
+   const searchParams = new URLSearchParams(location.search);
+   const token = searchParams.get("token");
 
-  if (token) {
-    localStorage.setItem(STORAGE_KEYS.token, token);
+   if (token) {
+     localStorage.setItem(STORAGE_KEYS.token, token);
 
-    const userParam = searchParams.get("user");
-    if (userParam) {
-      try {
-        localStorage.setItem(STORAGE_KEYS.user, userParam);
-      } catch {
-        // Abaikan jika bukan JSON string
-      }
-    }
+     const user = resolveGoogleUser(searchParams.get("user"), token);
+     if (user) {
+       localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
+     }
 
-    navigate("/dashboard", { replace: true });
-    return;
-  }
+     navigate("/", { replace: true });
+     return;
+   }
 
-  // Tidak ada token: tampilkan galat dari backend / Google
-  const errorParam =
-    searchParams.get("error_description") || searchParams.get("error");
-  setError(
-    errorParam || "Sesi autentikasi tidak ditemukan. Silakan coba lagi.",
-  );
-}, [location.search, navigate]);
+   // Tidak ada token: tampilkan galat dari backend / Google
+   const errorParam =
+     searchParams.get("error_description") || searchParams.get("error");
+   setError(
+     errorParam || "Sesi autentikasi tidak ditemukan. Silakan coba lagi.",
+   );
+ }, [location.search, navigate]);
 
   return (
     <main className="auth-page flex min-h-screen items-center justify-center bg-[#fbfbfb] p-6">
