@@ -1,10 +1,5 @@
 import type { ComponentType } from 'react'
 
-/* -------------------------------------------------------------------------- */
-/*  Autentikasi                                                                */
-/*  Kontrak props untuk AuthModal milik anggota 2. Landing tidak membuat modal. */
-/* -------------------------------------------------------------------------- */
-
 export type AuthMode = 'login' | 'register'
 
 export interface AuthModalProps {
@@ -25,15 +20,12 @@ export interface LandingPageProps {
   AuthModal?: ComponentType<AuthModalProps>
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Ikon                                                                       */
-/* -------------------------------------------------------------------------- */
-
 export type LandingIconName =
   | 'arrow-right'
   | 'arrow-left'
   | 'arrow-up-right'
   | 'chevron-down'
+  | 'question'
   | 'chevron-right'
   | 'chevron-left'
   | 'search'
@@ -61,10 +53,6 @@ export type LandingIconName =
   | 'tiktok'
   | 'whatsapp'
 
-/* -------------------------------------------------------------------------- */
-/*  Konten umum                                                                */
-/* -------------------------------------------------------------------------- */
-
 export interface NavLink {
   label: string
   href: string
@@ -82,10 +70,6 @@ export interface SocialLink {
   href: string
   icon: LandingIconName
 }
-
-/* -------------------------------------------------------------------------- */
-/*  Kampanye                                                                   */
-/* -------------------------------------------------------------------------- */
 
 export type CategoryId = 'bencana' | 'kesehatan' | 'pendidikan' | 'sosial'
 
@@ -110,10 +94,6 @@ export interface Campaign {
   donors: number
   daysLeft: number
 }
-
-/* -------------------------------------------------------------------------- */
-/*  Section lain                                                               */
-/* -------------------------------------------------------------------------- */
 
 export interface JourneyStep {
   id: string

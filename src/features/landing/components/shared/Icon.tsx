@@ -15,6 +15,13 @@ const ICONS: Record<LandingIconName, ReactNode> = {
   "chevron-down": <path d="m6 9 6 6 6-6" />,
   "chevron-right": <path d="m9 6 6 6-6 6" />,
   "chevron-left": <path d="m15 6-6 6 6 6" />,
+  question: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9.6 9.6a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.4" />
+      <path d="M12 17.3h.01" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="6.5" />
