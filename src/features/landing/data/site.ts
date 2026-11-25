@@ -11,8 +11,8 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
   {
     title: 'Bantuan',
     links: [
-      { label: 'Pusat Bantuan', href: '#faq' },
-      { label: 'Panduan', href: '#cara-berdonasi' },
+      { label: 'Pusat Bantuan', href: '/bantuan' },
+      { label: 'Panduan', href: '/#cara-berdonasi' },
       { label: 'Hubungi Kami', href: 'mailto:halo@dondu.id' },
     ],
   },

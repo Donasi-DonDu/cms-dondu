@@ -20,7 +20,7 @@ const NAV_LINKS: SiteNavLink[] = [
   { label: "Beranda", hash: "#beranda" },
   { label: "Katalog", to: "/katalog" },
   { label: "Cara Berdonasi", hash: "#cara-berdonasi" },
-  { label: "Bantuan", hash: "#faq" },
+  { label: "Bantuan", to: "/bantuan" },
 ];
 
 interface SiteNavbarProps {
@@ -363,11 +363,11 @@ export function SiteNavbar({
 
         <ul className="ml-[72px] hidden h-full items-center gap-[40px] lg:flex">
           {NAV_LINKS.map((link) => {
-            const active =
-              link.to === "/katalog"
-                ? pathname === "/katalog" ||
-                  pathname.startsWith("/search")
-                : isLanding && link.hash === "#beranda";
+            const active = link.to
+              ? link.to === "/katalog"
+                ? pathname === "/katalog" || pathname.startsWith("/search")
+                : pathname === link.to
+              : isLanding && link.hash === "#beranda";
 
             return (
               <li key={link.label}>
