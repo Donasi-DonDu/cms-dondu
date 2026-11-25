@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { MouseEvent } from "react";
 
@@ -10,6 +10,14 @@ import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 const SEARCH_HISTORY_KEY = "dondu-search-history";
 const MAX_HISTORY = 8;
 
+interface IndicatorRect {
+  left: number;
+  width: number;
+}
+
+/** Menyimpan posisi garis aktif terakhir agar tetap bergeser mulus antar halaman. */
+let cachedNavIndicator: IndicatorRect | null = null;
+
 interface SiteNavLink {
   label: string;
   to?: string;
@@ -19,7 +27,7 @@ interface SiteNavLink {
 const NAV_LINKS: SiteNavLink[] = [
   { label: "Beranda", hash: "#beranda" },
   { label: "Katalog", to: "/katalog" },
-  { label: "Cara Berdonasi", hash: "#cara-berdonasi" },
+  { label: "Cara Berdonasi", to: "/cara-berdonasi" },
   { label: "Bantuan", to: "/bantuan" },
 ];
 
@@ -87,6 +95,51 @@ export function SiteNavbar({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
+  const [indicator, setIndicator] = useState<IndicatorRect | null>(
+    () => cachedNavIndicator,
+  );
+  const navListRef = useRef<HTMLUListElement>(null);
+  const navLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+
+  const activeNavLabel = useMemo(() => {
+    const found = NAV_LINKS.find((link) =>
+      link.to
+        ? link.to === "/katalog"
+          ? pathname.startsWith("/katalog") || pathname.startsWith("/search")
+          : pathname === link.to
+        : isLanding && link.hash === "#beranda",
+    );
+    return found?.label ?? null;
+  }, [isLanding, pathname]);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (!activeNavLabel) {
+        cachedNavIndicator = null;
+        setIndicator(null);
+        return;
+      }
+
+      const activeEl = navLinkRefs.current[activeNavLabel];
+      if (!activeEl) return;
+
+      const next = { left: activeEl.offsetLeft, width: activeEl.offsetWidth };
+      cachedNavIndicator = next;
+      setIndicator(next);
+    };
+
+    measure();
+    const list = navListRef.current;
+    if (!list) return;
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    void document.fonts?.ready.then(measure);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [activeNavLabel]);
 
   const [authUser, setAuthUser] = useState<{ name: string } | null>(() => {
     try {
@@ -377,25 +430,26 @@ export function SiteNavbar({
           DONDU
         </button>
 
-        <ul className="ml-[72px] hidden h-full items-center gap-[40px] lg:flex">
+        <ul
+          ref={navListRef}
+          className="relative ml-[72px] hidden h-full items-center gap-[40px] lg:flex"
+        >
           {NAV_LINKS.map((link) => {
-            const active = link.to
-              ? link.to === "/katalog"
-                ? pathname.startsWith("/katalog") ||
-                  pathname.startsWith("/search")
-                : pathname === link.to
-              : isLanding && link.hash === "#beranda";
+            const active = activeNavLabel === link.label;
 
             return (
-              <li key={link.label}>
+              <li key={link.label} className="h-full">
                 <a
-                  href={link.to ?? link.hash}
+                  ref={(node) => {
+                    navLinkRefs.current[link.label] = node;
+                  }}
+                  href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
                   onClick={(event) => handleNavClick(event, link)}
                   className={[
-                    "inline-flex h-full items-center border-b-[3px] pt-[3px] text-[13px] transition",
+                    "inline-flex h-full items-center pt-[3px] text-[13px] transition-colors duration-300",
                     active
-                      ? "border-brand-500 font-medium text-brand-600"
-                      : "border-transparent text-muted hover:text-brand-600",
+                      ? "font-medium text-brand-600"
+                      : "text-muted hover:text-brand-600",
                   ].join(" ")}
                 >
                   {link.label}
@@ -403,6 +457,17 @@ export function SiteNavbar({
               </li>
             );
           })}
+
+          {indicator ? (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 left-0 h-[3px] rounded-full bg-brand-500 transition-[transform,width] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                width: indicator.width,
+                transform: `translateX(${indicator.left}px)`,
+              }}
+            />
+          ) : null}
         </ul>
 
         {/* Search Desktop */}
@@ -562,7 +627,7 @@ export function SiteNavbar({
             {NAV_LINKS.map((link) => (
               <a
                 key={link.label}
-                href={link.to ?? link.hash}
+                href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
                 onClick={(event) => handleNavClick(event, link)}
                 className="rounded-xl px-3 py-2.5 text-[13px] text-ink/80 hover:bg-brand-50 hover:text-brand-700"
               >

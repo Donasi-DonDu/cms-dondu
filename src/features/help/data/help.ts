@@ -13,7 +13,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
     title: "Panduan Penggunaan",
     description: "Pelajari cara berdonasi uang maupun barang melalui Dondu.",
     icon: "file-text",
-    href: "/katalog",
+    href: "/cara-berdonasi",
   },
   {
     id: "kendala",

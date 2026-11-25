@@ -3,8 +3,8 @@ import type { FooterColumn, NavLink, SocialLink } from '@/features/landing/types
 export const NAV_LINKS: NavLink[] = [
   { label: 'Beranda', href: '#beranda' },
   { label: 'Katalog', href: '#kampanye', route: '/katalog' },
-  { label: 'Cara Berdonasi', href: '#cara-berdonasi' },
-  { label: 'Bantuan', href: '#faq' },
+  { label: 'Cara Berdonasi', href: '#cara-berdonasi', route: '/cara-berdonasi' },
+  { label: 'Bantuan', href: '#faq', route: '/bantuan' },
 ]
 
 export const FOOTER_COLUMNS: FooterColumn[] = [
@@ -12,7 +12,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
     title: 'Bantuan',
     links: [
       { label: 'Pusat Bantuan', href: '/bantuan' },
-      { label: 'Panduan', href: '/#cara-berdonasi' },
+      { label: 'Panduan', href: '/cara-berdonasi' },
       { label: 'Hubungi Kami', href: 'mailto:halo@dondu.id' },
     ],
   },

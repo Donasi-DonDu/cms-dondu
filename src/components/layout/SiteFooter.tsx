@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import {
   FOOTER_COLUMNS,
   FOOTER_DESCRIPTION,
@@ -57,12 +59,21 @@ export function SiteFooter({ containerClassName = "site-container" }: SiteFooter
                 <ul className="mt-[18px] space-y-[11px]">
                   {column.links.map((link) => (
                     <li key={`${column.title}-${link.label}`}>
-                      <a
-                        href={link.href}
-                        className="text-[11.5px] text-ink/70 transition hover:text-brand-600"
-                      >
-                        {link.label}
-                      </a>
+                      {link.href.startsWith("/") ? (
+                        <Link
+                          to={link.href}
+                          className="text-[11.5px] text-ink/70 transition hover:text-brand-600"
+                        >
+                          {link.label}
+                        </Link>
+                      ) : (
+                        <a
+                          href={link.href}
+                          className="text-[11.5px] text-ink/70 transition hover:text-brand-600"
+                        >
+                          {link.label}
+                        </a>
+                      )}
                     </li>
                   ))}
                 </ul>
