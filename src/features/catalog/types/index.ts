@@ -1,14 +1,9 @@
-/* -------------------------------------------------------------------------- */
-/*  Tipe data halaman Katalog Donasi                                           */
-/* -------------------------------------------------------------------------- */
-
 export interface CatalogItem {
   id: string
   title: string
   excerpt: string
   organizer: string
   category: string
-  /** Wilayah campaign, dipakai filter lokasi. */
   location: string
   tags: string[]
   image: string
@@ -17,8 +12,9 @@ export interface CatalogItem {
   target: number
   donors: number
   daysLeft: number
-  /** Sisa hari yang ditampilkan pada hero (desain menampilkan angka berbeda). */
   heroDaysLeft?: number
+  deadline: string
+  status: string
 }
 
 export interface DistributionItem {
@@ -28,16 +24,42 @@ export interface DistributionItem {
   excerpt: string
   image: string
   imageAlt: string
-  /** Nominal dana yang sudah dicairkan, sudah diformat sesuai desain. */
   amount: string
-  /** Tanggal penyaluran, sudah diformat sesuai desain. */
   date: string
 }
 
 export interface CatalogFilterState {
   category: string
-  /** Wilayah campaign, dipakai filter lokasi. */
   location: string
   sort: string
   query: string
+}
+
+/** Halalaman detail campaign */
+export interface DonationItem {
+  name: string
+  description: string
+  note: string
+  tags: string[]
+}
+
+export interface PickupLocation {
+  name: string
+  address: string
+  time: string
+  isNearest?: boolean
+}
+
+export interface DonationActivity {
+  name: string
+  text: string
+  date: string
+}
+
+export interface HistoryEntry {
+  title: string
+  description: string
+  date: string
+  amount?: string
+  status: string
 }

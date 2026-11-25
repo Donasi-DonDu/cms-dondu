@@ -1,5 +1,4 @@
-
-import { useState } from 'react'
+import { useSavedCampaigns } from "@/lib/hooks/useSavedCampaigns";
 import { Link } from 'react-router-dom'
 
 import type { Campaign } from '@/features/landing/types'
@@ -18,10 +17,11 @@ interface CampaignCardProps {
 }
 
 export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
-  const [isSaved, setIsSaved] = useState(false)
+  const { isSaved: hasSaved, toggle } = useSavedCampaigns();
+  const isSaved = hasSaved(campaign.id);
 
-  const percent = progressPercent(campaign.raised, campaign.target)
-  const href = `/katalog/${campaign.id}`
+  const percent = progressPercent(campaign.raised, campaign.target);
+  const href = `/katalog/${campaign.id}`;
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
@@ -47,17 +47,21 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
 
         <button
           type="button"
-          aria-label={`${isSaved ? 'Hapus dari simpanan' : 'Simpan'} campaign ${campaign.title}`}
+          aria-label={`${isSaved ? "Hapus dari simpanan" : "Simpan"} campaign ${campaign.title}`}
           aria-pressed={isSaved}
-          onClick={() => setIsSaved((saved) => !saved)}
+          onClick={() => toggle(campaign.id)}
           className={[
-            'absolute top-3 right-3 grid size-8 place-items-center rounded-full shadow-sm transition',
+            "absolute top-3 right-3 grid size-8 place-items-center rounded-full shadow-sm transition",
             isSaved
-              ? 'bg-brand-500 text-white'
-              : 'bg-white/95 text-brand-600 hover:bg-white',
-          ].join(' ')}
+              ? "bg-brand-500 text-white"
+              : "bg-white/95 text-brand-600 hover:bg-white",
+          ].join(" ")}
         >
-          <Icon name="bookmark" size={15} fill={isSaved ? 'currentColor' : 'none'} />
+          <Icon
+            name="bookmark"
+            size={15}
+            fill={isSaved ? "currentColor" : "none"}
+          />
         </button>
 
         <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[10.5px] font-medium text-ink shadow-sm backdrop-blur">
@@ -83,7 +87,10 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
         </p>
 
         <div className="mt-4">
-          <Progress value={percent} label={`Capaian donasi ${campaign.title}`} />
+          <Progress
+            value={percent}
+            label={`Capaian donasi ${campaign.title}`}
+          />
 
           <div className="mt-2 flex items-baseline justify-between gap-3">
             <p className="text-[12.5px] font-semibold text-ink">
@@ -124,5 +131,5 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
         </div>
       </div>
     </article>
-  )
+  );
 }

@@ -12,21 +12,24 @@ import type { CatalogItem, DistributionItem } from '@/features/catalog/types'
 const CAMPAIGN_IMAGE = '/landing/karhutla.jpg'
 
 const BASE_CAMPAIGN = {
-  title: 'Di Saat Karhutla Membutuhkan, Bantuan Kita Menjadi Harapan',
+  title: "Di Saat Karhutla Membutuhkan, Bantuan Kita Menjadi Harapan",
   excerpt:
-    'Karhutla sedang berada dalam kondisi yang membutuhkan perhatian dan bantuan dari berbagai pihak. Di sejumlah posko, kebutuhan masih terus bertambah dan belum seluruhnya dapat terpenuhi.',
-  organizer: 'Tim Relawan Kalimantan',
-  category: 'Bencana Alam',
-  location: 'Kalimantan',
-  tags: ['Bencana Alam', 'Kebakaran Hutan'],
+    "Karhutla sedang berada dalam kondisi yang membutuhkan perhatian dan bantuan dari berbagai pihak. Di sejumlah posko, kebutuhan masih terus bertambah dan belum seluruhnya dapat terpenuhi.",
+  organizer: "Tim Relawan Kalimantan",
+  category: "Bencana Alam",
+  location: "Kalimantan",
+  tags: ["Bencana Alam", "Kebakaran Hutan"],
   image: CAMPAIGN_IMAGE,
-  imageAlt: 'Kebakaran hutan dan lahan gambut terlihat dari udara dengan asap tebal',
+  imageAlt:
+    "Kebakaran hutan dan lahan gambut terlihat dari udara dengan asap tebal",
   raised: 100_200_000,
   target: 200_200_000,
   donors: 1_000,
   daysLeft: 7,
   heroDaysLeft: 100,
-} as const
+  deadline: "17 November 2026",
+  status: "Aktif",
+} as const;
 
 export const CATALOG_ITEMS: CatalogItem[] = Array.from({ length: 10 }, (_, index) => ({
   ...BASE_CAMPAIGN,

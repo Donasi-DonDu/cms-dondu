@@ -365,7 +365,8 @@ export function SiteNavbar({
           {NAV_LINKS.map((link) => {
             const active = link.to
               ? link.to === "/katalog"
-                ? pathname === "/katalog" || pathname.startsWith("/search")
+                ? pathname.startsWith("/katalog") ||
+                  pathname.startsWith("/search")
                 : pathname === link.to
               : isLanding && link.hash === "#beranda";
 
