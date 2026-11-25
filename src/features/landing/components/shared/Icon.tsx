@@ -105,6 +105,22 @@ const ICONS: Record<LandingIconName, ReactNode> = {
       <circle cx="12" cy="10" r="2.6" />
     </>
   ),
+    "user-round": (
+    <>
+      <circle cx="12" cy="8" r="5" />
+      <path d="M20 21a8 8 0 0 0-16 0" />
+    </>
+  ),
+
+  send: (
+    <path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" />
+  ),
+    "badge-check": (
+    <>
+      <path d="M12 3 14.5 4.5 17.5 4.5 18 7.5 20 10 18.5 12.5 18 15.5 15 16.5 12 20 9 16.5 6 15.5 5.5 12.5 4 10 6 7.5 6.5 4.5 9.5 4.5 12 3Z" />
+      <path d="m9 11.5 2 2 4-4" />
+    </>
+  ),
   instagram: (
     <>
       <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5" />
