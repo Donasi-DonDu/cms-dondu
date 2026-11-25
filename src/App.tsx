@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import LandingPage from "@/features/landing/pages/LandingPage";
 import CatalogPage from "@/features/catalog/pages/CatalogPage";
+import DetailCatalogPage from "@/features/catalog/pages/DetailCatalogPage";
 import SearchPage from "@/features/catalog/pages/SearchPage";
 import SearchHistoryPage from "@/features/catalog/pages/SearchHistoryPage";
 import HelpPage from "@/features/help/pages/HelpPages";
@@ -18,6 +19,7 @@ function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/katalog" element={<CatalogPage />} />
+        <Route path="/katalog/:id" element={<DetailCatalogPage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/search/history" element={<SearchHistoryPage />} />
         <Route path="/bantuan" element={<HelpPage />} />
