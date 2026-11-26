@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import {
   FOOTER_COLUMNS,
   FOOTER_DESCRIPTION,
-  FOOTER_TAGLINE,
   SOCIAL_LINKS,
 } from "@/features/landing/data/site";
 import { Icon } from "@/features/landing/components/shared/Icon";
@@ -15,7 +14,7 @@ interface SiteFooterProps {
 
 /**
  * Footer tunggal untuk seluruh halaman (landing & katalog).
- * Logo baru DONDU digunakan pada bagian kanan atas footer.
+ * Logo DONDU tampil pada bagian brand footer.
  */
 export function SiteFooter({
   containerClassName = "site-container",
@@ -26,13 +25,11 @@ export function SiteFooter({
         <div className="flex flex-wrap justify-between gap-[48px]">
           {/* Brand */}
           <div className="max-w-[430px]">
-            <p className="text-[60px] leading-none font-bold tracking-[0.01em] text-brand-500">
-              DONDU
-            </p>
-
-            <p className="mt-[10px] text-[11px] text-brand-500/90">
-              {FOOTER_TAGLINE}
-            </p>
+            <img
+              src="/images/dondu-logo-green.png"
+              alt="DonDu — Donasi Lebih Mudah, Kebaikan Lebih Luas"
+              className="h-auto w-[clamp(220px,22vw,300px)] max-w-full object-contain"
+            />
 
             <p className="mt-[22px] max-w-[470px] text-[11.5px] leading-[1.7] text-ink/70">
               {FOOTER_DESCRIPTION}
@@ -92,15 +89,6 @@ export function SiteFooter({
               </nav>
             ))}
           </div>
-        </div>
-
-        {/* Logo Baru DONDU */}
-        <div className="mt-[30px] flex items-center justify-end">
-          <img
-            src="/images/dondu-icon.svg"
-            alt="Logo DONDU"
-            className="h-5 w-auto object-contain"
-          />
         </div>
 
         {/* Copyright */}
