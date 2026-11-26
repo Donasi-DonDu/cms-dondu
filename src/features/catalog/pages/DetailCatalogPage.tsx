@@ -9,7 +9,10 @@ import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 
 import { Icon } from "@/features/landing/components/shared/Icon";
+import { CAMPAIGNS, CATEGORIES } from "@/features/landing/data/campaigns";
+import type { Campaign } from "@/features/landing/types";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
+import type { CatalogItem } from "@/features/catalog/types";
 import {
   CAMPAIGN_ABOUT,
   FUND_HISTORY,
@@ -31,13 +34,28 @@ import DonationModal from "@/features/catalog/components/DonationModal";
 const DETAIL_GRID =
   "grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)] lg:gap-8";
 
+function toCatalogItem(campaign: Campaign): CatalogItem {
+  return {
+    ...campaign,
+    category:
+      CATEGORIES.find((category) => category.id === campaign.category)?.label ??
+      campaign.category,
+    location: "Belum ditentukan",
+    deadline: "Belum ditentukan",
+    status: "Aktif",
+  };
+}
+
 export default function DetailCatalogPage() {
   const { id } = useParams<{ id: string }>();
 
   const [query, setQuery] = useState("");
   const [showDonationModal, setShowDonationModal] = useState(false);
 
-  const campaign = CATALOG_ITEMS.find((item) => item.id === id);
+  const landingCampaign = CAMPAIGNS.find((item) => item.id === id);
+  const campaign =
+    CATALOG_ITEMS.find((item) => item.id === id) ??
+    (landingCampaign ? toCatalogItem(landingCampaign) : undefined);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -47,9 +65,11 @@ export default function DetailCatalogPage() {
     return <Navigate to="/katalog" replace />;
   }
 
-  const relatedCampaigns = CATALOG_ITEMS.filter(
-    (item) => item.id !== campaign.id,
-  ).slice(0, 3);
+  const relatedCampaigns = landingCampaign
+    ? CAMPAIGNS.filter((item) => item.id !== landingCampaign.id)
+        .slice(0, 3)
+        .map(toCatalogItem)
+    : CATALOG_ITEMS.filter((item) => item.id !== campaign.id).slice(0, 3);
 
   const handleDonate = () => setShowDonationModal(true);
 
