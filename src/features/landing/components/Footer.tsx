@@ -12,7 +12,7 @@ export function Footer() {
     <footer id="footer" className="relative bg-white">
       <div className="container-x grid gap-10 py-12 sm:py-14 lg:grid-cols-[1.5fr_1fr_1fr] lg:gap-8">
         <div className="max-w-md">
-          <Logo size="lg" withTagline />
+          <Logo size="lg" />
 
           <p className="mt-4 text-[11.5px] leading-relaxed text-ink/70">{FOOTER_DESCRIPTION}</p>
 

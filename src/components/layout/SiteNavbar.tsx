@@ -430,9 +430,9 @@ export function SiteNavbar({
           aria-label="DONDU - kembali ke beranda"
         >
           <img
-            src="/images/dondu-logo.svg"
-            alt="Logo DONDU"
-            className="h-12 object-contain"
+            src="/images/dondu-logo-green.png"
+            alt=""
+            className="h-10 w-auto object-contain sm:h-12"
           />
 
         </button>
