@@ -99,7 +99,7 @@ export function SiteFooter({
           <img
             src="/images/dondu-icon.svg"
             alt="Logo DONDU"
-            className="h-5 w-auto object-contain"
+            className="h-8 w-auto object-contain"
           />
         </div>
 

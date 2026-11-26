@@ -103,7 +103,11 @@ export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
             onClick={onDonate}
             className="inline-flex h-[38px] w-[180px] items-center justify-center gap-1.5 rounded-full bg-white text-[12.5px] font-semibold text-brand-600 shadow-card transition hover:bg-brand-50"
           >
-            <Icon name="heart-hand" size={13} className="text-brand-500" />
+            <img 
+              src="/images/dondu-icon.svg"
+              alt=""
+              className="size-4 object-contain"
+              />
             Donasi Sekarang
           </button>
 

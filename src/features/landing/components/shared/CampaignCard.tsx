@@ -113,7 +113,11 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
           <Button size="md" onClick={() => onDonate?.(campaign)}>
-            <Icon name="heart-hand" size={16} />
+            <img 
+              src="/images/donduu-icon.svg"
+              alt=""
+              className="size-4 object-contain"
+              />
             Donasi Sekarang
           </Button>
 

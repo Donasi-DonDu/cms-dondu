@@ -28,7 +28,11 @@ export function CTASection({ onOpenAuth }: CTASectionProps) {
             onClick={() => onOpenAuth('register')}
             className="w-fit shrink-0 px-6 py-3.5 text-brand-600"
           >
-            <Icon name="leaf" size={17} className="text-brand-500" />
+            <img 
+              src="/images/dondu-icon.svg"
+              alt=""
+              className="size-4 object-contain"
+              />
             Mulai Galang Dana
           </Button>
         </div>

@@ -151,7 +151,11 @@ export function HeroSection() {
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <ButtonLink href="#kampanye" variant="white" size="lg" className="px-7 py-3.5">
-              <Icon name="heart-hand" size={17} className="text-brand-500" />
+              <img 
+                src="/images/dondu-icon.svg"
+                alt=""
+                className="size-4 object-contain"
+                />
               Donasi Sekarang
             </ButtonLink>
             <ButtonLink href="#kampanye" variant="hero" size="lg" className="px-7 py-3.5">
