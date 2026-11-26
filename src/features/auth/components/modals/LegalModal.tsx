@@ -100,7 +100,10 @@ export function LegalModal({
 
       <button
         type="button"
-        onClick={onAccept}
+        onClick={() => {
+          setAccepted(true);
+          onAccept();
+        }}
         className="mt-[clamp(8px,0.85vw,14px)] h-[clamp(38px,2.3vw,44px)] w-full rounded-[8px] bg-[#06865d] text-[clamp(12.5px,0.7vw,13px)] font-semibold text-white transition hover:bg-[#05724f]"
       >
         Setuju &amp; Kembali

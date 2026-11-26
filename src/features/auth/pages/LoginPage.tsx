@@ -99,14 +99,11 @@ export default function LoginPage() {
           {/* Left content */}
           <section className="flex flex-col justify-between self-stretch py-5 lg:py-10">
             {/* Logo */}
-            <div>
-              <div className="text-[clamp(24px,1.67vw,32px)] font-extrabold leading-none tracking-tight text-white">
-                DONDU
-              </div>
-              <p className="mt-0.5 text-[8px] font-medium text-white/80">
-                Donasi Lebih Mudah, Kebaikan Lebih Luas
-              </p>
-            </div>
+            <img
+              src="/images/dondu-logo-white.png"
+              alt="DonDu — Donasi Lebih Mudah, Kebaikan Lebih Luas"
+              className="h-auto w-[clamp(220px,22vw,300px)] max-w-full object-contain"
+            />
 
             {/* Hero text */}
             <div className="my-12 max-w-[650px]">

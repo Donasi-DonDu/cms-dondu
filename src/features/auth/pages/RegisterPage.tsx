@@ -124,15 +124,11 @@ export default function RegisterPage() {
           {/* LEFT SIDE */}
           <section className="flex flex-col justify-between gap-[clamp(18px,3vw,48px)] py-[clamp(8px,2vw,20px)] lg:max-h-[min(760px,84vh)] lg:self-center">
             {/* LOGO */}
-            <div>
-              <h1 className="text-[clamp(24px,1.77vw,34px)] font-extrabold leading-none tracking-tight text-white">
-                DONDU
-              </h1>
-
-              <p className="mt-[2px] text-[8px] font-medium text-white/80">
-                Donasi Lebih Mudah, Kebaikan Lebih Luas
-              </p>
-            </div>
+            <img
+              src="/images/dondu-logo-white.png"
+              alt="DonDu — Donasi Lebih Mudah, Kebaikan Lebih Luas"
+              className="h-auto w-[clamp(220px,22vw,300px)] max-w-full object-contain"
+            />
 
             {/* HERO CONTENT */}
             <div className="max-w-[720px]">

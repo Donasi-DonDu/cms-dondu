@@ -38,5 +38,3 @@ export const CONTACT = {
 
 export const FOOTER_DESCRIPTION =
   'Platform yang mempertemukan mereka yang ingin membantu dengan mereka yang sedang membutuhkan bantuan melalui donasi uang maupun barang.'
-
-export const FOOTER_TAGLINE = 'Donasi Lebih Mudah, Kebaikan Lebih Luas.'

@@ -1,15 +1,24 @@
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/features/landing/components/shared/Icon";
+import { STORAGE_KEYS } from "@/lib/constants";
+import { LoginRequiredModal } from "@/components/ui/LoginRequiredModal";
 
 export function CommentSection() {
   const [value, setValue] = useState("");
   const [comments, setComments] = useState<string[]>([]);
+  const [isLoginRequiredOpen, setIsLoginRequiredOpen] = useState(false);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const text = value.trim();
     if (!text) return;
+
+    // Komentar hanya untuk pengguna yang sudah masuk ke akun DonDu.
+    if (!localStorage.getItem(STORAGE_KEYS.token)) {
+      setIsLoginRequiredOpen(true);
+      return;
+    }
 
     setComments((current) => [...current, text]);
     setValue("");
@@ -60,8 +69,17 @@ export function CommentSection() {
               </li>
             ))}
           </ul>
-        ) : null}
+        ) : (
+          <p className="text-[12px] leading-relaxed text-muted">
+            Belum ada komentar. Jadilah yang pertama memberikan dukungan.
+          </p>
+        )}
       </div>
+
+      <LoginRequiredModal
+        isOpen={isLoginRequiredOpen}
+        onClose={() => setIsLoginRequiredOpen(false)}
+      />
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { Campaign } from '@/features/landing/types'
 import { Icon } from '@/features/landing/components/shared/Icon'
 
@@ -135,10 +136,10 @@ export function CampaignCarousel({ items }: CampaignCarouselProps) {
             const isActive = slideIndex === index
 
             return (
-              <a
+              <Link
                 key={`${campaign.id}-${slideIndex}`}
                 data-slide
-                href={`#kampanye-${campaign.id}`}
+                to={`/katalog/${campaign.id}`}
                 aria-hidden={!isActive}
                 tabIndex={isActive ? 0 : -1}
                 className={[
@@ -178,7 +179,7 @@ export function CampaignCarousel({ items }: CampaignCarouselProps) {
                     <Icon name="arrow-right" size={13} />
                   </span>
                 </div>
-              </a>
+              </Link>
             )
           })}
         </div>

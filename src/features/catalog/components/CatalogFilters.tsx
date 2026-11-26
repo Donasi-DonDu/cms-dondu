@@ -19,17 +19,18 @@ interface SelectProps {
   value: string;
   options: readonly string[];
   onChange: (value: string) => void;
+  widthClass: string;
 }
 
 /** Select pill dengan chevron di kanan (tampilan mengikuti desain). */
-function PillSelect({ label, value, options, onChange }: SelectProps) {
+function PillSelect({ label, value, options, onChange, widthClass }: SelectProps) {
   return (
     <div className="relative">
       <select
         aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-[34px] w-[108px] appearance-none rounded-full border border-line bg-transparent pl-[14px] text-[11.5px] text-ink/80 focus:outline-none"
+        className={`h-[34px] ${widthClass} appearance-none rounded-full border border-line bg-transparent pl-[14px] text-[11.5px] text-ink/80 focus:outline-none`}
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -65,6 +66,7 @@ export function CatalogFilters({
             value={location}
             options={LOCATION_OPTIONS}
             onChange={onLocationChange}
+            widthClass="w-[170px]"
           />
         </div>
 
@@ -75,6 +77,7 @@ export function CatalogFilters({
             value={sort}
             options={SORT_OPTIONS}
             onChange={onSortChange}
+            widthClass="w-[160px]"
           />
         </div>
       </div>
