@@ -46,7 +46,9 @@ export function Modal({
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center p-4"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        // Backdrop menutupi seluruh area luar, jadi tesnya: klik harus di luar panel.
+        const panel = event.currentTarget.querySelector('[role="dialog"]');
+        if (!panel || !panel.contains(event.target as Node)) onClose();
       }}
     >
       <div className="absolute inset-0 bg-black/55" aria-hidden="true" />
