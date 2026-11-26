@@ -159,6 +159,7 @@ export function SiteNavbar({
       }
     } catch {
     }
+
     if (localStorage.getItem(STORAGE_KEYS.token)) {
       return { name: "Pengguna" };
     }
@@ -421,13 +422,19 @@ export function SiteNavbar({
         className={`${containerClassName} flex h-[68px] items-center`}
         aria-label="Navigasi utama"
       >
+        {/* Logo DONDU */}
         <button
           type="button"
           onClick={() => navigate("/")}
-          className="text-[30px] leading-none font-bold tracking-[0.01em] text-brand-500"
+          className="flex shrink-0 items-center gap-2.5"
           aria-label="DONDU - kembali ke beranda"
         >
-          DONDU
+          <img
+            src="/images/dondu-logo.svg"
+            alt="Logo DONDU"
+            className="h-12 object-contain"
+          />
+
         </button>
 
         <ul
