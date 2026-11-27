@@ -1,6 +1,5 @@
 import type { AuthMode } from '@/features/landing/types'
 import { Button } from '@/features/landing/components/shared/Button'
-import { Icon } from '@/features/landing/components/shared/Icon'
 
 interface CTASectionProps {
   onOpenAuth: (mode: AuthMode) => void

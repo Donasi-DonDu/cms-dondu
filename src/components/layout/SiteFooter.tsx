@@ -96,22 +96,15 @@ export function SiteFooter({
           <img
             src="/images/dondu-icon.svg"
             alt="Logo DONDU"
-            className="h-8 w-auto object-contain"
+            className="h-6 w-auto object-contain"
           />
         </div>
 
         {/* Copyright */}
         <div className="mt-[14px] flex items-center justify-between gap-4 border-t border-line py-[16px]">
-          <p className="flex items-center gap-1.5 text-[10.5px] text-muted">
+         <p className="mt-[20px] max-w-[470px] text-[11.5px] leading-[1.8] text-brand-500">
              © 2026 Dondu. Seluruh hak dilindungi undang-undang.
           </p>
-
-          <a
-            href="mailto:halo@dondu.id"
-            className="text-[10.5px] text-muted transition hover:text-brand-600"
-          >
-            halo@dondu.id
-          </a>
         </div>
       </div>
     </footer>
