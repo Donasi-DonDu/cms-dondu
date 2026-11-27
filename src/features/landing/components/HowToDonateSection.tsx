@@ -3,6 +3,7 @@ import type { DonationStep } from "@/features/landing/types";
 import { Blob } from "@/features/landing/components/shared/Blob";
 import { Icon } from "@/features/landing/components/shared/Icon";
 import { SectionHeading } from "@/features/landing/components/shared/SectionHeading";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 interface StepCardProps {
   step: DonationStep;
@@ -14,7 +15,7 @@ function StepCard({ step }: StepCardProps) {
   return (
     <div
       className={[
-        "flex h-full w-[17.5rem] shrink-0 snap-start flex-col rounded-2xl px-5 py-5 text-center sm:w-[19rem]",
+        "group flex h-full w-[17.5rem] shrink-0 snap-start flex-col rounded-2xl px-5 py-5 text-center transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lift sm:w-[19rem]",
         isActive
           ? "bg-brand-500 text-white shadow-[0_18px_40px_-24px_rgba(6,134,93,0.9)]"
           : "border border-line bg-white text-ink shadow-[0_10px_30px_-24px_rgba(6,58,43,0.5)]",
@@ -23,7 +24,7 @@ function StepCard({ step }: StepCardProps) {
       <div className="flex items-center justify-center gap-2.5">
         <span
           className={[
-            "grid size-9 shrink-0 place-items-center rounded-full border",
+            "grid size-9 shrink-0 place-items-center rounded-full border transition-transform duration-300 group-hover:scale-110",
             isActive
               ? "border-white/70 text-white"
               : "border-brand-500/70 text-brand-500",
@@ -65,13 +66,17 @@ function StepArrow({ direction }: StepArrowProps) {
     >
       {direction === "left" ? (
         <>
-          <Icon name="chevron-right" size={14} className="-mr-1 rotate-180" />
+          <span className="landing-arrow-nudge-left inline-flex">
+            <Icon name="chevron-right" size={14} className="-mr-1 rotate-180" />
+          </span>
           <span className="h-px flex-1 border-t-2 border-dashed border-current" />
         </>
       ) : (
         <>
           <span className="h-px flex-1 border-t-2 border-dashed border-current" />
-          <Icon name="chevron-right" size={14} className="-ml-1" />
+          <span className="landing-arrow-nudge-right inline-flex">
+            <Icon name="chevron-right" size={14} className="-ml-1" />
+          </span>
         </>
       )}
     </span>
@@ -97,7 +102,9 @@ function StepperRow({ steps, direction }: StepperRowProps) {
     >
       {steps.map((step, index) => (
         <div key={step.id} role="listitem" className="flex items-stretch">
-          <StepCard step={step} />
+          <ScrollReveal direction="up" delayMs={index * 70} className="flex h-full">
+            <StepCard step={step} />
+          </ScrollReveal>
           {index < steps.length - 1 ? (
             <StepArrow direction={direction} />
           ) : null}
@@ -130,37 +137,43 @@ export function HowToDonateSection() {
       />
 
       <div className="container-x relative">
-        <SectionHeading
-          title="Pilih Cara Kamu Membantu"
-          description="Setiap kebutuhan memiliki bentuk bantuan yang berbeda. Pilih untuk memberikan donasi uang atau barang sesuai dengan kebutuhan campaign yang ingin kamu dukung."
-          align="right"
-          italicDescription
-        />
+        <ScrollReveal direction="up">
+          <SectionHeading
+            title="Pilih Cara Kamu Membantu"
+            description="Setiap kebutuhan memiliki bentuk bantuan yang berbeda. Pilih untuk memberikan donasi uang atau barang sesuai dengan kebutuhan campaign yang ingin kamu dukung."
+            align="right"
+            italicDescription
+          />
+        </ScrollReveal>
 
         <div className="mt-10">
-          <div>
-            <h3 className="text-[15px] font-semibold text-brand-700 sm:text-[16px]">
-              Donasi Uang
-            </h3>
-            <p className="mt-1 text-[11.5px] text-muted italic">
-              Berikan bantuan dalam bentuk dana untuk mendukung kebutuhan
-              campaign.
-            </p>
-          </div>
+          <ScrollReveal direction="left">
+            <div>
+              <h3 className="text-[15px] font-semibold text-brand-700 sm:text-[16px]">
+                Donasi Uang
+              </h3>
+              <p className="mt-1 text-[11.5px] text-muted italic">
+                Berikan bantuan dalam bentuk dana untuk mendukung kebutuhan
+                campaign.
+              </p>
+            </div>
+          </ScrollReveal>
 
           <StepperRow steps={MONEY_STEPS} direction="right" />
         </div>
 
         <div className="mt-12">
-          <div className="text-left lg:text-right">
-            <h3 className="text-[15px] font-semibold text-brand-700 sm:text-[16px]">
-              Donasi Barang
-            </h3>
-            <p className="mt-1 text-[11.5px] text-muted italic">
-              Berikan barang sesuai dengan daftar kebutuhan yang sedang
-              diperlukan.
-            </p>
-          </div>
+          <ScrollReveal direction="right">
+            <div className="text-left lg:text-right">
+              <h3 className="text-[15px] font-semibold text-brand-700 sm:text-[16px]">
+                Donasi Barang
+              </h3>
+              <p className="mt-1 text-[11.5px] text-muted italic">
+                Berikan barang sesuai dengan daftar kebutuhan yang sedang
+                diperlukan.
+              </p>
+            </div>
+          </ScrollReveal>
 
           <StepperRow steps={goodsSteps} direction="left" />
         </div>

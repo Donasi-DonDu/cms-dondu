@@ -6,6 +6,7 @@ import { CampaignCard } from '@/features/landing/components/shared/CampaignCard'
 import { CampaignCarousel } from '@/features/landing/components/shared/CampaignCarousel'
 import { Blob } from '@/features/landing/components/shared/Blob'
 import { Icon } from '@/features/landing/components/shared/Icon'
+import { ScrollReveal } from '@/components/ui/ScrollReveal'
 
 interface CampaignSectionProps {
   query: string
@@ -46,26 +47,28 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
       <Blob tone="soft" edge="right" className="right-[-16rem] bottom-[-2rem] size-[36rem]" />
 
       <div className="container-x">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="text-[24px] leading-tight font-semibold text-brand-500 sm:text-[28px] lg:text-[32px]">
-              Penggalangan Dana Yang Sedang Berjalan
-            </h2>
-            <p className="mt-2 text-[12.5px] text-ink/80">Bantu Mereka Yang Sedang Membutuhkan</p>
-          </div>
+        <ScrollReveal direction="up">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-[24px] leading-tight font-semibold text-brand-500 sm:text-[28px] lg:text-[32px]">
+                Penggalangan Dana Yang Sedang Berjalan
+              </h2>
+              <p className="mt-2 text-[12.5px] text-ink/80">Bantu Mereka Yang Sedang Membutuhkan</p>
+            </div>
 
-          <Link
-            to="/katalog#katalog-donasi"
-            className="group ml-auto inline-flex items-center gap-2 text-[12.5px] font-medium text-ink/80 transition hover:text-brand-600"
-          >
-            Lihat Lainnya
-            <Icon
-              name="arrow-right"
-              size={15}
-              className="transition group-hover:translate-x-0.5"
-            />
-          </Link>
-        </div>
+            <Link
+              to="/katalog#katalog-donasi"
+              className="group ml-auto inline-flex items-center gap-2 text-[12.5px] font-medium text-ink/80 transition hover:text-brand-600"
+            >
+              Lihat Lainnya
+              <Icon
+                name="arrow-right"
+                size={15}
+                className="transition group-hover:translate-x-0.5"
+              />
+            </Link>
+          </div>
+        </ScrollReveal>
 
         <div
           className="no-scrollbar mt-5 flex gap-2.5 overflow-x-auto pb-1"
@@ -82,9 +85,9 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
                 aria-pressed={isActive}
                 onClick={() => setFilter(item.id)}
                 className={[
-                  'shrink-0 rounded-full border px-4 py-2 text-[11.5px] transition',
+                  'shrink-0 cursor-pointer rounded-full border px-4 py-2 text-[11.5px] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95',
                   isActive
-                    ? 'border-brand-500 bg-brand-500 font-medium text-white'
+                    ? 'border-brand-500 bg-brand-500 font-medium text-white shadow-xs'
                     : 'border-line bg-white text-ink/70 hover:border-brand-300 hover:text-brand-600',
                 ].join(' ')}
               >
@@ -96,8 +99,15 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
 
         {campaigns.length > 0 ? (
           <div className="mt-7 grid gap-5 lg:grid-cols-2 lg:gap-6">
-            {campaigns.map((campaign) => (
-              <CampaignCard key={campaign.id} campaign={campaign} onDonate={onDonate} />
+            {campaigns.map((campaign, index) => (
+              <ScrollReveal
+                key={campaign.id}
+                direction="up"
+                delayMs={Math.min(index * 70, 280)}
+                className="h-full"
+              >
+                <CampaignCard campaign={campaign} onDonate={onDonate} />
+              </ScrollReveal>
             ))}
           </div>
         ) : (

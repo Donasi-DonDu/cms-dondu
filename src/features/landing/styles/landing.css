@@ -168,6 +168,92 @@
   display: none;
 }
 
+/* Custom GPU-accelerated motion utilities untuk Landing Page */
+@keyframes landing-hero-ken-burns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-1%, -0.6%, 0);
+  }
+}
+
+@keyframes landing-blob-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(10px, -14px, 0) scale(1.03);
+  }
+}
+
+@keyframes landing-progress-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes landing-arrow-nudge-right {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes landing-arrow-nudge-left {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-4px);
+  }
+}
+
+@keyframes landing-quote-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.landing-hero-ken-burns {
+  animation: landing-hero-ken-burns 14s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.landing-blob-float {
+  animation: landing-blob-float 16s ease-in-out infinite;
+  will-change: transform;
+}
+
+.landing-progress-shimmer {
+  animation: landing-progress-shimmer 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+.landing-arrow-nudge-right {
+  animation: landing-arrow-nudge-right 1.8s ease-in-out infinite;
+}
+
+.landing-arrow-nudge-left {
+  animation: landing-arrow-nudge-left 1.8s ease-in-out infinite;
+}
+
+.landing-quote-float {
+  animation: landing-quote-float 4.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root:has(.landing-root) {
     scroll-behavior: auto;
