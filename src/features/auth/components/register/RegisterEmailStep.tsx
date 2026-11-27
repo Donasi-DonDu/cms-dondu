@@ -6,10 +6,15 @@ import {
   AuthDivider,
   GoogleAuthButton,
 } from "@/features/auth/components/GoogleAuthButton";
+import {
+  hasFieldErrors,
+  validateRegisterEmailForm,
+} from "@/features/auth/validation";
 
 interface RegisterEmailStepProps {
   submitting?: boolean;
   error?: string | null;
+  onResetError?: () => void;
   onSubmit: (email: string) => void;
   onGoogleAuth?: () => void;
 }
@@ -17,13 +22,23 @@ interface RegisterEmailStepProps {
 export default function RegisterEmailStep({
   submitting = false,
   error = null,
+  onResetError,
   onSubmit,
   onGoogleAuth,
 }: RegisterEmailStepProps) {
   const [email, setEmail] = useState("");
+  const [fieldError, setFieldError] = useState<string | undefined>(undefined);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    const errors = validateRegisterEmailForm({ email });
+    if (hasFieldErrors(errors)) {
+      setFieldError(errors.email);
+      return;
+    }
+
+    setFieldError(undefined);
     onSubmit(email.trim());
   };
 
@@ -41,7 +56,11 @@ export default function RegisterEmailStep({
       </div>
 
       {/* EMAIL FORM */}
-      <form onSubmit={handleSubmit} className="space-y-[clamp(7px,1.7vh,18px)]">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="space-y-[clamp(7px,1.7vh,18px)]"
+      >
         <AuthInput
           id="register-email"
           label="Email"
@@ -49,15 +68,14 @@ export default function RegisterEmailStep({
           autoComplete="email"
           placeholder="xxxx@gmail.com"
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            if (fieldError) setFieldError(undefined);
+            onResetError?.();
+          }}
+          error={fieldError ?? error ?? undefined}
           required
         />
-
-        {error && (
-          <p role="alert" className="text-[12px] leading-5 text-red-500">
-            {error}
-          </p>
-        )}
 
         <button
           type="submit"

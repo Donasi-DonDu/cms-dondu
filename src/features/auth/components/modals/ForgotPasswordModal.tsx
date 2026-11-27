@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { AuthInput } from "@/features/auth/components/AuthInput";
+import { validateEmailField } from "@/features/auth/validation";
 
 interface ForgotPasswordFormProps {
   onSubmit?: (data: { email: string }) => void;
@@ -13,11 +14,19 @@ export default function ForgotPasswordForm({
   submitting = false,
 }: ForgotPasswordFormProps) {
   const [email, setEmail] = useState("");
+  const [fieldError, setFieldError] = useState<string | undefined>(undefined);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    onSubmit?.({ email });
+    const error = validateEmailField(email);
+    if (error) {
+      setFieldError(error);
+      return;
+    }
+
+    setFieldError(undefined);
+    onSubmit?.({ email: email.trim() });
   };
 
   return (
@@ -35,7 +44,7 @@ export default function ForgotPasswordForm({
       </div>
 
       {/* Forgot Password Form */}
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <AuthInput
           id="forgot-password-email"
           label="Email"
@@ -43,7 +52,11 @@ export default function ForgotPasswordForm({
           autoComplete="email"
           placeholder="xxxx@gmail.com"
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            if (fieldError) setFieldError(undefined);
+          }}
+          error={fieldError}
           required
         />
 

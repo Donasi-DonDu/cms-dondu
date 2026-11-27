@@ -4,6 +4,11 @@ import { Link } from "react-router-dom";
 import { AuthInput } from "@/features/auth/components/AuthInput";
 import TermsModal from "@/features/auth/components/modals/TermsModal";
 import PrivacyPolicyModal from "@/features/auth/components/modals/PrivacyPolicyModal";
+import {
+  hasFieldErrors,
+  validateRegisterProfileForm,
+  type FieldErrors,
+} from "@/features/auth/validation";
 
 type DocumentType = "terms" | "privacy" | null;
 
@@ -17,12 +22,16 @@ export interface RegisterProfileFormData {
 interface RegisterProfileStepProps {
   submitting?: boolean;
   serverError?: string | null;
+  serverFieldErrors?: Record<string, string>;
+  onResetError?: () => void;
   onSave: (data: RegisterProfileFormData) => void;
 }
 
 export default function RegisterProfileStep({
   submitting = false,
   serverError = null,
+  serverFieldErrors = {},
+  onResetError,
   onSave,
 }: RegisterProfileStepProps) {
   const [documentType, setDocumentType] = useState<DocumentType>(null);
@@ -34,40 +43,54 @@ export default function RegisterProfileStep({
 
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [openedTerms, setOpenedTerms] = useState(false);
-  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<
+    FieldErrors<"fullName" | "phone" | "password" | "confirmPassword" | "terms">
+  >({});
+
+  const clearError = (
+    field: "fullName" | "phone" | "password" | "confirmPassword" | "terms",
+  ) => {
+    onResetError?.();
+    setFieldErrors((prev) =>
+      prev[field] ? { ...prev, [field]: undefined } : prev,
+    );
+  };
 
   const openDocument = (type: Exclude<DocumentType, null>) => {
     setDocumentType(type);
 
-    if (type === "terms") setOpenedTerms(true);
+    if (type === "terms") {
+      setOpenedTerms(true);
+      clearError("terms");
+    }
   };
 
   const handleAcceptDocument = () => {
     setAcceptedTerms(true);
     setOpenedTerms(true);
     setDocumentType(null);
-    setError("");
+    clearError("terms");
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError("");
+    onResetError?.();
 
-    if (!openedTerms) {
-      setError("Silakan buka dan baca Syarat & Ketentuan terlebih dahulu.");
+    const errors = validateRegisterProfileForm({
+      fullName,
+      phone,
+      password,
+      confirmPassword,
+      openedTerms,
+      acceptedTerms,
+    });
+
+    if (hasFieldErrors(errors)) {
+      setFieldErrors(errors);
       return;
     }
 
-    if (!acceptedTerms) {
-      setError("Silakan setujui Syarat & Ketentuan Dondu.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError("Password dan konfirmasi password tidak sama.");
-      return;
-    }
-
+    setFieldErrors({});
     onSave({
       fullName: fullName.trim(),
       phone: phone.trim(),
@@ -75,6 +98,14 @@ export default function RegisterProfileStep({
       confirmPassword,
     });
   };
+
+  const fullNameError =
+    fieldErrors.fullName ?? serverFieldErrors.name ?? serverFieldErrors.fullName;
+  const phoneError = fieldErrors.phone ?? serverFieldErrors.phone;
+  const passwordError = fieldErrors.password ?? serverFieldErrors.password;
+  const confirmPasswordError =
+    fieldErrors.confirmPassword ?? serverFieldErrors.password_confirmation;
+  const bannerError = fieldErrors.terms ?? serverError;
 
   return (
     <>
@@ -91,13 +122,21 @@ export default function RegisterProfileStep({
       </div>
 
       {/* PROFILE FORM */}
-      <form onSubmit={handleSubmit} className="space-y-[clamp(7px,1.7vh,18px)]">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="space-y-[clamp(7px,1.7vh,18px)]"
+      >
         <AuthInput
           id="register-name"
           label="Nama Lengkap"
           placeholder="Masukkan Nama Lengkap"
           value={fullName}
-          onChange={(event) => setFullName(event.target.value)}
+          onChange={(event) => {
+            setFullName(event.target.value);
+            clearError("fullName");
+          }}
+          error={fullNameError}
           required
         />
 
@@ -107,7 +146,11 @@ export default function RegisterProfileStep({
           type="tel"
           placeholder="08xxxxxxxxxx"
           value={phone}
-          onChange={(event) => setPhone(event.target.value)}
+          onChange={(event) => {
+            setPhone(event.target.value);
+            clearError("phone");
+          }}
+          error={phoneError}
           required
         />
 
@@ -116,9 +159,13 @@ export default function RegisterProfileStep({
           label="Password"
           type="password"
           autoComplete="new-password"
-          placeholder="Buat password"
+          placeholder="Buat password (min. 8 karakter)"
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          onChange={(event) => {
+            setPassword(event.target.value);
+            clearError("password");
+          }}
+          error={passwordError}
           required
         />
 
@@ -129,7 +176,11 @@ export default function RegisterProfileStep({
           autoComplete="new-password"
           placeholder="Ulangi password"
           value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
+          onChange={(event) => {
+            setConfirmPassword(event.target.value);
+            clearError("confirmPassword");
+          }}
+          error={confirmPasswordError}
           required
         />
 
@@ -159,7 +210,10 @@ export default function RegisterProfileStep({
             <input
               type="checkbox"
               checked={acceptedTerms}
-              onChange={(event) => setAcceptedTerms(event.target.checked)}
+              onChange={(event) => {
+                setAcceptedTerms(event.target.checked);
+                clearError("terms");
+              }}
               className="mt-[2px] h-[14px] w-[14px] shrink-0 accent-[#06865d]"
             />
 
@@ -174,10 +228,13 @@ export default function RegisterProfileStep({
         </div>
 
         {/* ERROR MESSAGE */}
-        {error || serverError ? (
-          <p role="alert" className="text-[12px] leading-5 text-red-500">
-            {error || serverError}
-          </p>
+        {bannerError ? (
+          <div
+            role="alert"
+            className="rounded-[10px] border border-red-200 bg-red-50 px-3.5 py-2.5 text-[12px] leading-5 text-red-600"
+          >
+            {bannerError}
+          </div>
         ) : null}
 
         {/* SUBMIT BUTTON */}
