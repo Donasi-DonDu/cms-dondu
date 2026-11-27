@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatError } from "@/lib/api-client";
+import { formatAuthError } from "@/features/auth/validation";
 
 import type { CreatePasswordData } from "@/features/auth/types";
 
@@ -55,7 +55,7 @@ function ForgotPasswordModalContent({
       setNotice(response.meta.message);
       setStep("verify-otp");
     } catch (error) {
-      setFormError(formatError(error));
+      setFormError(formatAuthError(error, "forgot-password"));
     } finally {
       setSubmitting(false);
     }
@@ -71,7 +71,7 @@ function ForgotPasswordModalContent({
       const response = await resendResetOtp(forgotEmail);
       setNotice(response.meta.message || "Kode OTP baru telah dikirim.");
     } catch (error) {
-      setFormError(formatError(error));
+      setFormError(formatAuthError(error, "forgot-otp"));
     } finally {
       setSubmitting(false);
     }
@@ -89,7 +89,7 @@ function ForgotPasswordModalContent({
       setNotice(null);
       setStep("change-password");
     } catch (error) {
-      setFormError(formatError(error));
+      setFormError(formatAuthError(error, "forgot-otp"));
     } finally {
       setSubmitting(false);
     }
@@ -111,9 +111,12 @@ function ForgotPasswordModalContent({
       setForgotEmail("");
       setResetToken("");
       onClose();
-      onSuccess?.(response.meta.message);
+      onSuccess?.(
+        response.meta.message ||
+          "Password berhasil diubah. Silakan masuk dengan password baru.",
+      );
     } catch (error) {
-      setFormError(formatError(error));
+      setFormError(formatAuthError(error, "reset-password"));
     } finally {
       setSubmitting(false);
     }

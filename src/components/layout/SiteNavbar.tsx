@@ -4,8 +4,18 @@ import type { MouseEvent } from "react";
 
 import { Icon } from "@/features/landing/components/shared/Icon";
 import { logout } from "@/features/auth/api";
+import { getStoredAuthUser, type StoredAuthUser } from "@/lib/auth";
 import { STORAGE_KEYS } from "@/lib/constants";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
+import {
+  NotificationBell,
+  ProfileMenu,
+  type NavbarMenu,
+} from "@/components/layout/NavbarUserActions";
+import {
+  PLACEHOLDER_NOTIFICATIONS,
+  type NotificationItem,
+} from "@/features/notifications/data/notifications";
 
 const SEARCH_HISTORY_KEY = "dondu-search-history";
 const MAX_HISTORY = 8;
@@ -24,12 +34,17 @@ interface SiteNavLink {
   hash?: string;
 }
 
-const NAV_LINKS: SiteNavLink[] = [
+const BASE_NAV_LINKS: SiteNavLink[] = [
   { label: "Beranda", hash: "#beranda" },
   { label: "Katalog", to: "/katalog" },
   { label: "Cara Berdonasi", to: "/cara-berdonasi" },
   { label: "Bantuan", to: "/bantuan" },
 ];
+
+const FUNDRAISE_NAV_LINK: SiteNavLink = {
+  label: "Cara Menggalang Donasi",
+  to: "/cara-menggalang-donasi",
+};
 
 interface SiteNavbarProps {
   query: string;
@@ -94,6 +109,10 @@ export function SiteNavbar({
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [openMenu, setOpenMenu] = useState<NavbarMenu>(null);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(
+    PLACEHOLDER_NOTIFICATIONS,
+  );
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
   const [indicator, setIndicator] = useState<IndicatorRect | null>(
     () => cachedNavIndicator,
@@ -101,8 +120,30 @@ export function SiteNavbar({
   const navListRef = useRef<HTMLUListElement>(null);
   const navLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
 
+  const [authUser, setAuthUser] = useState<StoredAuthUser | null>(() =>
+    getStoredAuthUser(),
+  );
+
+  useEffect(() => {
+    const syncAuth = () => setAuthUser(getStoredAuthUser());
+    window.addEventListener("storage", syncAuth);
+    return () => window.removeEventListener("storage", syncAuth);
+  }, []);
+
+  const navLinks = useMemo<SiteNavLink[]>(() => {
+    if (!authUser) return BASE_NAV_LINKS;
+
+    return [
+      BASE_NAV_LINKS[0],
+      BASE_NAV_LINKS[1],
+      BASE_NAV_LINKS[2],
+      FUNDRAISE_NAV_LINK,
+      BASE_NAV_LINKS[3],
+    ];
+  }, [authUser]);
+
   const activeNavLabel = useMemo(() => {
-    const found = NAV_LINKS.find((link) =>
+    const found = navLinks.find((link) =>
       link.to
         ? link.to === "/katalog"
           ? pathname.startsWith("/katalog") || pathname.startsWith("/search")
@@ -110,7 +151,7 @@ export function SiteNavbar({
         : isLanding && link.hash === "#beranda",
     );
     return found?.label ?? null;
-  }, [isLanding, pathname]);
+  }, [isLanding, navLinks, pathname]);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -139,33 +180,7 @@ export function SiteNavbar({
     return () => {
       observer.disconnect();
     };
-  }, [activeNavLabel]);
-
-  const [authUser, setAuthUser] = useState<{ name: string } | null>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEYS.user);
-
-      if (raw) {
-        const parsed = JSON.parse(raw) as {
-          name?: string;
-          username?: string;
-          email?: string;
-        };
-
-        const name =
-          parsed?.name || parsed?.username || parsed?.email?.split("@")[0];
-
-        if (name) return { name };
-      }
-    } catch {
-    }
-
-    if (localStorage.getItem(STORAGE_KEYS.token)) {
-      return { name: "Pengguna" };
-    }
-
-    return null;
-  });
+  }, [activeNavLabel, navLinks.length]);
 
   const searchSuggestions = useMemo(() => {
     const keyword = query.trim().toLowerCase();
@@ -202,6 +217,39 @@ export function SiteNavbar({
       loadHistory();
     }
   }, [isSearchFocused, pathname]);
+
+  // Menu notifikasi/profil selalu tertutup saat berpindah halaman
+  // (disesuaikan saat render, bukan di dalam efek).
+  const [prevPathname, setPrevPathname] = useState(pathname);
+
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setOpenMenu(null);
+  }
+
+  useEffect(() => {
+    if (!openMenu) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenu(null);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [openMenu]);
+
+  const openNavbarMenu = (menu: Exclude<NavbarMenu, null>) => {
+    setIsSearchFocused(false);
+    setOpenMenu(menu);
+  };
+
+  const closeNavbarMenu = () => setOpenMenu(null);
+
+  const markAllNotificationsRead = () =>
+    setNotifications((items) =>
+      items.map((item) => ({ ...item, read: true })),
+    );
 
   const handleSearch = (value: string) => {
     const keyword = value.trim();
@@ -295,6 +343,7 @@ export function SiteNavbar({
     const token = localStorage.getItem(STORAGE_KEYS.token);
 
     setIsMenuOpen(false);
+    setOpenMenu(null);
 
     try {
       if (token) await logout(token);
@@ -439,9 +488,9 @@ export function SiteNavbar({
 
         <ul
           ref={navListRef}
-          className="relative ml-[72px] hidden h-full items-center gap-[40px] lg:flex"
+          className="relative ml-6 hidden h-full items-center gap-5 lg:flex xl:ml-[56px] xl:gap-[32px] 2xl:ml-[72px] 2xl:gap-[40px]"
         >
-          {NAV_LINKS.map((link) => {
+          {navLinks.map((link) => {
             const active = activeNavLabel === link.label;
 
             return (
@@ -453,7 +502,7 @@ export function SiteNavbar({
                   href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
                   onClick={(event) => handleNavClick(event, link)}
                   className={[
-                    "inline-flex h-full items-center pt-[3px] text-[13px] transition-colors duration-300",
+                    "inline-flex h-full items-center whitespace-nowrap pt-[3px] text-[13px] transition-colors duration-300",
                     active
                       ? "font-medium text-brand-600"
                       : "text-muted hover:text-brand-600",
@@ -478,7 +527,7 @@ export function SiteNavbar({
         </ul>
 
         {/* Search Desktop */}
-        <div className="relative ml-auto hidden w-[333px] md:block">
+        <div className="relative ml-auto hidden w-[220px] md:block xl:w-[290px] 2xl:w-[333px]">
           <form
             role="search"
             onSubmit={(event) => {
@@ -497,7 +546,10 @@ export function SiteNavbar({
               type="text"
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
-              onFocus={() => setIsSearchFocused(true)}
+              onFocus={() => {
+                setOpenMenu(null);
+                setIsSearchFocused(true);
+              }}
               placeholder="Cari Penggalangan"
               aria-label="Cari penggalangan dana"
               className="h-[36px] w-full rounded-full bg-[#f3f3f3] pr-16 pl-10 text-[12px] text-ink outline-none placeholder:text-muted/80 focus:ring-1 focus:ring-brand-300"
@@ -530,17 +582,22 @@ export function SiteNavbar({
         <div className="ml-[20px] hidden items-center gap-[16px] lg:flex">
           {authUser ? (
             <>
-              <span className="text-[13px] font-medium text-ink">
-                Hai, {authUser.name}
-              </span>
+              <NotificationBell
+                isOpen={openMenu === "notif"}
+                onOpen={() => openNavbarMenu("notif")}
+                onClose={closeNavbarMenu}
+                items={notifications}
+                onMarkAllRead={markAllNotificationsRead}
+              />
 
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="inline-flex h-[34px] items-center justify-center rounded-full border border-brand-500 px-5 text-[12px] font-medium text-brand-600 hover:bg-brand-50"
-              >
-                Keluar
-              </button>
+              <ProfileMenu
+                name={authUser.name}
+                email={authUser.email}
+                isOpen={openMenu === "profile"}
+                onOpen={() => openNavbarMenu("profile")}
+                onClose={closeNavbarMenu}
+                onLogout={handleLogout}
+              />
             </>
           ) : (
             <>
@@ -602,7 +659,10 @@ export function SiteNavbar({
                   type="text"
                   value={query}
                   onChange={(event) => onQueryChange(event.target.value)}
-                  onFocus={() => setIsSearchFocused(true)}
+                  onFocus={() => {
+                    setOpenMenu(null);
+                    setIsSearchFocused(true);
+                  }}
                   placeholder="Cari Penggalangan"
                   aria-label="Cari penggalangan dana"
                   className="h-11 w-full rounded-full bg-[#f3f3f3] pr-20 pl-10 text-[13px] outline-none"
@@ -631,20 +691,60 @@ export function SiteNavbar({
               {renderSearchDropdown()}
             </div>
 
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.label}
-                href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
-                onClick={(event) => handleNavClick(event, link)}
-                className="rounded-xl px-3 py-2.5 text-[13px] text-ink/80 hover:bg-brand-50 hover:text-brand-700"
-              >
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map((link) => {
+              const active = activeNavLabel === link.label;
 
-            <div className="mt-2 grid grid-cols-2 gap-2 border-t border-line pt-4">
+              return (
+                <a
+                  key={link.label}
+                  href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
+                  onClick={(event) => handleNavClick(event, link)}
+                  className={[
+                    "rounded-xl px-3 py-2.5 text-[13px] transition",
+                    active
+                      ? "bg-brand-50 font-medium text-brand-700"
+                      : "text-ink/80 hover:bg-brand-50 hover:text-brand-700",
+                  ].join(" ")}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
+
+            <div className="mt-2 border-t border-line pt-4">
               {authUser ? (
-                <>
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center gap-3">
+                    <ProfileMenu
+                      name={authUser.name}
+                      email={authUser.email}
+                      isOpen={openMenu === "profile"}
+                      onOpen={() => openNavbarMenu("profile")}
+                      onClose={closeNavbarMenu}
+                      onLogout={handleLogout}
+                    />
+
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-medium text-ink">
+                        {authUser.name}
+                      </p>
+
+                      {authUser.email && (
+                        <p className="truncate text-[11px] text-muted">
+                          {authUser.email}
+                        </p>
+                      )}
+                    </div>
+
+                    <NotificationBell
+                      isOpen={openMenu === "notif"}
+                      onOpen={() => openNavbarMenu("notif")}
+                      onClose={closeNavbarMenu}
+                      items={notifications}
+                      onMarkAllRead={markAllNotificationsRead}
+                    />
+                  </div>
+
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -652,13 +752,9 @@ export function SiteNavbar({
                   >
                     Keluar
                   </button>
-
-                  <span className="grid place-items-center text-[13px] font-medium text-ink">
-                    Hai, {authUser.name}
-                  </span>
-                </>
+                </div>
               ) : (
-                <>
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => openAuth("login")}
@@ -674,7 +770,7 @@ export function SiteNavbar({
                   >
                     Daftar
                   </button>
-                </>
+                </div>
               )}
             </div>
           </div>

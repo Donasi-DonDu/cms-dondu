@@ -1,0 +1,168 @@
+import { ApiError, formatError } from "@/lib/api-client";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_PATTERN = /^(\+62|62|0)8\d{7,12}$/;
+
+export type FieldErrors<K extends string> = Partial<Record<K, string>>;
+
+export type AuthErrorContext =
+  | "login"
+  | "register-email"
+  | "register-otp"
+  | "register-profile"
+  | "forgot-password"
+  | "forgot-otp"
+  | "reset-password";
+
+export function validateEmailField(value: string): string | undefined {
+  const email = value.trim();
+
+  if (!email) {
+    return "Email wajib diisi.";
+  }
+
+  if (!EMAIL_PATTERN.test(email)) {
+    return "Format email tidak valid (contoh: nama@email.com).";
+  }
+
+  return undefined;
+}
+
+export function validateLoginForm(values: {
+  email: string;
+  password: string;
+}): FieldErrors<"email" | "password"> {
+  const errors: FieldErrors<"email" | "password"> = {};
+
+  const emailError = validateEmailField(values.email);
+  if (emailError) errors.email = emailError;
+
+  if (!values.password) {
+    errors.password = "Password wajib diisi.";
+  } else if (values.password.length < 6) {
+    errors.password = "Password minimal 6 karakter.";
+  }
+
+  return errors;
+}
+
+export function validateRegisterEmailForm(values: {
+  email: string;
+}): FieldErrors<"email"> {
+  const errors: FieldErrors<"email"> = {};
+  const emailError = validateEmailField(values.email);
+  if (emailError) errors.email = emailError;
+  return errors;
+}
+
+export function validateNewPasswordFields(values: {
+  password: string;
+  confirmPassword: string;
+}): FieldErrors<"password" | "confirmPassword"> {
+  const errors: FieldErrors<"password" | "confirmPassword"> = {};
+
+  if (!values.password) {
+    errors.password = "Password wajib diisi.";
+  } else if (values.password.length < 8) {
+    errors.password = "Password minimal 8 karakter.";
+  }
+
+  if (!values.confirmPassword) {
+    errors.confirmPassword = "Konfirmasi password wajib diisi.";
+  } else if (values.password !== values.confirmPassword) {
+    errors.confirmPassword = "Password dan konfirmasi password tidak sama.";
+  }
+
+  return errors;
+}
+
+export function validateRegisterProfileForm(values: {
+  fullName: string;
+  phone: string;
+  password: string;
+  confirmPassword: string;
+  openedTerms: boolean;
+  acceptedTerms: boolean;
+}): FieldErrors<"fullName" | "phone" | "password" | "confirmPassword" | "terms"> {
+  const errors: FieldErrors<
+    "fullName" | "phone" | "password" | "confirmPassword" | "terms"
+  > = {};
+
+  const fullName = values.fullName.trim();
+  if (!fullName) {
+    errors.fullName = "Nama lengkap wajib diisi.";
+  } else if (fullName.length < 2) {
+    errors.fullName = "Nama lengkap minimal 2 karakter.";
+  }
+
+  const normalizedPhone = values.phone.trim().replace(/[\s()-]/g, "");
+  if (!normalizedPhone) {
+    errors.phone = "Nomor telepon wajib diisi.";
+  } else if (!PHONE_PATTERN.test(normalizedPhone)) {
+    errors.phone =
+      "Format nomor telepon tidak valid (contoh: 081234567890).";
+  }
+
+  const passwordErrors = validateNewPasswordFields({
+    password: values.password,
+    confirmPassword: values.confirmPassword,
+  });
+  if (passwordErrors.password) errors.password = passwordErrors.password;
+  if (passwordErrors.confirmPassword) {
+    errors.confirmPassword = passwordErrors.confirmPassword;
+  }
+
+  if (!values.openedTerms) {
+    errors.terms = "Silakan buka dan baca Syarat & Ketentuan terlebih dahulu.";
+  } else if (!values.acceptedTerms) {
+    errors.terms = "Silakan setujui Syarat & Ketentuan Dondu.";
+  }
+
+  return errors;
+}
+
+export function hasFieldErrors(errors: Record<string, string | undefined>): boolean {
+  return Object.values(errors).some(Boolean);
+}
+
+/**
+ * Memformat error API khusus konteks autentikasi agar pesan 401/404/422
+ * selalu konsisten dan ramah pengguna dalam Bahasa Indonesia.
+ */
+export function formatAuthError(
+  error: unknown,
+  context: AuthErrorContext,
+): string {
+  if (error instanceof ApiError) {
+    const fieldMessages = Object.values(error.fields).flat();
+    if (fieldMessages.length > 0) {
+      return fieldMessages.join(" ");
+    }
+
+    if (context === "login" && error.status === 401) {
+      if (
+        !error.message ||
+        /^(unauthorized|unauthenticated|invalid|wrong|incorrect|failed|permintaan gagal)/i.test(
+          error.message,
+        )
+      ) {
+        return "Email atau password yang kamu masukkan salah.";
+      }
+    }
+
+    if (
+      (context === "register-otp" || context === "forgot-otp") &&
+      (error.status === 400 || error.status === 401 || error.status === 422)
+    ) {
+      return error.message || "Kode OTP tidak valid atau sudah kedaluwarsa.";
+    }
+
+    if (context === "forgot-password" && error.status === 404) {
+      return "Email tersebut belum terdaftar di akun Dondu.";
+    }
+
+    return error.message;
+  }
+
+  return formatError(error);
+}

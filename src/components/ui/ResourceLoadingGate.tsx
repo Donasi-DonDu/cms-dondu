@@ -22,6 +22,9 @@ function getLoadingTitle(pathname: string): string {
   if (pathname === "/cara-berdonasi") {
     return "Memuat Cara Berdonasi...";
   }
+  if (pathname === "/cara-menggalang-donasi") {
+    return "Memuat Cara Menggalang Donasi...";
+  }
   if (pathname === "/bantuan") {
     return "Memuat Pusat Bantuan...";
   }

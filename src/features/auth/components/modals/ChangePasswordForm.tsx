@@ -1,5 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { AuthInput } from "@/features/auth/components/AuthInput";
+import {
+  hasFieldErrors,
+  validateNewPasswordFields,
+  type FieldErrors,
+} from "@/features/auth/validation";
 
 interface ChangePasswordFormProps {
   onSubmit?: (data: { password: string; confirmPassword: string }) => void;
@@ -15,17 +20,26 @@ export default function ChangePasswordForm({
 }: ChangePasswordFormProps) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<
+    FieldErrors<"password" | "confirmPassword">
+  >({});
+
+  const clearError = (field: "password" | "confirmPassword") => {
+    setFieldErrors((prev) =>
+      prev[field] ? { ...prev, [field]: undefined } : prev,
+    );
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (password !== confirmPassword) {
-      setError("Password dan konfirmasi password tidak sama.");
+    const errors = validateNewPasswordFields({ password, confirmPassword });
+    if (hasFieldErrors(errors)) {
+      setFieldErrors(errors);
       return;
     }
 
-    setError("");
+    setFieldErrors({});
     onSubmit?.({ password, confirmPassword });
   };
 
@@ -44,18 +58,23 @@ export default function ChangePasswordForm({
       </div>
 
       {/* Change Password Form */}
-      <form onSubmit={handleSubmit} className="space-y-[clamp(12px,0.85vw,16px)]">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="space-y-[clamp(12px,0.85vw,16px)]"
+      >
         <AuthInput
           id="change-password"
           label="Password Baru"
           type="password"
           autoComplete="new-password"
-          placeholder="Buat password"
+          placeholder="Buat password (min. 8 karakter)"
           value={password}
           onChange={(event) => {
             setPassword(event.target.value);
-            setError("");
+            clearError("password");
           }}
+          error={fieldErrors.password}
           required
         />
 
@@ -68,9 +87,9 @@ export default function ChangePasswordForm({
           value={confirmPassword}
           onChange={(event) => {
             setConfirmPassword(event.target.value);
-            setError("");
+            clearError("confirmPassword");
           }}
-          error={error}
+          error={fieldErrors.confirmPassword}
           required
         />
 

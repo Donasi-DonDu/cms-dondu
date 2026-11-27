@@ -2,66 +2,70 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import AuthModal from "../components/AuthModal";
-import { AuthDivider, GoogleAuthButton } from "@/features/auth/components/GoogleAuthButton";
+import { AuthInput } from "@/features/auth/components/AuthInput";
+import {
+  AuthDivider,
+  GoogleAuthButton,
+} from "@/features/auth/components/GoogleAuthButton";
 import { login, redirectToGoogle } from "@/features/auth/api";
-import { formatError } from "@/lib/api-client";
+import {
+  formatAuthError,
+  hasFieldErrors,
+  validateLoginForm,
+  type FieldErrors,
+} from "@/features/auth/validation";
+import { getApiFieldErrors } from "@/lib/api-client";
 import { STORAGE_KEYS } from "@/lib/constants";
 
 import "@/features/auth/styles/auth.css";
-
-function EyeIcon({ visible }: { visible: boolean }) {
-  return visible ? (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="19"
-      height="19"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
-      <circle cx="12" cy="12" r="3" />
-      <path d="m3 3 18 18" />
-    </svg>
-  ) : (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="19"
-      height="19"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [showPassword, setShowPassword] = useState(false);
   const [isForgotOpen, setIsForgotOpen] = useState(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<
+    FieldErrors<"email" | "password">
+  >({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [modalNotice, setModalNotice] = useState<string | null>(null);
 
-  // Pesan sukses (mis. setelah registrasi) dikirim lewat state dari /register.
-  const notice = (location.state as { notice?: string } | null)?.notice ?? null;
+  // Pesan sukses (mis. setelah registrasi) atau rute asal dikirim lewat state.
+  const locationState = location.state as {
+    notice?: string;
+    from?: string;
+  } | null;
+  const notice = modalNotice ?? locationState?.notice ?? null;
+  const redirectTarget =
+    locationState?.from &&
+    locationState.from.startsWith("/") &&
+    !locationState.from.startsWith("//")
+      ? locationState.from
+      : "/";
+
+  const clearFieldError = (field: "email" | "password") => {
+    setFormError(null);
+    setFieldErrors((prev) =>
+      prev[field] ? { ...prev, [field]: undefined } : prev,
+    );
+  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError(null);
+    setModalNotice(null);
+
+    const validationErrors = validateLoginForm({ email, password });
+    if (hasFieldErrors(validationErrors)) {
+      setFieldErrors(validationErrors);
+      return;
+    }
+
+    setFieldErrors({});
     setSubmitting(true);
 
     try {
@@ -80,9 +84,19 @@ export default function LoginPage() {
         }),
       );
 
-      navigate("/", { replace: true });
+      navigate(redirectTarget, { replace: true });
     } catch (error) {
-      setFormError(formatError(error));
+      const apiFields = getApiFieldErrors(error);
+      const nextFieldErrors: FieldErrors<"email" | "password"> = {
+        email: apiFields.email,
+        password: apiFields.password,
+      };
+
+      if (hasFieldErrors(nextFieldErrors)) {
+        setFieldErrors(nextFieldErrors);
+      } else {
+        setFormError(formatAuthError(error, "login"));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -139,7 +153,11 @@ export default function LoginPage() {
                 </p>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-[clamp(14px,1.15vw,22px)]">
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="space-y-[clamp(14px,1.15vw,22px)]"
+              >
                 {notice ? (
                   <div
                     role="status"
@@ -158,60 +176,35 @@ export default function LoginPage() {
                   </div>
                 ) : null}
 
-                {/* Email */}
-                <div>
-                  <label
-                    htmlFor="login-email"
-                    className="mb-[4px] block text-[clamp(12.5px,0.7vw,13px)] font-medium text-[#222]"
-                  >
-                    Email
-                  </label>
+                <AuthInput
+                  id="login-email"
+                  label="Email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="xxxx@gmail.com"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    clearFieldError("email");
+                  }}
+                  error={fieldErrors.email}
+                  required
+                />
 
-                  <input
-                    id="login-email"
-                    type="email"
-                    placeholder="xxxx@gmail.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="h-[clamp(38px,2.3vw,44px)] w-full rounded-[10px] border border-[#bdbdbd] px-[clamp(12px,0.95vw,18px)] text-[clamp(12.5px,0.7vw,13px)] text-[#222] outline-none transition placeholder:text-[#b8b8b8] focus:border-[#06865d] focus:ring-2 focus:ring-[#06865d]/10"
-                  />
-                </div>
-
-                {/* Password */}
-                <div>
-                  <label
-                    htmlFor="login-password"
-                    className="mb-[4px] block text-[clamp(12.5px,0.7vw,13px)] font-medium text-[#222]"
-                  >
-                    Password
-                  </label>
-
-                  <div className="relative">
-                    <input
-                      id="login-password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Masukkan Password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      className="h-[clamp(38px,2.3vw,44px)] w-full rounded-[10px] border border-[#bdbdbd] px-[clamp(12px,0.95vw,18px)] pr-12 text-[clamp(12.5px,0.7vw,13px)] text-[#222] outline-none transition placeholder:text-[#b8b8b8] focus:border-[#06865d] focus:ring-2 focus:ring-[#06865d]/10"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label={
-                        showPassword
-                          ? "Sembunyikan password"
-                          : "Tampilkan password"
-                      }
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-[#888] transition hover:text-[#06865d]"
-                    >
-                      <EyeIcon visible={showPassword} />
-                    </button>
-                  </div>
-                </div>
+                <AuthInput
+                  id="login-password"
+                  label="Password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Masukkan Password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearFieldError("password");
+                  }}
+                  error={fieldErrors.password}
+                  required
+                />
 
                 {/* Forgot password */}
                 <div className="-mt-[6px] flex justify-end">
@@ -264,7 +257,11 @@ export default function LoginPage() {
       </div>
 
       {/* Forgot password modal */}
-      <AuthModal isOpen={isForgotOpen} onClose={() => setIsForgotOpen(false)} />
+      <AuthModal
+        isOpen={isForgotOpen}
+        onClose={() => setIsForgotOpen(false)}
+        onSuccess={(message) => setModalNotice(message)}
+      />
     </main>
   );
 }

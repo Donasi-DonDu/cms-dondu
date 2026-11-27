@@ -13,7 +13,8 @@ import {
   sendRegisterOtp,
   verifyRegisterOtp,
 } from "@/features/auth/api";
-import { formatError } from "@/lib/api-client";
+import { formatAuthError } from "@/features/auth/validation";
+import { getApiFieldErrors } from "@/lib/api-client";
 
 import "@/features/auth/styles/auth.css";
 
@@ -37,6 +38,9 @@ export default function RegisterPage() {
   const [otpError, setOtpError] = useState<string | null>(null);
   const [otpNotice, setOtpNotice] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileFieldErrors, setProfileFieldErrors] = useState<
+    Record<string, string>
+  >({});
 
   // 1. Kirim OTP ke email
   const handleSendOtp = async (value: string) => {
@@ -49,7 +53,7 @@ export default function RegisterPage() {
       setOtpNotice("Kode OTP telah dikirim ke email Anda.");
       setOtpOpen(true);
     } catch (err) {
-      setEmailError(formatError(err));
+      setEmailError(formatAuthError(err, "register-email"));
     } finally {
       setSending(false);
     }
@@ -66,7 +70,7 @@ export default function RegisterPage() {
       setOtpOpen(false);
       setStep("profile");
     } catch (err) {
-      setOtpError(formatError(err));
+      setOtpError(formatAuthError(err, "register-otp"));
     } finally {
       setVerifying(false);
     }
@@ -81,13 +85,14 @@ export default function RegisterPage() {
       const response = await resendRegisterOtp(email);
       setOtpNotice(response.meta.message || "Kode OTP baru telah dikirim.");
     } catch (err) {
-      setOtpError(formatError(err));
+      setOtpError(formatAuthError(err, "register-otp"));
     }
   };
 
   // 4. Finalisasi registrasi dengan registration_token
   const handleSaveProfile = async (formData: RegisterProfileFormData) => {
     setProfileError(null);
+    setProfileFieldErrors({});
     setSaving(true);
 
     try {
@@ -106,7 +111,12 @@ export default function RegisterPage() {
         replace: true,
       });
     } catch (err) {
-      setProfileError(formatError(err));
+      const fields = getApiFieldErrors(err);
+      if (Object.keys(fields).length > 0) {
+        setProfileFieldErrors(fields);
+      } else {
+        setProfileError(formatAuthError(err, "register-profile"));
+      }
     } finally {
       setSaving(false);
     }
@@ -157,6 +167,7 @@ export default function RegisterPage() {
                 <RegisterEmailStep
                   submitting={sending}
                   error={emailError}
+                  onResetError={() => setEmailError(null)}
                   onSubmit={handleSendOtp}
                   onGoogleAuth={handleGoogleAuth}
                 />
@@ -164,6 +175,11 @@ export default function RegisterPage() {
                 <RegisterProfileStep
                   submitting={saving}
                   serverError={profileError}
+                  serverFieldErrors={profileFieldErrors}
+                  onResetError={() => {
+                    setProfileError(null);
+                    setProfileFieldErrors({});
+                  }}
                   onSave={handleSaveProfile}
                 />
               )}
