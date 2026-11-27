@@ -1,0 +1,685 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import type { MouseEvent } from "react";
+
+import { Icon } from "@/features/landing/components/shared/Icon";
+import { logout } from "@/features/auth/api";
+import { STORAGE_KEYS } from "@/lib/constants";
+import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
+
+const SEARCH_HISTORY_KEY = "dondu-search-history";
+const MAX_HISTORY = 8;
+
+interface IndicatorRect {
+  left: number;
+  width: number;
+}
+
+/** Menyimpan posisi garis aktif terakhir agar tetap bergeser mulus antar halaman. */
+let cachedNavIndicator: IndicatorRect | null = null;
+
+interface SiteNavLink {
+  label: string;
+  to?: string;
+  hash?: string;
+}
+
+const NAV_LINKS: SiteNavLink[] = [
+  { label: "Beranda", hash: "#beranda" },
+  { label: "Katalog", to: "/katalog" },
+  { label: "Cara Berdonasi", to: "/cara-berdonasi" },
+  { label: "Bantuan", to: "/bantuan" },
+];
+
+interface SiteNavbarProps {
+  query: string;
+  onQueryChange: (value: string) => void;
+  onSearchSubmit?: () => void;
+  containerClassName?: string;
+}
+
+function getSearchHistory(): string[] {
+  try {
+    const saved = localStorage.getItem(SEARCH_HISTORY_KEY);
+
+    if (!saved) return [];
+
+    const parsed: unknown = JSON.parse(saved);
+
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.filter(
+      (item): item is string => typeof item === "string",
+    );
+  } catch {
+    return [];
+  }
+}
+
+function saveSearchHistory(value: string) {
+  const keyword = value.trim();
+
+  if (!keyword) return;
+
+  const history = getSearchHistory();
+
+  const updated = [
+    keyword,
+    ...history.filter(
+      (item) => item.toLowerCase() !== keyword.toLowerCase(),
+    ),
+  ].slice(0, MAX_HISTORY);
+
+  try {
+    localStorage.setItem(
+      SEARCH_HISTORY_KEY,
+      JSON.stringify(updated),
+    );
+  } catch {
+    // Pencarian tetap berjalan jika localStorage tidak tersedia.
+  }
+}
+
+export function SiteNavbar({
+  query,
+  onQueryChange,
+  onSearchSubmit,
+  containerClassName = "site-container",
+}: SiteNavbarProps) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  const isLanding = pathname === "/";
+  const isHistoryPage = pathname === "/search/history";
+
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [searchHistory, setSearchHistory] = useState<string[]>([]);
+  const [indicator, setIndicator] = useState<IndicatorRect | null>(
+    () => cachedNavIndicator,
+  );
+  const navListRef = useRef<HTMLUListElement>(null);
+  const navLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+
+  const activeNavLabel = useMemo(() => {
+    const found = NAV_LINKS.find((link) =>
+      link.to
+        ? link.to === "/katalog"
+          ? pathname.startsWith("/katalog") || pathname.startsWith("/search")
+          : pathname === link.to
+        : isLanding && link.hash === "#beranda",
+    );
+    return found?.label ?? null;
+  }, [isLanding, pathname]);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (!activeNavLabel) {
+        cachedNavIndicator = null;
+        setIndicator(null);
+        return;
+      }
+
+      const activeEl = navLinkRefs.current[activeNavLabel];
+      if (!activeEl) return;
+
+      const next = { left: activeEl.offsetLeft, width: activeEl.offsetWidth };
+      cachedNavIndicator = next;
+      setIndicator(next);
+    };
+
+    measure();
+    const list = navListRef.current;
+    if (!list) return;
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    void document.fonts?.ready.then(measure);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [activeNavLabel]);
+
+  const [authUser, setAuthUser] = useState<{ name: string } | null>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.user);
+
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          name?: string;
+          username?: string;
+          email?: string;
+        };
+
+        const name =
+          parsed?.name || parsed?.username || parsed?.email?.split("@")[0];
+
+        if (name) return { name };
+      }
+    } catch {
+    }
+
+    if (localStorage.getItem(STORAGE_KEYS.token)) {
+      return { name: "Pengguna" };
+    }
+
+    return null;
+  });
+
+  const searchSuggestions = useMemo(() => {
+    const keyword = query.trim().toLowerCase();
+
+    const suggestions = CATALOG_ITEMS.flatMap((campaign) => [
+      campaign.title,
+      campaign.category,
+      ...campaign.tags,
+    ]);
+
+    return [...new Set(suggestions)]
+      .filter((item) =>
+        keyword ? item.toLowerCase().includes(keyword) : true,
+      )
+      .slice(0, 7);
+  }, [query]);
+
+  const filteredHistory = useMemo(() => {
+    const keyword = query.trim().toLowerCase();
+
+    if (!keyword) return searchHistory;
+
+    return searchHistory.filter((item) =>
+      item.toLowerCase().includes(keyword),
+    );
+  }, [query, searchHistory]);
+
+  const loadHistory = () => {
+    setSearchHistory(getSearchHistory());
+  };
+
+  useEffect(() => {
+    if (isSearchFocused) {
+      loadHistory();
+    }
+  }, [isSearchFocused, pathname]);
+
+  const handleSearch = (value: string) => {
+    const keyword = value.trim();
+
+    if (!keyword) {
+      setIsSearchFocused(false);
+      return;
+    }
+
+    saveSearchHistory(keyword);
+    setSearchHistory(getSearchHistory());
+    setIsSearchFocused(false);
+    setIsMenuOpen(false);
+
+    onSearchSubmit?.();
+
+    navigate(`/search?q=${encodeURIComponent(keyword)}`);
+  };
+
+  const handleSelectSuggestion = (value: string) => {
+    onQueryChange(value);
+    handleSearch(value);
+  };
+
+  const handleSelectHistory = (value: string) => {
+    onQueryChange(value);
+    handleSearch(value);
+  };
+
+  const handleDeleteHistory = (value: string) => {
+    const updated = searchHistory.filter(
+      (item) => item !== value,
+    );
+
+    setSearchHistory(updated);
+
+    try {
+      localStorage.setItem(
+        SEARCH_HISTORY_KEY,
+        JSON.stringify(updated),
+      );
+    } catch {
+      // Abaikan jika penyimpanan gagal.
+    }
+  };
+
+  const handleClearHistory = () => {
+    setSearchHistory([]);
+
+    try {
+      localStorage.removeItem(SEARCH_HISTORY_KEY);
+    } catch {
+      // Abaikan jika penyimpanan gagal.
+    }
+  };
+
+  const handleNavClick = (
+    event: MouseEvent<HTMLAnchorElement>,
+    link: SiteNavLink,
+  ) => {
+    event.preventDefault();
+    setIsMenuOpen(false);
+
+    if (link.to) {
+      navigate(link.to);
+      return;
+    }
+
+    if (!isLanding) {
+      navigate(`/${link.hash ?? ""}`);
+      return;
+    }
+
+    if (link.hash === "#beranda") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      document
+        .querySelector(link.hash ?? "")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    window.history.replaceState(null, "", link.hash);
+  };
+
+  const openAuth = (mode: "login" | "register") => {
+    setIsMenuOpen(false);
+    navigate(mode === "login" ? "/login" : "/register");
+  };
+
+  const handleLogout = async () => {
+    const token = localStorage.getItem(STORAGE_KEYS.token);
+
+    setIsMenuOpen(false);
+
+    try {
+      if (token) await logout(token);
+    } catch {
+      // Sesi tetap dibersihkan secara lokal.
+    } finally {
+      localStorage.removeItem(STORAGE_KEYS.token);
+      localStorage.removeItem(STORAGE_KEYS.user);
+      setAuthUser(null);
+      navigate("/");
+    }
+  };
+
+  const renderSearchDropdown = () => {
+    if (!isSearchFocused) return null;
+
+    return (
+      <>
+        <button
+          type="button"
+          aria-label="Tutup dropdown pencarian"
+          onClick={() => setIsSearchFocused(false)}
+          className="fixed inset-0 z-[55] cursor-default"
+        />
+
+        <div className="absolute top-[calc(100%+10px)] right-0 z-[60] w-full overflow-hidden rounded-xl border border-line bg-white shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+          {isHistoryPage ? (
+            <>
+              <div className="flex items-center justify-between border-b border-line px-4 py-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+                  Riwayat Pencarian
+                </p>
+
+                {searchHistory.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearHistory}
+                    className="text-[10px] font-medium text-brand-500 hover:text-brand-700"
+                  >
+                    Hapus Semua
+                  </button>
+                )}
+              </div>
+
+              {filteredHistory.length > 0 ? (
+                <div className="max-h-[260px] overflow-y-auto py-1">
+                  {filteredHistory.map((item, index) => (
+                    <div
+                      key={`${item}-${index}`}
+                      className="flex items-center gap-2 px-3 hover:bg-surface"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSelectHistory(item)}
+                        className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left text-[12px] text-ink/80"
+                      >
+                        <Icon
+                          name="clock"
+                          size={14}
+                          className="shrink-0 text-muted"
+                        />
+                        <span className="truncate">{item}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        aria-label={`Hapus riwayat ${item}`}
+                        onClick={() => handleDeleteHistory(item)}
+                        className="grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-white hover:text-red-500"
+                      >
+                        <span className="text-[17px] leading-none">
+                          ×
+                        </span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="px-4 py-5 text-center text-[11px] text-muted">
+                  {searchHistory.length === 0
+                    ? "Belum ada riwayat pencarian."
+                    : "Riwayat pencarian tidak ditemukan."}
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="border-b border-line px-4 py-3 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                Saran Pencarian
+              </p>
+
+              {searchSuggestions.length > 0 ? (
+                <div className="max-h-[260px] overflow-y-auto py-1">
+                  {searchSuggestions.map((item, index) => (
+                    <button
+                      key={`${item}-${index}`}
+                      type="button"
+                      onClick={() => handleSelectSuggestion(item)}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left text-[12px] text-ink/80 hover:bg-surface hover:text-brand-600"
+                    >
+                      <Icon
+                        name="search"
+                        size={14}
+                        className="shrink-0 text-muted"
+                      />
+                      <span className="truncate">{item}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="px-4 py-5 text-center text-[11px] text-muted">
+                  Saran pencarian tidak ditemukan.
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </>
+    );
+  };
+
+  return (
+    <header className="sticky top-0 z-50 border-b border-line/70 bg-shell">
+      <nav
+        className={`${containerClassName} flex h-[68px] items-center`}
+        aria-label="Navigasi utama"
+      >
+        {/* Logo DONDU */}
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="flex shrink-0 items-center gap-2.5"
+          aria-label="DONDU - kembali ke beranda"
+        >
+          <img
+            src="/images/dondu-logo-green.png"
+            alt=""
+            className="h-10 w-auto object-contain sm:h-12"
+          />
+
+        </button>
+
+        <ul
+          ref={navListRef}
+          className="relative ml-[72px] hidden h-full items-center gap-[40px] lg:flex"
+        >
+          {NAV_LINKS.map((link) => {
+            const active = activeNavLabel === link.label;
+
+            return (
+              <li key={link.label} className="h-full">
+                <a
+                  ref={(node) => {
+                    navLinkRefs.current[link.label] = node;
+                  }}
+                  href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
+                  onClick={(event) => handleNavClick(event, link)}
+                  className={[
+                    "inline-flex h-full items-center pt-[3px] text-[13px] transition-colors duration-300",
+                    active
+                      ? "font-medium text-brand-600"
+                      : "text-muted hover:text-brand-600",
+                  ].join(" ")}
+                >
+                  {link.label}
+                </a>
+              </li>
+            );
+          })}
+
+          {indicator ? (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 left-0 h-[3px] rounded-full bg-brand-500 transition-[transform,width] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                width: indicator.width,
+                transform: `translateX(${indicator.left}px)`,
+              }}
+            />
+          ) : null}
+        </ul>
+
+        {/* Search Desktop */}
+        <div className="relative ml-auto hidden w-[333px] md:block">
+          <form
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleSearch(query);
+            }}
+            className="relative"
+          >
+            <Icon
+              name="search"
+              size={14}
+              className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
+            />
+
+            <input
+              type="text"
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+              onFocus={() => setIsSearchFocused(true)}
+              placeholder="Cari Penggalangan"
+              aria-label="Cari penggalangan dana"
+              className="h-[36px] w-full rounded-full bg-[#f3f3f3] pr-16 pl-10 text-[12px] text-ink outline-none placeholder:text-muted/80 focus:ring-1 focus:ring-brand-300"
+            />
+
+            {query && (
+              <button
+                type="button"
+                onClick={() => onQueryChange("")}
+                aria-label="Hapus kata pencarian"
+                className="absolute top-1/2 right-10 -translate-y-1/2 text-muted hover:text-ink"
+              >
+                ×
+              </button>
+            )}
+
+            <button
+              type="submit"
+              aria-label="Cari"
+              className="absolute top-1/2 right-1 grid size-[26px] -translate-y-1/2 place-items-center rounded-full bg-brand-500 text-white hover:bg-brand-600"
+            >
+              <Icon name="arrow-right" size={13} />
+            </button>
+          </form>
+
+          {renderSearchDropdown()}
+        </div>
+
+        {/* Auth Desktop */}
+        <div className="ml-[20px] hidden items-center gap-[16px] lg:flex">
+          {authUser ? (
+            <>
+              <span className="text-[13px] font-medium text-ink">
+                Hai, {authUser.name}
+              </span>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex h-[34px] items-center justify-center rounded-full border border-brand-500 px-5 text-[12px] font-medium text-brand-600 hover:bg-brand-50"
+              >
+                Keluar
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => openAuth("login")}
+                className="inline-flex h-[34px] min-w-[88px] items-center justify-center rounded-full border border-brand-500 px-5 text-[12px] font-medium text-brand-600 hover:bg-brand-50"
+              >
+                Masuk
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openAuth("register")}
+                className="inline-flex h-[34px] min-w-[88px] items-center justify-center rounded-full bg-brand-500 px-5 text-[12px] font-medium text-white hover:bg-brand-600"
+              >
+                Daftar
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Mobile Menu Button */}
+        <button
+          type="button"
+          className="ml-auto grid size-10 place-items-center rounded-xl border border-line text-ink lg:hidden"
+          aria-expanded={isMenuOpen}
+          aria-controls="site-mobile-menu"
+          aria-label={isMenuOpen ? "Tutup menu" : "Buka menu"}
+          onClick={() => setIsMenuOpen((open) => !open)}
+        >
+          <Icon name={isMenuOpen ? "close" : "menu"} size={20} />
+        </button>
+      </nav>
+
+      {/* Mobile Menu */}
+      {isMenuOpen && (
+        <div
+          id="site-mobile-menu"
+          className="border-t border-line bg-white lg:hidden"
+        >
+          <div className={`${containerClassName} flex flex-col gap-2 py-4`}>
+            <div className="relative">
+              <form
+                role="search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  handleSearch(query);
+                }}
+                className="relative mb-2"
+              >
+                <Icon
+                  name="search"
+                  size={15}
+                  className="absolute top-1/2 left-4 -translate-y-1/2 text-muted"
+                />
+
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(event) => onQueryChange(event.target.value)}
+                  onFocus={() => setIsSearchFocused(true)}
+                  placeholder="Cari Penggalangan"
+                  aria-label="Cari penggalangan dana"
+                  className="h-11 w-full rounded-full bg-[#f3f3f3] pr-20 pl-10 text-[13px] outline-none"
+                />
+
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => onQueryChange("")}
+                    aria-label="Hapus kata pencarian"
+                    className="absolute top-1/2 right-12 -translate-y-1/2 text-muted"
+                  >
+                    ×
+                  </button>
+                )}
+
+                <button
+                  type="submit"
+                  aria-label="Cari"
+                  className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-brand-500 text-white"
+                >
+                  <Icon name="arrow-right" size={14} />
+                </button>
+              </form>
+
+              {renderSearchDropdown()}
+            </div>
+
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.label}
+                href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
+                onClick={(event) => handleNavClick(event, link)}
+                className="rounded-xl px-3 py-2.5 text-[13px] text-ink/80 hover:bg-brand-50 hover:text-brand-700"
+              >
+                {link.label}
+              </a>
+            ))}
+
+            <div className="mt-2 grid grid-cols-2 gap-2 border-t border-line pt-4">
+              {authUser ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="h-10 rounded-full border border-brand-500 text-[13px] font-medium text-brand-600"
+                  >
+                    Keluar
+                  </button>
+
+                  <span className="grid place-items-center text-[13px] font-medium text-ink">
+                    Hai, {authUser.name}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => openAuth("login")}
+                    className="h-10 rounded-full border border-brand-500 text-[13px] font-medium text-brand-600"
+                  >
+                    Masuk
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => openAuth("register")}
+                    className="h-10 rounded-full bg-brand-500 text-[13px] font-medium text-white"
+                  >
+                    Daftar
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

@@ -1,122 +1,62 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { Suspense, lazy, useEffect } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
-function App() {
-  const [count, setCount] = useState(0)
+import {
+  ResourceLoadingGate,
+  RouteReadyMarker,
+  RouteSuspenseFallback,
+} from "@/components/ui/ResourceLoadingGate";
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+const LandingPage = lazy(() => import("@/features/landing/pages/LandingPage"));
+const CatalogPage = lazy(() => import("@/features/catalog/pages/CatalogPage"));
+const DetailCatalogPage = lazy(() => import("@/features/catalog/pages/DetailCatalogPage"));
+const SearchPage = lazy(() => import("@/features/catalog/pages/SearchPage"));
+const SearchHistoryPage = lazy(() => import("@/features/catalog/pages/SearchHistoryPage"));
+const HelpPage = lazy(() => import("@/features/help/pages/HelpPages"));
+const HowToDonatePage = lazy(() => import("@/features/how-to-donate/pages/HowToDonatePage"));
 
-      <div className="ticks"></div>
+const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage"));
+const RegisterPage = lazy(() => import("@/features/auth/pages/RegisterPage"));
+const GoogleCallbackPage = lazy(() => import("@/features/auth/pages/GoogleCallbackPage"));
+const DashboardPage = lazy(() => import("@/features/dashboard/pages/DashboardPage"));
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+function ScrollManager() {
+  const { pathname, hash } = useLocation();
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+  useEffect(() => {
+    if (!hash) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [pathname, hash]);
+
+  return null;
 }
 
-export default App
+function App() {
+  return (
+    <BrowserRouter>
+      <ScrollManager />
+      <ResourceLoadingGate>
+        <Suspense fallback={<RouteSuspenseFallback />}>
+          <RouteReadyMarker />
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/katalog" element={<CatalogPage />} />
+            <Route path="/katalog/:id" element={<DetailCatalogPage />} />
+            <Route path="/search" element={<SearchPage />} />
+            <Route path="/search/history" element={<SearchHistoryPage />} />
+            <Route path="/cara-berdonasi" element={<HowToDonatePage />} />
+            <Route path="/bantuan" element={<HelpPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </ResourceLoadingGate>
+    </BrowserRouter>
+  );
+}
+
+export default App;
