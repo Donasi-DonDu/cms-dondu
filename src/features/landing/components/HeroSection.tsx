@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { ButtonLink } from '@/features/landing/components/shared/Button'
-import { Icon } from '@/features/landing/components/shared/Icon'
 
 interface HeroSlide {
   id: string

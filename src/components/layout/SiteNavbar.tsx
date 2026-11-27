@@ -6,6 +6,15 @@ import { Icon } from "@/features/landing/components/shared/Icon";
 import { logout } from "@/features/auth/api";
 import { STORAGE_KEYS } from "@/lib/constants";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
+import {
+  NotificationBell,
+  ProfileMenu,
+  type NavbarMenu,
+} from "@/components/layout/NavbarUserActions";
+import {
+  PLACEHOLDER_NOTIFICATIONS,
+  type NotificationItem,
+} from "@/features/notifications/data/notifications";
 
 const SEARCH_HISTORY_KEY = "dondu-search-history";
 const MAX_HISTORY = 8;
@@ -94,6 +103,10 @@ export function SiteNavbar({
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [openMenu, setOpenMenu] = useState<NavbarMenu>(null);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(
+    PLACEHOLDER_NOTIFICATIONS,
+  );
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
   const [indicator, setIndicator] = useState<IndicatorRect | null>(
     () => cachedNavIndicator,
@@ -141,7 +154,10 @@ export function SiteNavbar({
     };
   }, [activeNavLabel]);
 
-  const [authUser, setAuthUser] = useState<{ name: string } | null>(() => {
+  const [authUser, setAuthUser] = useState<{
+    name: string;
+    email?: string;
+  } | null>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.user);
 
@@ -155,7 +171,7 @@ export function SiteNavbar({
         const name =
           parsed?.name || parsed?.username || parsed?.email?.split("@")[0];
 
-        if (name) return { name };
+        if (name) return { name, email: parsed?.email };
       }
     } catch {
     }
@@ -202,6 +218,39 @@ export function SiteNavbar({
       loadHistory();
     }
   }, [isSearchFocused, pathname]);
+
+  // Menu notifikasi/profil selalu tertutup saat berpindah halaman
+  // (disesuaikan saat render, bukan di dalam efek).
+  const [prevPathname, setPrevPathname] = useState(pathname);
+
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setOpenMenu(null);
+  }
+
+  useEffect(() => {
+    if (!openMenu) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenu(null);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [openMenu]);
+
+  const openNavbarMenu = (menu: Exclude<NavbarMenu, null>) => {
+    setIsSearchFocused(false);
+    setOpenMenu(menu);
+  };
+
+  const closeNavbarMenu = () => setOpenMenu(null);
+
+  const markAllNotificationsRead = () =>
+    setNotifications((items) =>
+      items.map((item) => ({ ...item, read: true })),
+    );
 
   const handleSearch = (value: string) => {
     const keyword = value.trim();
@@ -295,6 +344,7 @@ export function SiteNavbar({
     const token = localStorage.getItem(STORAGE_KEYS.token);
 
     setIsMenuOpen(false);
+    setOpenMenu(null);
 
     try {
       if (token) await logout(token);
@@ -497,7 +547,10 @@ export function SiteNavbar({
               type="text"
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
-              onFocus={() => setIsSearchFocused(true)}
+              onFocus={() => {
+                setOpenMenu(null);
+                setIsSearchFocused(true);
+              }}
               placeholder="Cari Penggalangan"
               aria-label="Cari penggalangan dana"
               className="h-[36px] w-full rounded-full bg-[#f3f3f3] pr-16 pl-10 text-[12px] text-ink outline-none placeholder:text-muted/80 focus:ring-1 focus:ring-brand-300"
@@ -530,17 +583,22 @@ export function SiteNavbar({
         <div className="ml-[20px] hidden items-center gap-[16px] lg:flex">
           {authUser ? (
             <>
-              <span className="text-[13px] font-medium text-ink">
-                Hai, {authUser.name}
-              </span>
+              <NotificationBell
+                isOpen={openMenu === "notif"}
+                onOpen={() => openNavbarMenu("notif")}
+                onClose={closeNavbarMenu}
+                items={notifications}
+                onMarkAllRead={markAllNotificationsRead}
+              />
 
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="inline-flex h-[34px] items-center justify-center rounded-full border border-brand-500 px-5 text-[12px] font-medium text-brand-600 hover:bg-brand-50"
-              >
-                Keluar
-              </button>
+              <ProfileMenu
+                name={authUser.name}
+                email={authUser.email}
+                isOpen={openMenu === "profile"}
+                onOpen={() => openNavbarMenu("profile")}
+                onClose={closeNavbarMenu}
+                onLogout={handleLogout}
+              />
             </>
           ) : (
             <>
@@ -602,7 +660,10 @@ export function SiteNavbar({
                   type="text"
                   value={query}
                   onChange={(event) => onQueryChange(event.target.value)}
-                  onFocus={() => setIsSearchFocused(true)}
+                  onFocus={() => {
+                    setOpenMenu(null);
+                    setIsSearchFocused(true);
+                  }}
                   placeholder="Cari Penggalangan"
                   aria-label="Cari penggalangan dana"
                   className="h-11 w-full rounded-full bg-[#f3f3f3] pr-20 pl-10 text-[13px] outline-none"
@@ -642,9 +703,40 @@ export function SiteNavbar({
               </a>
             ))}
 
-            <div className="mt-2 grid grid-cols-2 gap-2 border-t border-line pt-4">
+            <div className="mt-2 border-t border-line pt-4">
               {authUser ? (
-                <>
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center gap-3">
+                    <ProfileMenu
+                      name={authUser.name}
+                      email={authUser.email}
+                      isOpen={openMenu === "profile"}
+                      onOpen={() => openNavbarMenu("profile")}
+                      onClose={closeNavbarMenu}
+                      onLogout={handleLogout}
+                    />
+
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-medium text-ink">
+                        {authUser.name}
+                      </p>
+
+                      {authUser.email && (
+                        <p className="truncate text-[11px] text-muted">
+                          {authUser.email}
+                        </p>
+                      )}
+                    </div>
+
+                    <NotificationBell
+                      isOpen={openMenu === "notif"}
+                      onOpen={() => openNavbarMenu("notif")}
+                      onClose={closeNavbarMenu}
+                      items={notifications}
+                      onMarkAllRead={markAllNotificationsRead}
+                    />
+                  </div>
+
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -652,13 +744,9 @@ export function SiteNavbar({
                   >
                     Keluar
                   </button>
-
-                  <span className="grid place-items-center text-[13px] font-medium text-ink">
-                    Hai, {authUser.name}
-                  </span>
-                </>
+                </div>
               ) : (
-                <>
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => openAuth("login")}
@@ -674,7 +762,7 @@ export function SiteNavbar({
                   >
                     Daftar
                   </button>
-                </>
+                </div>
               )}
             </div>
           </div>

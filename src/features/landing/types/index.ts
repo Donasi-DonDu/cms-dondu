@@ -49,6 +49,8 @@ export type LandingIconName =
   | 'file-text'
   | 'users'
   | 'user-round'
+  | 'bell'
+  | 'log-out'
   | 'badge-check'
   | 'send'
   | 'map-pin'
