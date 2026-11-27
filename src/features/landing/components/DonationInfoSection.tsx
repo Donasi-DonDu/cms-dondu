@@ -3,6 +3,7 @@ import type { JourneyStep } from '@/features/landing/types'
 import { Blob } from '@/features/landing/components/shared/Blob'
 import { Icon } from '@/features/landing/components/shared/Icon'
 import { SectionHeading } from '@/features/landing/components/shared/SectionHeading'
+import { ScrollReveal } from '@/components/ui/ScrollReveal'
 
 interface JourneyCardProps {
   step: JourneyStep
@@ -13,7 +14,7 @@ function JourneyCard({ step, className = '' }: JourneyCardProps) {
   return (
     <article
       className={[
-        'relative isolate flex min-h-[13.5rem] flex-col justify-start overflow-hidden rounded-2xl bg-brand-500 p-7 text-white shadow-card sm:p-8',
+        'group relative isolate flex min-h-[13.5rem] flex-col justify-start overflow-hidden rounded-2xl bg-brand-500 p-7 text-white shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lift sm:p-8',
         className,
       ].join(' ')}
     >
@@ -21,14 +22,14 @@ function JourneyCard({ step, className = '' }: JourneyCardProps) {
         src={step.image}
         alt=""
         loading="lazy"
-        className="absolute inset-0 -z-20 size-full object-cover"
+        className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
       />
       <div
         className="absolute inset-0 -z-10 bg-linear-to-r from-[#06865d] from-10% via-[#0b8b64]/95 via-45% to-[#e7f1ed]/85"
         aria-hidden="true"
       />
 
-      <span className="grid size-11 shrink-0 place-items-center rounded-full border border-white/60 bg-white/5">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full border border-white/60 bg-white/5 transition-transform duration-300 ease-out group-hover:scale-110 group-hover:bg-white/15">
         <Icon name={step.icon} size={20} />
       </span>
 
@@ -54,21 +55,27 @@ export function DonationInfoSection() {
       <Blob tone="soft" edge="right" className="right-[-8rem] bottom-[-9rem] size-[26rem]" />
 
       <div className="container-x relative">
-        <SectionHeading
-          title="Lebih Dekat dengan Perjalanan Donasimu"
-          description="Setiap donasi melalui Dondu melewati proses yang jelas, mulai dari bantuan diberikan hingga diterima dan dilaporkan secara transparan."
-          align="center"
-          italicDescription
-        />
+        <ScrollReveal direction="up">
+          <SectionHeading
+            title="Lebih Dekat dengan Perjalanan Donasimu"
+            description="Setiap donasi melalui Dondu melewati proses yang jelas, mulai dari bantuan diberikan hingga diterima dan dilaporkan secara transparan."
+            align="center"
+            italicDescription
+          />
+        </ScrollReveal>
 
         <div className="mt-10 grid gap-5 lg:grid-cols-2 lg:gap-6">
-          <JourneyCard step={first} />
-          <JourneyCard step={second} />
+          <ScrollReveal direction="left" delayMs={60}>
+            <JourneyCard step={first} className="h-full" />
+          </ScrollReveal>
+          <ScrollReveal direction="right" delayMs={120}>
+            <JourneyCard step={second} className="h-full" />
+          </ScrollReveal>
         </div>
 
-        <div className="mt-5 flex justify-center lg:mt-6">
+        <ScrollReveal direction="scale" delayMs={180} className="mt-5 flex justify-center lg:mt-6">
           <JourneyCard step={third} className="w-full lg:w-[62%]" />
-        </div>
+        </ScrollReveal>
       </div>
     </section>
   )

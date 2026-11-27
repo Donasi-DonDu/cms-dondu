@@ -5,6 +5,7 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import "@/features/landing/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
 
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 
@@ -174,21 +175,29 @@ export default function DetailCatalogPage() {
               </div>
 
               {/* Tentang Campaign */}
-              <article className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-                <DetailSectionTitle title="Tentang Campaign" />
+              <ScrollReveal direction="up">
+                <article className="rounded-2xl border border-line bg-white p-4 shadow-card transition-shadow duration-300 hover:shadow-md sm:p-5">
+                  <DetailSectionTitle title="Tentang Campaign" />
 
-                <div className="space-y-3 text-[12.5px] leading-relaxed text-muted">
-                  <p>{campaign.excerpt}</p>
+                  <div className="space-y-3 text-[12.5px] leading-relaxed text-muted">
+                    <p>{campaign.excerpt}</p>
 
-                  {CAMPAIGN_ABOUT.map((paragraph) => (
-                    <p key={paragraph}>{paragraph}</p>
-                  ))}
-                </div>
-              </article>
+                    {CAMPAIGN_ABOUT.map((paragraph) => (
+                      <p key={paragraph}>{paragraph}</p>
+                    ))}
+                  </div>
+                </article>
+              </ScrollReveal>
 
-              <DonationItemsSection />
-              <DonationActivitiesCard />
-              <CommentSection />
+              <ScrollReveal direction="up" delayMs={60}>
+                <DonationItemsSection />
+              </ScrollReveal>
+              <ScrollReveal direction="up" delayMs={80}>
+                <DonationActivitiesCard />
+              </ScrollReveal>
+              <ScrollReveal direction="up" delayMs={100}>
+                <CommentSection />
+              </ScrollReveal>
             </div>
 
             {/* Kolom kanan */}
@@ -204,24 +213,34 @@ export default function DetailCatalogPage() {
                 />
               </div>
 
-              <OrganizerCard organizer={campaign.organizer} />
-              <PickupLocationsCard />
+              <ScrollReveal direction="up" delayMs={60}>
+                <OrganizerCard organizer={campaign.organizer} />
+              </ScrollReveal>
+              <ScrollReveal direction="up" delayMs={90}>
+                <PickupLocationsCard />
+              </ScrollReveal>
 
-              <HistoryListCard
-                title="Riwayat Penyaluran Dana"
-                entries={FUND_HISTORY}
-              />
+              <ScrollReveal direction="up" delayMs={120}>
+                <HistoryListCard
+                  title="Riwayat Penyaluran Dana"
+                  entries={FUND_HISTORY}
+                />
+              </ScrollReveal>
 
-              <HistoryListCard
-                title="Riwayat Donasi Barang"
-                entries={GOODS_HISTORY}
-              />
+              <ScrollReveal direction="up" delayMs={150}>
+                <HistoryListCard
+                  title="Riwayat Donasi Barang"
+                  entries={GOODS_HISTORY}
+                />
+              </ScrollReveal>
             </aside>
           </section>
         </div>
       </main>
 
-      <RelatedCampaignsSection campaigns={relatedCampaigns} />
+      <ScrollReveal direction="up">
+        <RelatedCampaignsSection campaigns={relatedCampaigns} />
+      </ScrollReveal>
 
       <SiteFooter containerClassName="container-x" />
 

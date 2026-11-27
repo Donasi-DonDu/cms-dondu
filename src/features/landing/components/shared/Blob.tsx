@@ -30,7 +30,7 @@ export function Blob({ className = '', tone = 'mint', edge = 'left' }: BlobProps
     <div
       aria-hidden="true"
       style={{ backgroundImage: `linear-gradient(${DIRECTIONS[edge]}, ${COLORS[tone]}, rgba(255, 255, 255, 0) 85%)` }}
-      className={['pointer-events-none absolute -z-10 aspect-square rounded-full', className]
+      className={['landing-blob-float pointer-events-none absolute -z-10 aspect-square rounded-full', className]
         .filter(Boolean)
         .join(' ')}
     />

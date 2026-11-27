@@ -23,7 +23,7 @@ export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
         src={campaign.image}
         alt={campaign.imageAlt}
         fetchPriority="high"
-        className="absolute inset-0 size-full object-cover"
+        className="catalog-hero-ken-burns absolute inset-0 size-full object-cover"
       />
 
       {/* Overlay hijau pekat di kiri, memudar ke kanan seperti desain. */}
@@ -76,6 +76,7 @@ export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
                   key={index}
                   className="hero-progress-segment"
                   data-filled={index < filled}
+                  style={index < filled ? { animationDelay: `${index * 110}ms` } : undefined}
                 />
               ))}
             </div>
@@ -83,7 +84,7 @@ export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
         </div>
 
         <div className="hidden w-[280px] shrink-0 flex-col items-end gap-3 lg:flex">
-          <div className="w-full rounded-2xl bg-white px-5 py-4 shadow-card">
+          <div className="catalog-hero-float-1 w-full rounded-2xl bg-white px-5 py-4 shadow-card transition-shadow duration-300 hover:shadow-lg">
             <p className="text-[11.5px] font-semibold text-ink">Dana Terkumpul</p>
 
             <p className="mt-1 flex flex-wrap items-baseline gap-2">
@@ -94,20 +95,20 @@ export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
             </p>
           </div>
 
-          <div className="grid h-10 w-[180px] place-items-center rounded-full bg-white text-[12.5px] font-semibold text-ink italic shadow-card">
+          <div className="catalog-hero-float-2 grid h-10 w-[180px] place-items-center rounded-full bg-white text-[12.5px] font-semibold text-ink italic shadow-card">
             {campaign.heroDaysLeft ?? campaign.daysLeft} Hari Tersisa
           </div>
 
           <button
             type="button"
             onClick={onDonate}
-            className="inline-flex h-[38px] w-[180px] items-center justify-center gap-1.5 rounded-full bg-white text-[12.5px] font-semibold text-brand-600 shadow-card transition hover:bg-brand-50"
+            className="catalog-hero-float-3 group inline-flex h-[38px] w-[180px] items-center justify-center gap-1.5 rounded-full bg-white text-[12.5px] font-semibold text-brand-600 shadow-card transition-all duration-200 hover:bg-brand-50 hover:shadow-lg active:scale-[0.97]"
           >
-            <img 
+            <img
               src="/images/dondu-icon.svg"
               alt=""
-              className="size-4 object-contain"
-              />
+              className="size-4 object-contain transition-transform duration-200 group-hover:scale-110"
+            />
             Donasi Sekarang
           </button>
 

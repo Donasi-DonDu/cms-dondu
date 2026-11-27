@@ -23,14 +23,14 @@ interface SelectProps {
 }
 
 /** Select pill dengan chevron di kanan (tampilan mengikuti desain). */
-function PillSelect({ label, value, options, onChange, widthClass }: SelectProps) {
+function PillSelect({ label, value, options, onChange }: SelectProps) {
   return (
     <div className="relative">
       <select
         aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`h-[34px] ${widthClass} appearance-none rounded-full border border-line bg-transparent pl-[14px] text-[11.5px] text-ink/80 focus:outline-none`}
+        className="h-[34px] w-[108px] cursor-pointer appearance-none rounded-full border border-line bg-transparent pl-[14px] text-[11.5px] text-ink/80 transition-colors duration-200 hover:border-brand-300 focus:border-brand-400 focus:outline-none"
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -96,10 +96,10 @@ export function CatalogFilters({
                 aria-pressed={isActive}
                 onClick={() => onCategoryChange(index)}
                 className={[
-                  "inline-flex items-center rounded-full px-4 py-2 text-[11.5px] transition",
+                  "inline-flex items-center rounded-full px-4 py-2 text-[11.5px] transition-all duration-200 active:scale-[0.96]",
                   isActive
-                    ? "bg-brand-500 font-medium text-white"
-                    : "border border-line text-ink/70 hover:border-brand-300 hover:text-brand-600",
+                    ? "bg-brand-500 font-medium text-white shadow-sm"
+                    : "border border-line text-ink/70 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-600",
                 ].join(" ")}
               >
                 {category}
