@@ -4,6 +4,7 @@ import type { MouseEvent } from "react";
 
 import { Icon } from "@/features/landing/components/shared/Icon";
 import { logout } from "@/features/auth/api";
+import { getStoredAuthUser, type StoredAuthUser } from "@/lib/auth";
 import { STORAGE_KEYS } from "@/lib/constants";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import {
@@ -33,12 +34,17 @@ interface SiteNavLink {
   hash?: string;
 }
 
-const NAV_LINKS: SiteNavLink[] = [
+const BASE_NAV_LINKS: SiteNavLink[] = [
   { label: "Beranda", hash: "#beranda" },
   { label: "Katalog", to: "/katalog" },
   { label: "Cara Berdonasi", to: "/cara-berdonasi" },
   { label: "Bantuan", to: "/bantuan" },
 ];
+
+const FUNDRAISE_NAV_LINK: SiteNavLink = {
+  label: "Cara Menggalang Donasi",
+  to: "/cara-menggalang-donasi",
+};
 
 interface SiteNavbarProps {
   query: string;
@@ -114,8 +120,30 @@ export function SiteNavbar({
   const navListRef = useRef<HTMLUListElement>(null);
   const navLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
 
+  const [authUser, setAuthUser] = useState<StoredAuthUser | null>(() =>
+    getStoredAuthUser(),
+  );
+
+  useEffect(() => {
+    const syncAuth = () => setAuthUser(getStoredAuthUser());
+    window.addEventListener("storage", syncAuth);
+    return () => window.removeEventListener("storage", syncAuth);
+  }, []);
+
+  const navLinks = useMemo<SiteNavLink[]>(() => {
+    if (!authUser) return BASE_NAV_LINKS;
+
+    return [
+      BASE_NAV_LINKS[0],
+      BASE_NAV_LINKS[1],
+      BASE_NAV_LINKS[2],
+      FUNDRAISE_NAV_LINK,
+      BASE_NAV_LINKS[3],
+    ];
+  }, [authUser]);
+
   const activeNavLabel = useMemo(() => {
-    const found = NAV_LINKS.find((link) =>
+    const found = navLinks.find((link) =>
       link.to
         ? link.to === "/katalog"
           ? pathname.startsWith("/katalog") || pathname.startsWith("/search")
@@ -123,7 +151,7 @@ export function SiteNavbar({
         : isLanding && link.hash === "#beranda",
     );
     return found?.label ?? null;
-  }, [isLanding, pathname]);
+  }, [isLanding, navLinks, pathname]);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -152,36 +180,7 @@ export function SiteNavbar({
     return () => {
       observer.disconnect();
     };
-  }, [activeNavLabel]);
-
-  const [authUser, setAuthUser] = useState<{
-    name: string;
-    email?: string;
-  } | null>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEYS.user);
-
-      if (raw) {
-        const parsed = JSON.parse(raw) as {
-          name?: string;
-          username?: string;
-          email?: string;
-        };
-
-        const name =
-          parsed?.name || parsed?.username || parsed?.email?.split("@")[0];
-
-        if (name) return { name, email: parsed?.email };
-      }
-    } catch {
-    }
-
-    if (localStorage.getItem(STORAGE_KEYS.token)) {
-      return { name: "Pengguna" };
-    }
-
-    return null;
-  });
+  }, [activeNavLabel, navLinks.length]);
 
   const searchSuggestions = useMemo(() => {
     const keyword = query.trim().toLowerCase();
@@ -489,9 +488,9 @@ export function SiteNavbar({
 
         <ul
           ref={navListRef}
-          className="relative ml-[72px] hidden h-full items-center gap-[40px] lg:flex"
+          className="relative ml-6 hidden h-full items-center gap-5 lg:flex xl:ml-[56px] xl:gap-[32px] 2xl:ml-[72px] 2xl:gap-[40px]"
         >
-          {NAV_LINKS.map((link) => {
+          {navLinks.map((link) => {
             const active = activeNavLabel === link.label;
 
             return (
@@ -503,7 +502,7 @@ export function SiteNavbar({
                   href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
                   onClick={(event) => handleNavClick(event, link)}
                   className={[
-                    "inline-flex h-full items-center pt-[3px] text-[13px] transition-colors duration-300",
+                    "inline-flex h-full items-center whitespace-nowrap pt-[3px] text-[13px] transition-colors duration-300",
                     active
                       ? "font-medium text-brand-600"
                       : "text-muted hover:text-brand-600",
@@ -528,7 +527,7 @@ export function SiteNavbar({
         </ul>
 
         {/* Search Desktop */}
-        <div className="relative ml-auto hidden w-[333px] md:block">
+        <div className="relative ml-auto hidden w-[220px] md:block xl:w-[290px] 2xl:w-[333px]">
           <form
             role="search"
             onSubmit={(event) => {
@@ -692,16 +691,25 @@ export function SiteNavbar({
               {renderSearchDropdown()}
             </div>
 
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.label}
-                href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
-                onClick={(event) => handleNavClick(event, link)}
-                className="rounded-xl px-3 py-2.5 text-[13px] text-ink/80 hover:bg-brand-50 hover:text-brand-700"
-              >
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map((link) => {
+              const active = activeNavLabel === link.label;
+
+              return (
+                <a
+                  key={link.label}
+                  href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
+                  onClick={(event) => handleNavClick(event, link)}
+                  className={[
+                    "rounded-xl px-3 py-2.5 text-[13px] transition",
+                    active
+                      ? "bg-brand-50 font-medium text-brand-700"
+                      : "text-ink/80 hover:bg-brand-50 hover:text-brand-700",
+                  ].join(" ")}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
 
             <div className="mt-2 border-t border-line pt-4">
               {authUser ? (
