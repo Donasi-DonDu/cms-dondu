@@ -31,7 +31,7 @@ export function Pagination({ page, totalPages, onChange }: PaginationProps) {
 
   const items = buildPages(page, totalPages);
   const navButtonClass =
-    "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-[12px] text-muted transition hover:border-brand-300 hover:text-brand-600 disabled:pointer-events-none disabled:opacity-50";
+    "group inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-[12px] text-muted transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:text-brand-600 active:scale-[0.95] disabled:pointer-events-none disabled:opacity-50";
 
   return (
     <nav className="mt-8 flex items-center justify-end gap-2" aria-label="Navigasi halaman">
@@ -61,9 +61,9 @@ export function Pagination({ page, totalPages, onChange }: PaginationProps) {
             aria-current={item === page ? "page" : undefined}
             onClick={() => onChange(item)}
             className={[
-              "grid size-8 place-items-center rounded-lg border text-[12px] transition",
+              "grid size-8 place-items-center rounded-lg border text-[12px] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.94]",
               item === page
-                ? "border-brand-500 bg-brand-500 font-medium text-white"
+                ? "border-brand-500 bg-brand-500 font-medium text-white shadow-sm"
                 : "border-line bg-white text-muted hover:border-brand-300 hover:text-brand-600",
             ].join(" ")}
           >
@@ -79,7 +79,7 @@ export function Pagination({ page, totalPages, onChange }: PaginationProps) {
         className={navButtonClass}
       >
         Next
-        <Icon name="chevron-right" size={12} />
+        <Icon name="chevron-right" size={12} className="transition-transform duration-200 group-hover:translate-x-0.5" />
       </button>
     </nav>
   );

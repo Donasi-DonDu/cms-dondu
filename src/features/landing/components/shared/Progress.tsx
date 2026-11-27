@@ -28,9 +28,16 @@ export function Progress({ value, label, tone = 'brand', className = '' }: Progr
         .join(' ')}
     >
       <div
-        className={['h-full rounded-full transition-[width] duration-700 ease-out', styles.bar].join(' ')}
+        className={['relative h-full overflow-hidden rounded-full transition-[width] duration-700 ease-out', styles.bar].join(' ')}
         style={{ width: `${clamped}%` }}
-      />
+      >
+        {clamped > 0 && (
+          <span
+            aria-hidden="true"
+            className="landing-progress-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-linear-to-r from-transparent via-white/35 to-transparent"
+          />
+        )}
+      </div>
     </div>
   )
 }

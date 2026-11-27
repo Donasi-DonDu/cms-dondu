@@ -5,6 +5,7 @@ import "@/features/landing/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
 
 import type { AuthMode, LandingPageProps } from "@/features/landing/types";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { CatalogHero } from "@/features/catalog/components/CatalogHero";
@@ -123,56 +124,68 @@ export default function CatalogPage({ onOpenAuth, AuthModal }: LandingPageProps)
 
         <section id="katalog-donasi" className="scroll-mt-[68px] pt-14 pb-12 sm:pt-20">
           <div className="container-x">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="text-[24px] leading-tight font-semibold text-brand-500 sm:text-[28px] lg:text-[32px]">
-                  Katalog Donasi
-                </h2>
-                <p className="mt-2 text-[12.5px] text-ink/80 sm:text-[13px]">
-                  Temukan campaign yang ingin kamu dukung melalui donasi uang maupun barang.
-                </p>
+            <ScrollReveal direction="up">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h2 className="text-[24px] leading-tight font-semibold text-brand-500 sm:text-[28px] lg:text-[32px]">
+                    Katalog Donasi
+                  </h2>
+                  <p className="mt-2 text-[12.5px] text-ink/80 sm:text-[13px]">
+                    Temukan campaign yang ingin kamu dukung melalui donasi uang maupun barang.
+                  </p>
+                </div>
+
+                <p className="text-[12.5px] text-ink">{campaigns.length} Donasi Tersedia</p>
               </div>
+            </ScrollReveal>
 
-              <p className="text-[12.5px] text-ink">{campaigns.length} Donasi Tersedia</p>
-            </div>
-
-            <CatalogFilters
-              activeCategory={categoryIndex}
-              onCategoryChange={(index) => {
-                setCategoryIndex(index);
-                setPage(1);
-              }}
-              location={city}
-              onLocationChange={(value) => {
-                setCity(value);
-                setPage(1);
-              }}
-              sort={sort}
-              onSortChange={(value) => {
-                setSort(value);
-                setPage(1);
-              }}
-            />
+            <ScrollReveal direction="up" delayMs={80}>
+              <CatalogFilters
+                activeCategory={categoryIndex}
+                onCategoryChange={(index) => {
+                  setCategoryIndex(index);
+                  setPage(1);
+                }}
+                location={city}
+                onLocationChange={(value) => {
+                  setCity(value);
+                  setPage(1);
+                }}
+                sort={sort}
+                onSortChange={(value) => {
+                  setSort(value);
+                  setPage(1);
+                }}
+              />
+            </ScrollReveal>
 
             {visibleCampaigns.length > 0 ? (
               <div className="mt-7 grid gap-5 lg:grid-cols-2 lg:gap-6">
-                {visibleCampaigns.map((campaign) => (
-                  <CampaignCard key={campaign.id} campaign={campaign} onDonate={handleDonate} />
+                {visibleCampaigns.map((campaign, index) => (
+                  <ScrollReveal
+                    key={campaign.id}
+                    direction="up"
+                    delayMs={(index % 4) * 75}
+                  >
+                    <CampaignCard campaign={campaign} onDonate={handleDonate} />
+                  </ScrollReveal>
                 ))}
               </div>
             ) : (
-              <div className="mt-7 rounded-2xl border border-dashed border-line bg-white p-12 text-center">
-                <p className="text-[15px] text-muted">
-                  Tidak ada campaign yang cocok dengan pencarianmu.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setQuery("")}
-                  className="mt-4 inline-flex h-[38px] items-center rounded-full bg-brand-500 px-5 text-[13px] font-medium text-white transition hover:bg-brand-600"
-                >
-                  Tampilkan semua
-                </button>
-              </div>
+              <ScrollReveal direction="scale">
+                <div className="mt-7 rounded-2xl border border-dashed border-line bg-white p-12 text-center">
+                  <p className="text-[15px] text-muted">
+                    Tidak ada campaign yang cocok dengan pencarianmu.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    className="mt-4 inline-flex h-[38px] items-center rounded-full bg-brand-500 px-5 text-[13px] font-medium text-white transition-all duration-200 hover:bg-brand-600 active:scale-[0.97]"
+                  >
+                    Tampilkan semua
+                  </button>
+                </div>
+              </ScrollReveal>
             )}
 
             <Pagination

@@ -61,6 +61,7 @@ const AUTOPLAY_MS = 7000
 
 export function HeroSection() {
   const [activeIndex, setActiveIndex] = useState(0)
+  const [hasSwitchedSlide, setHasSwitchedSlide] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
   const [reduceMotion, setReduceMotion] = useState(
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -78,11 +79,18 @@ export function HeroSection() {
     if (isPaused || reduceMotion) return
 
     const timer = window.setInterval(() => {
+      setHasSwitchedSlide(true)
       setActiveIndex((index) => (index + 1) % SLIDES.length)
     }, AUTOPLAY_MS)
 
     return () => window.clearInterval(timer)
   }, [isPaused, reduceMotion])
+
+  const selectSlide = (index: number) => {
+    if (index === activeIndex) return
+    setHasSwitchedSlide(true)
+    setActiveIndex(index)
+  }
 
   const slide = SLIDES[activeIndex]
 
@@ -107,7 +115,7 @@ export function HeroSection() {
           fetchPriority={index === 0 ? 'high' : 'auto'}
           className={[
             'absolute inset-0 size-full object-cover transition-opacity duration-700',
-            index === activeIndex ? 'opacity-100' : 'opacity-0',
+            index === activeIndex ? 'landing-hero-ken-burns opacity-100' : 'opacity-0',
           ].join(' ')}
         />
       ))}
@@ -123,12 +131,17 @@ export function HeroSection() {
         aria-hidden="true"
       />
       <div className="container-x relative flex min-h-[32rem] flex-col justify-center py-16 sm:min-h-[36rem] lg:min-h-[36.75rem] lg:py-20">
-        <div key={slide.id} className="animate-rise" aria-live="polite" aria-atomic="true">
+        <div
+          key={slide.id}
+          className={hasSwitchedSlide ? 'animate-rise' : undefined}
+          aria-live="polite"
+          aria-atomic="true"
+        >
           <div className="flex flex-wrap gap-2" aria-label="Kategori campaign">
             {slide.tags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-full border border-white/45 px-3.5 py-1.5 text-[10.5px] font-light text-white/95"
+                className="rounded-full border border-white/45 px-3.5 py-1.5 text-[10.5px] font-light text-white/95 transition duration-200 hover:border-white/80 hover:bg-white/10"
               >
                 {tag}
               </span>
@@ -149,15 +162,25 @@ export function HeroSection() {
           </div>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            <ButtonLink href="#kampanye" variant="white" size="lg" className="px-7 py-3.5">
-              <img 
+            <ButtonLink
+              href="#kampanye"
+              variant="white"
+              size="lg"
+              className="group px-7 py-3.5 transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+            >
+              <img
                 src="/images/dondu-icon.svg"
                 alt=""
-                className="size-4 object-contain"
-                />
+                className="size-4 object-contain transition-transform duration-200 group-hover:scale-110"
+              />
               Donasi Sekarang
             </ButtonLink>
-            <ButtonLink href="#kampanye" variant="hero" size="lg" className="px-7 py-3.5">
+            <ButtonLink
+              href="#kampanye"
+              variant="hero"
+              size="lg"
+              className="px-7 py-3.5 transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+            >
               Baca Selengkapnya
             </ButtonLink>
           </div>
@@ -171,10 +194,10 @@ export function HeroSection() {
             type="button"
             aria-label={`Tampilkan slide ${index + 1}: ${item.title.join(' ')}`}
             aria-current={index === activeIndex}
-            onClick={() => setActiveIndex(index)}
+            onClick={() => selectSlide(index)}
             className={[
-              'h-1 rounded-full transition-all duration-300',
-              index === activeIndex ? 'w-9 bg-white' : 'w-9 bg-white/40 hover:bg-white/70',
+              'h-1.5 cursor-pointer rounded-full transition-all duration-300 ease-out',
+              index === activeIndex ? 'w-10 bg-white' : 'w-5 bg-white/40 hover:w-7 hover:bg-white/70',
             ].join(' ')}
           />
         ))}

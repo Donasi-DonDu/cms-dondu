@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { STORAGE_KEYS } from "@/lib/constants";
 
+import "@/features/auth/styles/auth.css";
+
 interface StoredUser {
   name: string;
   username?: string | null;

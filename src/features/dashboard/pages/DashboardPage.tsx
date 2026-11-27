@@ -3,6 +3,8 @@ import {useNavigate} from "react-router-dom";
 import {logout} from "@/features/auth/api";
 import {STORAGE_KEYS} from "@/lib/constants";
 
+import "@/features/auth/styles/auth.css";
+
 export default function DashboardPage() {
     const navigate = useNavigate();
     const [userName, setUserName] = useState<string | null>(() => {

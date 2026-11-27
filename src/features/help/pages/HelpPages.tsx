@@ -27,7 +27,7 @@ export default function HelpPage() {
         containerClassName="container-x"
       />
 
-      <main id="konten-utama">
+      <main id="konten-utama" className="overflow-x-clip">
         <HelpHero />
         <FaqSection />
         <HelpCtaSection />
