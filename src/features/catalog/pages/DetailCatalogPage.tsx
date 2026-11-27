@@ -14,6 +14,7 @@ import { CAMPAIGNS, CATEGORIES } from "@/features/landing/data/campaigns";
 import type { Campaign } from "@/features/landing/types";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import type { CatalogItem } from "@/features/catalog/types";
+
 import {
   CAMPAIGN_ABOUT,
   FUND_HISTORY,
@@ -31,6 +32,7 @@ import { HistoryListCard } from "@/features/catalog/components/detail/HistoryLis
 import { RelatedCampaignsSection } from "@/features/catalog/components/detail/RelatedCampaignsSection";
 
 import DonationModal from "@/features/catalog/components/DonationModal";
+import { DonasiUangModal } from "@/features/catalog/components/detail/DonasiUangModal";
 
 const DETAIL_GRID =
   "grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)] lg:gap-8";
@@ -52,8 +54,10 @@ export default function DetailCatalogPage() {
 
   const [query, setQuery] = useState("");
   const [showDonationModal, setShowDonationModal] = useState(false);
+  const [showMoneyModal, setShowMoneyModal] = useState(false);
 
   const landingCampaign = CAMPAIGNS.find((item) => item.id === id);
+
   const campaign =
     CATALOG_ITEMS.find((item) => item.id === id) ??
     (landingCampaign ? toCatalogItem(landingCampaign) : undefined);
@@ -141,6 +145,7 @@ export default function DetailCatalogPage() {
                 <dl className="mt-5 grid grid-cols-3 gap-3 rounded-2xl bg-brand-50 px-4 py-4 sm:px-5">
                   <div className="min-w-0">
                     <dt className="text-[11px] text-muted">Lokasi</dt>
+
                     <dd className="mt-1 text-[12.5px] leading-snug font-medium text-ink">
                       {campaign.location}
                     </dd>
@@ -150,6 +155,7 @@ export default function DetailCatalogPage() {
                     <dt className="text-[11px] text-muted">
                       Batas Donasi
                     </dt>
+
                     <dd className="mt-1 text-[12.5px] leading-snug font-medium text-ink">
                       {campaign.deadline}
                     </dd>
@@ -159,6 +165,7 @@ export default function DetailCatalogPage() {
                     <dt className="text-[11px] text-muted">
                       Status Donasi
                     </dt>
+
                     <dd className="mt-1 text-[12.5px] leading-snug font-medium text-brand-500">
                       {campaign.status}
                     </dd>
@@ -244,15 +251,26 @@ export default function DetailCatalogPage() {
 
       <SiteFooter containerClassName="container-x" />
 
-      {/* Modal Donasikan Sekarang */}
+      {/* Modal pilihan jenis donasi */}
       {showDonationModal && (
         <DonationModal
           onClose={() => setShowDonationModal(false)}
           onSelect={(type) => {
-            console.log("Pilihan donasi:", type);
+            setShowDonationModal(false);
+
+            if (String(type).toLowerCase().includes("uang")) {
+              setShowMoneyModal(true);
+            }
           }}
         />
       )}
+
+      {/* Modal Donasi Uang */}
+      <DonasiUangModal
+        open={showMoneyModal}
+        onClose={() => setShowMoneyModal(false)}
+        campaignTitle={campaign.title}
+      />
     </div>
   );
 }
