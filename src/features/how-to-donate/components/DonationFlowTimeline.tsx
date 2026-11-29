@@ -1,5 +1,5 @@
 import { CurvedFlowArrow } from "@/features/how-to-donate/components/CurvedFlowArrow";
-import { ScrollReveal } from "@/features/how-to-donate/components/ScrollReveal";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import type { DonationFlowStep } from "@/features/how-to-donate/types";
 import { Icon } from "@/components/ui/Icon";
 

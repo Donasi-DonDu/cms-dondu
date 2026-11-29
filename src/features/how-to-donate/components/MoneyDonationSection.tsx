@@ -1,5 +1,5 @@
 import { DonationFlowTimeline } from "@/features/how-to-donate/components/DonationFlowTimeline";
-import { ScrollReveal } from "@/features/how-to-donate/components/ScrollReveal";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { MONEY_FLOW_STEPS } from "@/features/how-to-donate/data/howToDonate";
 
 export function MoneyDonationSection() {

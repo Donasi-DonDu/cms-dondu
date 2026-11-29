@@ -1,5 +1,5 @@
 import { Modal } from "@/components/ui/Modal";
-import VerifyOtpForm from "@/features/auth/components/modals/VerifyOtpModal";
+import VerifyOtpForm from "@/features/auth/components/modals/VerifyOtpForm";
 
 interface RegisterOtpModalProps {
   isOpen: boolean;

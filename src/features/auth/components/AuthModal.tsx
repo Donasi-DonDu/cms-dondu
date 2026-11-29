@@ -13,8 +13,8 @@ import {
 import { Modal } from "@/components/ui/Modal";
 
 import "@/features/auth/styles/auth.css";
-import ForgotPasswordForm from "@/features/auth/components/modals/ForgotPasswordModal";
-import VerifyOtpForm from "@/features/auth/components/modals/VerifyOtpModal";
+import ForgotPasswordForm from "@/features/auth/components/modals/ForgotPasswordForm";
+import VerifyOtpForm from "@/features/auth/components/modals/VerifyOtpForm";
 import ChangePasswordForm from "@/features/auth/components/modals/ChangePasswordForm";
 
 type AuthModalStep = "forgot-password" | "verify-otp" | "change-password";

@@ -12,7 +12,7 @@ const CatalogPage = lazy(() => import("@/features/catalog/pages/CatalogPage"));
 const DetailCatalogPage = lazy(() => import("@/features/catalog/pages/DetailCatalogPage"));
 const SearchPage = lazy(() => import("@/features/catalog/pages/SearchPage"));
 const SearchHistoryPage = lazy(() => import("@/features/catalog/pages/SearchHistoryPage"));
-const HelpPage = lazy(() => import("@/features/help/pages/HelpPages"));
+const HelpPage = lazy(() => import("@/features/help/pages/HelpPage"));
 const HowToDonatePage = lazy(() => import("@/features/how-to-donate/pages/HowToDonatePage"));
 const HowToFundraisePage = lazy(
   () => import("@/features/how-to-fundraise/pages/HowToFundraisePage"),
