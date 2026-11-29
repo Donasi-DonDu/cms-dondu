@@ -168,14 +168,21 @@ flowchart TD
 cms-dondu/
 ├── public/
 │   ├── favicon.svg
-│   ├── icons.svg
-│   └── landing/                     # 9 foto campaign (jpg)
+│   ├── images/                      # logo, ikon, ilustrasi, logo payment gateway
+│   ├── how-to-donate/               # foto contoh donasi
+│   └── landing/                     # 7 foto campaign (jpg)
 ├── src/
 │   ├── assets/
 │   │   └── hero.png                 # foto latar Login & Register
 │   ├── components/
-│   │   └── ui/
-│   │       └── Modal.tsx            # shell modal: portal, ESC, scrim, dua mode scroll
+│   │   ├── layout/                  # SiteNavbar, SiteFooter, NavbarUserActions
+│   │   └── ui/                      # primitif lintas fitur
+│   │       ├── Modal.tsx            # shell modal: portal, ESC, scrim, dua mode scroll
+│   │       ├── Button.tsx · buttonStyles.ts
+│   │       ├── Icon.tsx · Blob.tsx · Progress.tsx
+│   │       ├── CampaignCard.tsx · ScrollReveal.tsx
+│   │       ├── DonduLoadingOverlay.tsx · ResourceLoadingGate.tsx
+│   │       └── format.ts            # format rupiah/angka/persentase
 │   ├── features/
 │   │   ├── auth/
 │   │   │   ├── api.ts               # login/register, Google OAuth, & alur reset password
@@ -183,31 +190,23 @@ cms-dondu/
 │   │   │   │   ├── AuthInput.tsx
 │   │   │   │   ├── AuthModal.tsx    # orkestrasi 3 langkah reset password
 │   │   │   │   ├── GoogleAuthButton.tsx
-│   │   │   │   ├── modals/
-│   │   │   │   │   ├── ForgotPasswordModal.tsx
-│   │   │   │   │   ├── VerifyOtpModal.tsx
-│   │   │   │   │   ├── ChangePasswordForm.tsx
-│   │   │   │   │   ├── LegalModal.tsx
-│   │   │   │   │   ├── TermsModal.tsx
-│   │   │   │   │   └── PrivacyPolicyModal.tsx
-│   │   │   │   └── register/
-│   │   │   │       ├── RegisterEmailStep.tsx
-│   │   │   │       ├── RegisterOtpModal.tsx
-│   │   │   │       └── RegisterProfileStep.tsx
+│   │   │   │   ├── modals/          # ForgotPasswordForm, VerifyOtpForm, ChangePasswordForm, legal
+│   │   │   │   └── register/        # RegisterEmailStep, RegisterOtpModal, RegisterProfileStep
 │   │   │   ├── data/                # konten S&K & kebijakan privasi
-│   │   │   ├── hooks/useAuthModal.ts
 │   │   │   ├── pages/               # LoginPage.tsx, RegisterPage.tsx, GoogleCallbackPage.tsx
 │   │   │   ├── styles/auth.css      # tipografi auth, animasi, override autofill
 │   │   │   └── types/index.ts
-│   │   └── landing/
-│   │       ├── components/          # section landing + shared/ (Navbar, Button, Icon, ...)
-│   │       ├── data/                # campaigns, donation, faq, site, testimonials
-│   │       ├── pages/LandingPage.tsx
-│   │       ├── styles/landing.css   # token desain + @theme Tailwind
-│   │       └── types/index.ts
+│   │   ├── landing/
+│   │   │   ├── components/          # section landing + shared/ (CampaignCarousel, SectionHeading)
+│   │   │   ├── data/                # campaigns, donation, faq, site, testimonials
+│   │   │   ├── pages/LandingPage.tsx
+│   │   │   ├── styles/landing.css   # token desain + @theme Tailwind
+│   │   │   └── types/index.ts       # tipe khusus landing
+│   │   └── catalog/ · help/ · how-to-donate/ · how-to-fundraise/ · notifications/
 │   ├── lib/
 │   │   ├── api-client.ts            # pembungkus fetch + ApiError
 │   │   └── constants.ts             # STORAGE_KEYS (token, user)
+│   ├── types/index.ts               # tipe bersama lintas fitur (IconName, Campaign, AuthMode, ...)
 │   ├── App.tsx                      # definisi route
 │   ├── main.tsx                     # entry point React
 │   └── index.css                    # CSS base (masih membawa gaya template Vite)
