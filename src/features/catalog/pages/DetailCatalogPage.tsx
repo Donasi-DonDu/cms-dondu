@@ -249,26 +249,8 @@ export default function DetailCatalogPage() {
 
       <SiteFooter containerClassName="container-x" />
 
-      {/* Modal pilihan jenis donasi */}
-      {showDonationModal && (
-        <DonationModal
-          onClose={() => setShowDonationModal(false)}
-          onSelect={(type) => {
-            setShowDonationModal(false);
-
-            if (String(type).toLowerCase().includes("uang")) {
-              setShowMoneyModal(true);
-            }
-          }}
-        />
-      )}
-
-      {/* Modal Donasi Uang */}
-      <DonasiUangModal
-        open={showMoneyModal}
-        onClose={() => setShowMoneyModal(false)}
-        campaignTitle={campaign.title}
-      />
+      {/* Alur donasi: pilihan jenis donasi → modal Donasi Uang */}
+      {donation.modals}
     </div>
   );
 }
