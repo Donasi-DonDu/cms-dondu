@@ -1,5 +1,5 @@
-import { Icon } from "@/features/landing/components/shared/Icon";
-import { Button } from "@/features/landing/components/shared/Button";
+import { Icon } from "@/components/ui/Icon";
+import { Button } from "@/components/ui/Button";
 
 interface OrganizerCardProps {
   organizer: string;

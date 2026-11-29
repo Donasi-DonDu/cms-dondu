@@ -1,5 +1,5 @@
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { Icon } from "@/components/ui/Icon";
 import { SOCIAL_LINKS } from "@/features/landing/data/site";
 
 const WHATSAPP_HELP =

@@ -1,7 +1,7 @@
 import heroImage from "@/assets/hero.png";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { FUNDRAISE_PROCESS_STEPS } from "@/features/how-to-fundraise/data/howToFundraise";
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { Icon } from "@/components/ui/Icon";
 
 function DashedFlowArrow() {
   return (

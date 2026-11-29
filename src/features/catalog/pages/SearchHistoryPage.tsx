@@ -8,7 +8,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 
 import { CatalogFilters } from "@/features/catalog/components/CatalogFilters";
-import { CampaignCard } from "@/features/landing/components/shared/CampaignCard";
+import { CampaignCard } from "@/components/ui/CampaignCard";
 import { Pagination } from "@/features/catalog/components/Pagination";
 
 import {

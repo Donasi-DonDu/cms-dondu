@@ -1,5 +1,5 @@
-import type { AuthMode } from '@/features/landing/types'
-import { Button } from '@/features/landing/components/shared/Button'
+import type { AuthMode } from '@/types'
+import { Button } from '@/components/ui/Button'
 import { ScrollReveal } from '@/components/ui/ScrollReveal'
 
 interface CTASectionProps {

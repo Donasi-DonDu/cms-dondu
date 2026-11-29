@@ -1,4 +1,4 @@
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { Icon } from "@/components/ui/Icon";
 import type { HistoryEntry } from "@/features/catalog/types";
 
 interface HistoryListCardProps {

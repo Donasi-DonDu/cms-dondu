@@ -1,4 +1,4 @@
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { Icon } from "@/components/ui/Icon";
 
 function Frame148Card() {
   return (

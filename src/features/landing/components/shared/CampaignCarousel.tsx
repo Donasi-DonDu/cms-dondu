@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Campaign } from '@/features/landing/types'
-import { Icon } from '@/features/landing/components/shared/Icon'
+import type { Campaign } from '@/types'
+import { Icon } from '@/components/ui/Icon'
 
 interface CampaignCarouselProps {
   items: Campaign[]

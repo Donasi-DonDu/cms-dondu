@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { FAQ_ITEMS } from '@/features/landing/data/faq'
-import { Blob } from '@/features/landing/components/shared/Blob'
-import { Icon } from '@/features/landing/components/shared/Icon'
+import { Blob } from '@/components/ui/Blob'
+import { Icon } from '@/components/ui/Icon'
 import { ScrollReveal } from '@/components/ui/ScrollReveal'
 
 export function FAQSection() {

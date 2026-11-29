@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { Icon } from "@/components/ui/Icon";
 import { HELP_FAQ_ITEMS } from "@/features/help/data/help";
 
 export function FaqSection() {

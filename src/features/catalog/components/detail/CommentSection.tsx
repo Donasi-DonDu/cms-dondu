@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { Icon } from "@/components/ui/Icon";
 import { STORAGE_KEYS } from "@/lib/constants";
 import { LoginRequiredModal } from "@/components/ui/LoginRequiredModal";
 

@@ -1,11 +1,11 @@
-import { Icon } from "@/features/landing/components/shared/Icon";
-import { Button } from "@/features/landing/components/shared/Button";
-import { Progress } from "@/features/landing/components/shared/Progress";
+import { Icon } from "@/components/ui/Icon";
+import { Button } from "@/components/ui/Button";
+import { Progress } from "@/components/ui/Progress";
 import {
   formatNumber,
   formatRupiah,
   progressPercent,
-} from "@/features/landing/components/shared/format";
+} from "@/components/ui/format";
 import { useSavedCampaigns } from "@/lib/hooks/useSavedCampaigns";
 import type { CatalogItem } from "@/features/catalog/types";
 

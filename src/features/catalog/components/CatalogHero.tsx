@@ -1,5 +1,5 @@
-import { Icon } from "@/features/landing/components/shared/Icon";
-import { formatNumber, formatRupiah, progressPercent } from "@/features/landing/components/shared/format";
+import { Icon } from "@/components/ui/Icon";
+import { formatNumber, formatRupiah, progressPercent } from "@/components/ui/format";
 import type { CatalogItem } from "@/features/catalog/types";
 
 interface CatalogHeroProps {

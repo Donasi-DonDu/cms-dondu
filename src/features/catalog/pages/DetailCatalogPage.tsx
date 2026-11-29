@@ -9,9 +9,9 @@ import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { Icon } from "@/components/ui/Icon";
 import { CAMPAIGNS, CATEGORIES } from "@/features/landing/data/campaigns";
-import type { Campaign } from "@/features/landing/types";
+import type { Campaign } from "@/types";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import type { CatalogItem } from "@/features/catalog/types";
 

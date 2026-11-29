@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { MouseEvent } from "react";
 
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { Icon } from "@/components/ui/Icon";
 import { logout } from "@/features/auth/api";
 import { getStoredAuthUser, type StoredAuthUser } from "@/lib/auth";
 import { STORAGE_KEYS } from "@/lib/constants";

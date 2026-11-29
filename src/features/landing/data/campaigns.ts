@@ -1,4 +1,4 @@
-import type { Campaign, Category } from '@/features/landing/types'
+import type { Campaign, Category } from '@/types'
 
 export const CATEGORIES: Category[] = [
   { id: 'bencana', label: 'Bencana Alam' },

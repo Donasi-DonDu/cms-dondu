@@ -1,14 +1,14 @@
 import type { ReactNode, SVGProps } from "react";
-import type { LandingIconName } from "@/features/landing/types";
+import type { IconName } from "@/types";
 
 /** Ikon yang digambar solid (tanpa stroke). */
-const FILLED_ICONS: ReadonlySet<LandingIconName> = new Set([
+const FILLED_ICONS: ReadonlySet<IconName> = new Set([
   "quote",
   "leaf",
   "heart-hand",
 ]);
 
-const ICONS: Record<LandingIconName, ReactNode> = {
+const ICONS: Record<IconName, ReactNode> = {
   "arrow-right": <path d="M4 12h15m0 0-5.5-5.5M19 12l-5.5 5.5" />,
   "arrow-left": <path d="M20 12H5m0 0 5.5-5.5M5 12l5.5 5.5" />,
   "arrow-up-right": <path d="M7 17 17 7M8 7h9v9" />,
@@ -163,7 +163,7 @@ const ICONS: Record<LandingIconName, ReactNode> = {
 };
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
-  name: LandingIconName;
+  name: IconName;
   size?: number;
 }
 

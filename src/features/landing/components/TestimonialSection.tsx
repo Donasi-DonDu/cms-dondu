@@ -1,6 +1,6 @@
 import { TESTIMONIALS } from '@/features/landing/data/testimonials'
-import { Blob } from '@/features/landing/components/shared/Blob'
-import { Icon } from '@/features/landing/components/shared/Icon'
+import { Blob } from '@/components/ui/Blob'
+import { Icon } from '@/components/ui/Icon'
 import { SectionHeading } from '@/features/landing/components/shared/SectionHeading'
 import { ScrollReveal } from '@/components/ui/ScrollReveal'
 

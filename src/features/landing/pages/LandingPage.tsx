@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "@/features/landing/styles/landing.css";
-import type { AuthMode, LandingPageProps } from "@/features/landing/types";
+import type { AuthMode } from "@/types";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import { HeroSection } from "@/features/landing/components/HeroSection";
 import { CampaignSection } from "@/features/landing/components/CampaignSection";
@@ -13,30 +13,14 @@ import { FAQSection } from "@/features/landing/components/FAQSection";
 import { CTASection } from "@/features/landing/components/CTASection";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 
-interface AuthState {
-  isOpen: boolean;
-  mode: AuthMode;
-}
-
 /**
  * Landing Page DONDU.
  *
- * Integrasi autentikasi:
- * - Navbar mengarahkan pengguna ke halaman login/register melalui route.
- * - CTA dan tombol donasi tetap menggunakan openAuth(mode).
- * - Bila prop AuthModal diberikan (AuthModal milik anggota 2), LandingPage
- *   merender modal tersebut dengan kontrak AuthModalProps.
+ * Navbar, CTA, dan tombol donasi mengarahkan pengguna ke halaman
+ * login/register melalui route — tidak ada modal auth inline.
  */
-export default function LandingPage({
-  onOpenAuth,
-  AuthModal,
-}: LandingPageProps) {
+export default function LandingPage() {
   const navigate = useNavigate();
-
-  const [auth, setAuth] = useState<AuthState>({
-    isOpen: false,
-    mode: "login",
-  });
 
   const [query, setQuery] = useState("");
 
@@ -51,23 +35,10 @@ export default function LandingPage({
 
   const openAuth = useCallback(
     (mode: AuthMode) => {
-      if (onOpenAuth) {
-        setAuth({ isOpen: true, mode });
-        onOpenAuth(mode);
-      } else {
-        navigate(mode === "login" ? "/login" : "/register");
-      }
+      navigate(mode === "login" ? "/login" : "/register");
     },
-    [onOpenAuth, navigate],
+    [navigate],
   );
-
-  const closeAuth = useCallback(() => {
-    setAuth((current) => ({ ...current, isOpen: false }));
-  }, []);
-
-  const switchAuthMode = useCallback((mode: AuthMode) => {
-    setAuth({ isOpen: true, mode });
-  }, []);
 
   return (
     <div className="landing-root">
@@ -96,15 +67,6 @@ export default function LandingPage({
       </main>
 
       <SiteFooter containerClassName="container-x" />
-
-      {AuthModal ? (
-        <AuthModal
-          isOpen={auth.isOpen}
-          mode={auth.mode}
-          onClose={closeAuth}
-          onSwitchMode={switchAuthMode}
-        />
-      ) : null}
     </div>
   );
 }
