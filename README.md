@@ -199,15 +199,19 @@ cms-dondu/
 │   │   │   └── types/index.ts       # tipe khusus landing
 │   │   └── catalog/ · help/ · how-to-donate/ · how-to-fundraise/ · notifications/
 │   ├── shared/                      # resource reusable lintas fitur, bebas dependensi fitur
-│   │   ├── components/ui/           # primitif lintas fitur
-│   │   │   ├── Modal.tsx            # shell modal: portal, ESC, scrim, dua mode scroll
-│   │   │   ├── Button.tsx · buttonStyles.ts
-│   │   │   ├── Icon.tsx · Blob.tsx · Progress.tsx
-│   │   │   ├── CampaignCard.tsx · ScrollReveal.tsx
-│   │   │   ├── DonduLoadingOverlay.tsx · ResourceLoadingGate.tsx
-│   │   │   └── ...
+│   │   ├── components/
+│   │   │   ├── ui/                  # primitif lintas fitur
+│   │   │   │   ├── Modal.tsx            # shell modal: portal, ESC, scrim, dua mode scroll
+│   │   │   │   ├── Button.tsx · buttonStyles.ts
+│   │   │   │   ├── Icon.tsx · Blob.tsx · Progress.tsx
+│   │   │   │   ├── CampaignCard.tsx · ScrollReveal.tsx
+│   │   │   │   ├── DonduLoadingOverlay.tsx · ResourceLoadingGate.tsx
+│   │   │   │   └── ...
+│   │   │   └── donation/            # alur donasi dipakai katalog & landing
+│   │   │       ├── DonationModal.tsx      # pilihan "Donasikan Sekarang"
+│   │   │       └── DonasiUangModal.tsx    # step nominal & pembayaran
 │   │   ├── constants/               # storage.ts (STORAGE_KEYS), site.ts, campaigns.ts
-│   │   ├── hooks/useSavedCampaigns.ts
+│   │   ├── hooks/                   # useSavedCampaigns.ts, useDonationFlow.tsx
 │   │   ├── lib/                     # api-client.ts (HTTP), auth.ts (sesi lokal)
 │   │   ├── types/index.ts           # tipe bersama lintas fitur (IconName, Campaign, AuthMode, ...)
 │   │   └── utils/format.ts          # format rupiah/angka/persentase

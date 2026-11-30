@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
 
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
+import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
 import { SiteFooter } from "@/app/layouts/SiteFooter";
 import { SiteNavbar } from "@/app/layouts/SiteNavbar";
+import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
 import { CatalogHero } from "@/features/catalog/components/CatalogHero";
 import { CatalogFilters } from "@/features/catalog/components/CatalogFilters";
 import { CampaignCard } from "@/shared/components/ui/CampaignCard";
@@ -24,7 +26,13 @@ import type { CatalogItem } from "@/features/catalog/types";
 
 export default function CatalogPage() {
   const location = useLocation();
-  const navigate = useNavigate();
+
+  const {
+    start: startDonation,
+    modals,
+    isLoginRequiredOpen,
+    closeLoginRequired,
+  } = useDonationFlow();
 
   const [query, setQuery] = useState("");
   const [categoryIndex, setCategoryIndex] = useState(0);
@@ -77,8 +85,6 @@ export default function CatalogPage() {
     currentPage * ITEMS_PER_PAGE,
   );
 
-  const handleDonate = useCallback(() => navigate("/login"), [navigate]);
-
   return (
     <div className="landing-root catalog-root">
       <a
@@ -98,7 +104,10 @@ export default function CatalogPage() {
       />
 
       <main id="konten-utama">
-        <CatalogHero campaign={CATALOG_ITEMS[0]} onDonate={handleDonate} />
+        <CatalogHero
+          campaign={CATALOG_ITEMS[0]}
+          onDonate={() => startDonation(CATALOG_ITEMS[0])}
+        />
 
         <section id="katalog-donasi" className="scroll-mt-[68px] pt-14 pb-12 sm:pt-20">
           <div className="container-x">
@@ -145,7 +154,7 @@ export default function CatalogPage() {
                     direction="up"
                     delayMs={(index % 4) * 75}
                   >
-                    <CampaignCard campaign={campaign} onDonate={handleDonate} />
+                    <CampaignCard campaign={campaign} onDonate={startDonation} />
                   </ScrollReveal>
                 ))}
               </div>
@@ -181,10 +190,17 @@ export default function CatalogPage() {
 
         <DistributionSection />
 
-        <EndingSoonSection onDonate={handleDonate} />
+        <EndingSoonSection onDonate={startDonation} />
       </main>
 
       <SiteFooter containerClassName="container-x" />
+
+      <LoginRequiredModal
+        isOpen={isLoginRequiredOpen}
+        onClose={closeLoginRequired}
+        action="berdonasi"
+      />
+      {modals}
     </div>
   );
 }

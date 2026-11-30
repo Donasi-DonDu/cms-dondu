@@ -1,10 +1,9 @@
 import { useCallback, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 
 import { isUserAuthenticated } from "@/shared/lib/auth";
 
-import DonationModal from "@/features/catalog/components/DonationModal";
-import { DonasiUangModal } from "@/features/catalog/components/detail/DonasiUangModal";
+import DonationModal from "@/shared/components/donation/DonationModal";
+import { DonasiUangModal } from "@/shared/components/donation/DonasiUangModal";
 
 /** Data minimum yang dibutuhkan alur donasi (judul campaign untuk modal Donasi Uang). */
 export interface DonationTarget {
@@ -13,39 +12,39 @@ export interface DonationTarget {
 }
 
 /**
- * Satu alur donasi untuk semua tombol "Donasi Sekarang":
+ * Satu alur donasi untuk semua tombol "Donasi Sekarang".
  *
- * 1. Belum login  → redirect ke /login dengan `state.from` (LoginPage
- *    mengembalikan pengguna ke halaman asal setelah masuk).
+ * 1. Belum login  → menyalakan `isLoginRequiredOpen`. Hook tidak merender
+ *    modal login sendiri karena `LoginRequiredModal` milik `features/auth`
+ *    dan `shared` dilarang mengimpor fitur — konsumen yang me-rendernya.
  * 2. Sudah login  → buka modal "Donasikan Sekarang" (Donasi Uang / Barang).
  * 3. Pilih uang    → buka modal Donasi Uang (step nominal & pembayaran).
  *    Pilih barang  → cukup tutup modal, alur donasi barang belum tersedia.
  *
- * Pakai: `const donation = useDonationFlow();` lalu render `{donation.modals}`
- * di akhir halaman dan panggil `donation.start(target)` dari tombol donasi.
+ * Pakai:
+ * ```tsx
+ * const { start, modals, isLoginRequiredOpen, closeLoginRequired } = useDonationFlow();
+ * ...
+ * <LoginRequiredModal isOpen={isLoginRequiredOpen} onClose={closeLoginRequired} action="berdonasi" />
+ * {modals}
+ * ```
+ * Lalu panggil `start(target)` dari tombol donasi.
  */
 export function useDonationFlow() {
-  const navigate = useNavigate();
-  const location = useLocation();
-
   const [target, setTarget] = useState<DonationTarget | null>(null);
   const [showChoice, setShowChoice] = useState(false);
   const [showMoney, setShowMoney] = useState(false);
+  const [showLoginRequired, setShowLoginRequired] = useState(false);
 
-  const start = useCallback(
-    (next: DonationTarget) => {
-      if (!isUserAuthenticated()) {
-        navigate("/login", {
-          state: { from: `${location.pathname}${location.search}` },
-        });
-        return;
-      }
+  const start = useCallback((next: DonationTarget) => {
+    if (!isUserAuthenticated()) {
+      setShowLoginRequired(true);
+      return;
+    }
 
-      setTarget(next);
-      setShowChoice(true);
-    },
-    [navigate, location.pathname, location.search],
-  );
+    setTarget(next);
+    setShowChoice(true);
+  }, []);
 
   const closeChoice = useCallback(() => setShowChoice(false), []);
 
@@ -58,6 +57,8 @@ export function useDonationFlow() {
   }, []);
 
   const closeMoney = useCallback(() => setShowMoney(false), []);
+
+  const closeLoginRequired = useCallback(() => setShowLoginRequired(false), []);
 
   const modals = (
     <>
@@ -75,7 +76,12 @@ export function useDonationFlow() {
     </>
   );
 
-  return { start, modals };
+  return {
+    start,
+    modals,
+    isLoginRequiredOpen: showLoginRequired,
+    closeLoginRequired,
+  };
 }
 
 export default useDonationFlow;

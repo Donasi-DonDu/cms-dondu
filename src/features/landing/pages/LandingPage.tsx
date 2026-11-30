@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "@/styles/landing.css";
 import type { AuthMode } from "@/shared/types";
+import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
 import { SiteNavbar } from "@/app/layouts/SiteNavbar";
 import { HeroSection } from "@/features/landing/components/HeroSection";
 import { CampaignSection } from "@/features/landing/components/CampaignSection";
@@ -12,15 +13,25 @@ import { TestimonialSection } from "@/features/landing/components/TestimonialSec
 import { FAQSection } from "@/features/landing/components/FAQSection";
 import { CTASection } from "@/features/landing/components/CTASection";
 import { SiteFooter } from "@/app/layouts/SiteFooter";
+import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
 
 /**
  * Landing Page DONDU.
  *
- * Navbar, CTA, dan tombol donasi mengarahkan pengguna ke halaman
- * login/register melalui route — tidak ada modal auth inline.
+ * Navbar dan CTASection tetap mengarahkan pengguna ke rute login/register.
+ * Tombol "Donasi Sekarang" pada card kampanye memakai `useDonationFlow`:
+ * belum login → modal "Login diperlukan", sudah login → modal pilihan
+ * Donasi Uang / Barang.
  */
 export default function LandingPage() {
   const navigate = useNavigate();
+
+  const {
+    start: startDonation,
+    modals,
+    isLoginRequiredOpen,
+    closeLoginRequired,
+  } = useDonationFlow();
 
   const [query, setQuery] = useState("");
 
@@ -55,7 +66,7 @@ export default function LandingPage() {
         <HeroSection />
         <CampaignSection
           query={query}
-          onDonate={() => openAuth("login")}
+          onDonate={startDonation}
           onResetQuery={() => setQuery("")}
         />
         <DonationInfoSection />
@@ -67,6 +78,13 @@ export default function LandingPage() {
       </main>
 
       <SiteFooter containerClassName="container-x" />
+
+      <LoginRequiredModal
+        isOpen={isLoginRequiredOpen}
+        onClose={closeLoginRequired}
+        action="berdonasi"
+      />
+      {modals}
     </div>
   );
 }

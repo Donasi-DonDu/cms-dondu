@@ -40,11 +40,15 @@ karena juga dikonsumsi `features/catalog` dan `SiteFooter`.
 
 ## Navigasi & autentikasi
 
-Landing **tidak** memiliki modal auth sendiri. `Navbar`, `CTASection`, dan tombol
-"Donasi Sekarang" memanggil `openAuth('login' | 'register')`, yang di
-`LandingPage` diteruskan ke rute `/login` atau `/register`. Navbar global
-(`src/app/layouts/SiteNavbar`) sudah menautkan *Masuk* / *Daftar* ke rute
-yang sama.
+Landing **tidak** memiliki modal auth sendiri. `Navbar` dan `CTASection` memanggil
+`openAuth('login' | 'register')`, yang di `LandingPage` diteruskan ke rute
+`/login` atau `/register`. Navbar global (`src/app/layouts/SiteNavbar`) sudah
+menautkan *Masuk* / *Daftar* ke rute yang sama.
+
+Tombol "Donasi Sekarang" pada card kampanye berbeda: ia memakai
+`useDonationFlow` (`src/shared/hooks/`), sehingga belum login akan menampilkan
+modal **Login diperlukan** dari `features/auth`, sedangkan sudah login akan
+menampilkan modal pilihan **Donasi Uang / Barang**.
 
 ## Catatan teknis
 
