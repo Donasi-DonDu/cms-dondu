@@ -1,25 +1,18 @@
 import type { ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
+
+import "@/features/account/styles/account.css";
 
 import { Icon } from "@/shared/components/ui/Icon";
 import type { NotificationItem } from "@/features/notifications/data/notifications";
-
-/** Dropdown mana yang sedang terbuka di navbar (hanya satu pada satu waktu). */
-export type NavbarMenu = "notif" | "profile" | null;
-
-/** Dua huruf awal dari nama pengguna, contoh "Budi Santoso" -> "BS". */
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-
-  if (parts.length === 0) return "?";
-
-  const first = parts[0].charAt(0);
-  const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : "";
-
-  return (first + last).toUpperCase();
-}
+import {
+  getUserInitials,
+  PROFILE_PRIMARY_LINKS,
+  PROFILE_SECONDARY_LINKS,
+} from "@/app/layouts/navbarMenuData";
 
 const PANEL_CLASS =
-  "absolute top-[calc(100%+10px)] right-0 z-[60] max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-line bg-white shadow-[0_8px_24px_rgba(0,0,0,0.12)]";
+  "account-dropdown-in absolute top-[calc(100%+10px)] right-0 z-[60] max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-line bg-white shadow-[0_8px_24px_rgba(0,0,0,0.12)]";
 
 interface DropdownProps {
   isOpen: boolean;
@@ -73,12 +66,18 @@ export function NotificationBell({
         }
         aria-expanded={isOpen}
         onClick={() => (isOpen ? onClose() : onOpen())}
-        className="relative grid size-9 place-items-center rounded-full text-ink transition-colors hover:bg-brand-50 hover:text-brand-600"
+        className="account-bell-hover relative grid size-9 place-items-center rounded-full text-ink transition-all duration-200 hover:bg-brand-50 hover:text-brand-600 active:scale-95"
       >
-        <Icon name="bell" size={18} />
+        <Icon name="bell" size={18} className="account-bell-icon" />
 
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-red-500 ring-2 ring-white" />
+          <span className="pointer-events-none absolute top-1.5 right-1.5 flex size-2">
+            <span
+              aria-hidden="true"
+              className="account-dot-ping absolute inset-0 rounded-full bg-[#ff0000]"
+            />
+            <span className="relative size-2 rounded-full bg-[#ff0000] ring-2 ring-white" />
+          </span>
         )}
       </button>
 
@@ -161,17 +160,28 @@ interface ProfileMenuProps {
   onOpen: () => void;
   onClose: () => void;
   onLogout: () => void;
+  onNavigate?: (to: string) => void;
 }
 
 export function ProfileMenu({
   name,
-  email,
   isOpen,
   onOpen,
   onClose,
   onLogout,
+  onNavigate,
 }: ProfileMenuProps) {
-  const initials = getInitials(name);
+  const navigate = useNavigate();
+  const initials = getUserInitials(name);
+
+  const handleNavigate = (to: string) => {
+    onClose();
+    if (onNavigate) {
+      onNavigate(to);
+    } else {
+      navigate(to);
+    }
+  };
 
   return (
     <div className="relative">
@@ -180,37 +190,81 @@ export function ProfileMenu({
         aria-label={`Menu profil ${name}`}
         aria-expanded={isOpen}
         onClick={() => (isOpen ? onClose() : onOpen())}
-        className="grid size-9 place-items-center rounded-full bg-brand-500 text-[12px] font-semibold text-white transition-colors hover:bg-brand-600"
+        className="grid size-9 place-items-center rounded-full bg-black/[0.06] text-[13px] font-bold text-brand-500 transition-all duration-200 hover:scale-105 hover:bg-[#edf9f6] hover:ring-2 hover:ring-brand-500/25 active:scale-95 sm:size-10"
       >
         {initials}
       </button>
 
       <Dropdown isOpen={isOpen} onClose={onClose}>
-        <div className={`${PANEL_CLASS} w-[236px]`}>
-          <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-500 text-[12px] font-semibold text-white">
+        <div className="account-dropdown-in absolute top-[calc(100%+10px)] right-0 z-[60] w-[330px] max-w-[calc(100vw-32px)] overflow-hidden rounded-[8px] border border-line/60 bg-white shadow-[0_4px_4px_rgba(0,0,0,0.25)] sm:w-[377px]">
+          <div className="flex items-center gap-3.5 px-6 py-4">
+            <span className="grid size-[50px] shrink-0 place-items-center rounded-full bg-black/[0.06] text-[15px] font-bold text-brand-500">
               {initials}
             </span>
 
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-medium text-ink">
+              <p className="truncate text-[14px] leading-snug font-bold text-black">
                 {name}
               </p>
-
-              {email && (
-                <p className="truncate text-[11px] text-muted">{email}</p>
-              )}
+              <p className="truncate text-[12px] font-light text-black/80">
+                Pendonasi · Akun Terverifikasi
+              </p>
             </div>
           </div>
 
-          <div className="p-2">
+          <div className="border-t border-black/20" />
+
+          <div className="flex flex-col gap-0.5 px-3 py-2.5">
+            {PROFILE_PRIMARY_LINKS.map((item) => (
+              <button
+                key={item.to}
+                type="button"
+                onClick={() => handleNavigate(item.to)}
+                className="group flex w-full items-center gap-4 rounded-[5px] px-3 py-2 text-left text-[12px] font-light text-black transition-all duration-200 hover:translate-x-1 hover:bg-[#edf9f6]"
+              >
+                <Icon
+                  name={item.icon}
+                  size={17}
+                  className="shrink-0 text-brand-500 transition-transform duration-200 group-hover:scale-110"
+                />
+                <span className="truncate">{item.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="border-t border-black/20" />
+
+          <div className="flex flex-col gap-0.5 px-3 py-2.5">
+            {PROFILE_SECONDARY_LINKS.map((item) => (
+              <button
+                key={item.to}
+                type="button"
+                onClick={() => handleNavigate(item.to)}
+                className="group flex w-full items-center gap-4 rounded-[5px] px-3 py-2 text-left text-[12px] font-light text-black transition-all duration-200 hover:translate-x-1 hover:bg-[#edf9f6]"
+              >
+                <Icon
+                  name={item.icon}
+                  size={17}
+                  className="shrink-0 text-brand-500 transition-transform duration-200 group-hover:scale-110"
+                />
+                <span className="truncate">{item.label}</span>
+              </button>
+            ))}
+
             <button
               type="button"
-              onClick={onLogout}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[12px] font-medium text-red-500 hover:bg-red-50"
+              onClick={() => {
+                onClose();
+                onLogout();
+              }}
+              className="group flex w-full items-center gap-4 rounded-[5px] px-3 py-2 text-left text-[12px] font-light text-black/35 transition-all duration-200 hover:translate-x-1 hover:bg-[#edf9f6] hover:text-[#ff0000]"
             >
-              <Icon name="log-out" size={15} />
-              Keluar
+              <Icon
+                name="log-out"
+                size={17}
+                className="shrink-0 transition-transform duration-200 group-hover:scale-110"
+              />
+              <span>Keluar</span>
             </button>
           </div>
         </div>

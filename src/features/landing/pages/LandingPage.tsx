@@ -12,6 +12,7 @@ import { TestimonialSection } from "@/features/landing/components/TestimonialSec
 import { FAQSection } from "@/features/landing/components/FAQSection";
 import { CTASection } from "@/features/landing/components/CTASection";
 import { SiteFooter } from "@/app/layouts/SiteFooter";
+import { useDonationFlow } from "@/features/catalog/hooks/useDonationFlow";
 
 /**
  * Landing Page DONDU.
@@ -21,6 +22,7 @@ import { SiteFooter } from "@/app/layouts/SiteFooter";
  */
 export default function LandingPage() {
   const navigate = useNavigate();
+  const donation = useDonationFlow();
 
   const [query, setQuery] = useState("");
 
@@ -55,7 +57,7 @@ export default function LandingPage() {
         <HeroSection />
         <CampaignSection
           query={query}
-          onDonate={() => openAuth("login")}
+          onDonate={donation.start}
           onResetQuery={() => setQuery("")}
         />
         <DonationInfoSection />
@@ -67,6 +69,7 @@ export default function LandingPage() {
       </main>
 
       <SiteFooter containerClassName="container-x" />
+      {donation.modals}
     </div>
   );
 }

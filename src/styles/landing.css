@@ -94,6 +94,7 @@
 
 .landing-root :where(h1, h2) {
   letter-spacing: normal;
+  color: inherit;
 }
 
 /* index.css memaksa heading memakai font scaffold; landing memakai Poppins. */

@@ -10,8 +10,12 @@ import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import {
   NotificationBell,
   ProfileMenu,
-  type NavbarMenu,
 } from "@/app/layouts/NavbarUserActions";
+import {
+  getUserInitials,
+  PROFILE_ACCOUNT_LINKS,
+  type NavbarMenu,
+} from "@/app/layouts/navbarMenuData";
 import {
   PLACEHOLDER_NOTIFICATIONS,
   type NotificationItem,
@@ -51,6 +55,7 @@ interface SiteNavbarProps {
   onQueryChange: (value: string) => void;
   onSearchSubmit?: () => void;
   containerClassName?: string;
+  hideNavLinks?: boolean;
 }
 
 function getSearchHistory(): string[] {
@@ -100,6 +105,7 @@ export function SiteNavbar({
   onQueryChange,
   onSearchSubmit,
   containerClassName = "site-container",
+  hideNavLinks = false,
 }: SiteNavbarProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -155,7 +161,7 @@ export function SiteNavbar({
 
   useLayoutEffect(() => {
     const measure = () => {
-      if (!activeNavLabel) {
+      if (hideNavLinks || !activeNavLabel) {
         cachedNavIndicator = null;
         setIndicator(null);
         return;
@@ -180,7 +186,7 @@ export function SiteNavbar({
     return () => {
       observer.disconnect();
     };
-  }, [activeNavLabel, navLinks.length]);
+  }, [activeNavLabel, hideNavLinks, navLinks.length]);
 
   const searchSuggestions = useMemo(() => {
     const keyword = query.trim().toLowerCase();
@@ -468,7 +474,7 @@ export function SiteNavbar({
   return (
     <header className="sticky top-0 z-50 border-b border-line/70 bg-shell">
       <nav
-        className={`${containerClassName} flex h-[68px] items-center`}
+        className={`${containerClassName} flex h-[68px] items-center gap-4 lg:gap-6`}
         aria-label="Navigasi utama"
       >
         {/* Logo DONDU */}
@@ -486,48 +492,50 @@ export function SiteNavbar({
 
         </button>
 
-        <ul
-          ref={navListRef}
-          className="relative ml-6 hidden h-full items-center gap-5 lg:flex xl:ml-[56px] xl:gap-[32px] 2xl:ml-[72px] 2xl:gap-[40px]"
-        >
-          {navLinks.map((link) => {
-            const active = activeNavLabel === link.label;
+        {!hideNavLinks && (
+          <ul
+            ref={navListRef}
+            className="relative ml-2 hidden h-full shrink-0 items-center gap-4 lg:flex xl:ml-8 xl:gap-6 2xl:ml-14 2xl:gap-8"
+          >
+            {navLinks.map((link) => {
+              const active = activeNavLabel === link.label;
 
-            return (
-              <li key={link.label} className="h-full">
-                <a
-                  ref={(node) => {
-                    navLinkRefs.current[link.label] = node;
-                  }}
-                  href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
-                  onClick={(event) => handleNavClick(event, link)}
-                  className={[
-                    "inline-flex h-full items-center whitespace-nowrap pt-[3px] text-[13px] transition-colors duration-300",
-                    active
-                      ? "font-medium text-brand-600"
-                      : "text-muted hover:text-brand-600",
-                  ].join(" ")}
-                >
-                  {link.label}
-                </a>
-              </li>
-            );
-          })}
+              return (
+                <li key={link.label} className="h-full">
+                  <a
+                    ref={(node) => {
+                      navLinkRefs.current[link.label] = node;
+                    }}
+                    href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
+                    onClick={(event) => handleNavClick(event, link)}
+                    className={[
+                      "inline-flex h-full items-center whitespace-nowrap pt-[3px] text-[13px] transition-colors duration-300",
+                      active
+                        ? "font-medium text-brand-600"
+                        : "text-muted hover:text-brand-600",
+                    ].join(" ")}
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              );
+            })}
 
-          {indicator ? (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-0 h-[3px] rounded-full bg-brand-500 transition-[transform,width] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              style={{
-                width: indicator.width,
-                transform: `translateX(${indicator.left}px)`,
-              }}
-            />
-          ) : null}
-        </ul>
+            {indicator ? (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-0 h-[3px] rounded-full bg-brand-500 transition-[transform,width] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{
+                  width: indicator.width,
+                  transform: `translateX(${indicator.left}px)`,
+                }}
+              />
+            ) : null}
+          </ul>
+        )}
 
         {/* Search Desktop */}
-        <div className="relative ml-auto hidden w-[220px] md:block xl:w-[290px] 2xl:w-[333px]">
+        <div className="relative ml-auto hidden w-[190px] shrink-0 md:block lg:w-[205px] xl:w-[250px] 2xl:w-[310px]">
           <form
             role="search"
             onSubmit={(event) => {
@@ -579,7 +587,7 @@ export function SiteNavbar({
         </div>
 
         {/* Auth Desktop */}
-        <div className="ml-[20px] hidden items-center gap-[16px] lg:flex">
+        <div className="ml-[20px] hidden items-center gap-3 lg:flex xl:gap-[16px]">
           {authUser ? (
             <>
               <NotificationBell
@@ -598,6 +606,20 @@ export function SiteNavbar({
                 onClose={closeNavbarMenu}
                 onLogout={handleLogout}
               />
+
+              <button
+                type="button"
+                aria-label="Menu akun"
+                aria-expanded={openMenu === "profile"}
+                onClick={() =>
+                  openMenu === "profile"
+                    ? closeNavbarMenu()
+                    : openNavbarMenu("profile")
+                }
+                className="grid size-9 place-items-center rounded-lg text-ink transition-colors hover:bg-[#edf9f6] hover:text-brand-500"
+              >
+                <Icon name="menu" size={20} />
+              </button>
             </>
           ) : (
             <>
@@ -715,25 +737,18 @@ export function SiteNavbar({
               {authUser ? (
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center gap-3">
-                    <ProfileMenu
-                      name={authUser.name}
-                      email={authUser.email}
-                      isOpen={openMenu === "profile"}
-                      onOpen={() => openNavbarMenu("profile")}
-                      onClose={closeNavbarMenu}
-                      onLogout={handleLogout}
-                    />
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-black/[0.06] text-[13px] font-bold text-brand-500">
+                      {getUserInitials(authUser.name)}
+                    </span>
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-medium text-ink">
+                      <p className="truncate text-[13px] font-bold text-black">
                         {authUser.name}
                       </p>
 
-                      {authUser.email && (
-                        <p className="truncate text-[11px] text-muted">
-                          {authUser.email}
-                        </p>
-                      )}
+                      <p className="truncate text-[11px] font-light text-black/80">
+                        Pendonasi · Akun Terverifikasi
+                      </p>
                     </div>
 
                     <NotificationBell
@@ -745,11 +760,43 @@ export function SiteNavbar({
                     />
                   </div>
 
+                  <div className="flex flex-col gap-1 border-t border-black/15 pt-2">
+                    {PROFILE_ACCOUNT_LINKS.map((item) => {
+                      const active = pathname === item.to;
+
+                      return (
+                        <button
+                          key={item.to}
+                          type="button"
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            setOpenMenu(null);
+                            navigate(item.to);
+                          }}
+                          className={[
+                            "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors",
+                            active
+                              ? "bg-[#edf9f6] font-medium text-brand-600"
+                              : "font-light text-black hover:bg-[#edf9f6]",
+                          ].join(" ")}
+                        >
+                          <Icon
+                            name={item.icon}
+                            size={17}
+                            className="shrink-0 text-brand-500"
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="h-10 rounded-full border border-brand-500 text-[13px] font-medium text-brand-600"
+                    className="flex h-10 items-center justify-center gap-2 rounded-full border border-black/20 text-[13px] font-medium text-black/60 transition-colors hover:border-[#ff0000]/40 hover:bg-[#edf9f6] hover:text-[#ff0000]"
                   >
+                    <Icon name="log-out" size={16} />
                     Keluar
                   </button>
                 </div>
