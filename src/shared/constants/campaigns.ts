@@ -1,4 +1,4 @@
-import type { Campaign, Category } from '@/types'
+import type { Campaign, Category } from '@/shared/types'
 
 export const CATEGORIES: Category[] = [
   { id: 'bencana', label: 'Bencana Alam' },

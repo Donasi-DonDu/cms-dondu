@@ -2,12 +2,12 @@
  * Tipe bersama lintas fitur.
  *
  * Hanya tipe yang dipakai oleh lebih dari satu fitur (atau oleh
- * `components/`) yang boleh ada di sini. Tipe milik satu fitur tetap
+ * `shared/` & `app/`) yang boleh ada di sini. Tipe milik satu fitur tetap
  * berada di `features/<fitur>/types/`.
  */
 
 /**
- * Nama ikon yang tersedia di `components/ui/Icon.tsx`.
+ * Nama ikon yang tersedia di `shared/components/ui/Icon.tsx`.
  * Dipakai landing, help, how-to-donate, dan komponen layout.
  */
 export type IconName =
@@ -72,4 +72,23 @@ export interface Campaign {
   target: number
   donors: number
   daysLeft: number
+}
+
+/** Tautan navigasi pada navbar & footer situs (chrome lintas halaman). */
+export interface NavLink {
+  label: string
+  href: string
+  /** Bila diisi, tautan diarahkan ke route halaman lain (bukan scroll anchor). */
+  route?: string
+}
+
+export interface FooterColumn {
+  title: string
+  links: NavLink[]
+}
+
+export interface SocialLink {
+  label: string
+  href: string
+  icon: IconName
 }

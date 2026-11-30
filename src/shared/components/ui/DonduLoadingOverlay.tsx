@@ -1,4 +1,4 @@
-import "@/components/ui/DonduLoadingOverlay.css";
+import "@/shared/components/ui/DonduLoadingOverlay.css";
 
 interface DonduLoadingOverlayProps {
   title?: string;

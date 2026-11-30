@@ -1,4 +1,4 @@
-import type { ApiResponse } from "@/lib/api-client";
+import type { ApiResponse } from "@/shared/lib/api-client";
 
 export type AuthModalStep =
   | "login"

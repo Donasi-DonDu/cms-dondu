@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { FAQ_ITEMS } from '@/features/landing/data/faq'
-import { Blob } from '@/components/ui/Blob'
-import { Icon } from '@/components/ui/Icon'
-import { ScrollReveal } from '@/components/ui/ScrollReveal'
+import { Blob } from '@/shared/components/ui/Blob'
+import { Icon } from '@/shared/components/ui/Icon'
+import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
 
 export function FAQSection() {
   const [openId, setOpenId] = useState<string | null>(FAQ_ITEMS[0]?.id ?? null)

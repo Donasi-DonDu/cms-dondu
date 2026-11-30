@@ -1,4 +1,4 @@
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "@/shared/components/ui/Modal";
 import VerifyOtpForm from "@/features/auth/components/modals/VerifyOtpForm";
 
 interface RegisterOtpModalProps {

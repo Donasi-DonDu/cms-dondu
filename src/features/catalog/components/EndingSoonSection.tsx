@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
 
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { Icon } from "@/components/ui/Icon";
-import { CampaignCard } from "@/components/ui/CampaignCard";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
+import { Icon } from "@/shared/components/ui/Icon";
+import { CampaignCard } from "@/shared/components/ui/CampaignCard";
 import { ENDING_SOON } from "@/features/catalog/data/catalog";
-import type { Campaign } from "@/types";
+import type { Campaign } from "@/shared/types";
 
 interface EndingSoonSectionProps {
   onDonate?: (campaign: Campaign) => void;

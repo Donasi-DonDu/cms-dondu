@@ -1,12 +1,12 @@
-import { Icon } from "@/components/ui/Icon";
-import { Button } from "@/components/ui/Button";
-import { Progress } from "@/components/ui/Progress";
+import { Icon } from "@/shared/components/ui/Icon";
+import { Button } from "@/shared/components/ui/Button";
+import { Progress } from "@/shared/components/ui/Progress";
 import {
   formatNumber,
   formatRupiah,
   progressPercent,
-} from "@/components/ui/format";
-import { useSavedCampaigns } from "@/lib/hooks/useSavedCampaigns";
+} from "@/shared/utils/format";
+import { useSavedCampaigns } from "@/shared/hooks/useSavedCampaigns";
 import type { CatalogItem } from "@/features/catalog/types";
 
 interface DonationProgressCardProps {

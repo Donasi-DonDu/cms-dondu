@@ -1,5 +1,5 @@
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { Icon } from "@/components/ui/Icon";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
+import { Icon } from "@/shared/components/ui/Icon";
 import { DISTRIBUTIONS } from "@/features/catalog/data/catalog";
 
 /**

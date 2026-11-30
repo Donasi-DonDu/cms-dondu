@@ -2,16 +2,16 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { MouseEvent } from "react";
 
-import { Icon } from "@/components/ui/Icon";
+import { Icon } from "@/shared/components/ui/Icon";
 import { logout } from "@/features/auth/api";
-import { getStoredAuthUser, type StoredAuthUser } from "@/lib/auth";
-import { STORAGE_KEYS } from "@/lib/constants";
+import { getStoredAuthUser, type StoredAuthUser } from "@/shared/lib/auth";
+import { STORAGE_KEYS } from "@/shared/constants/storage";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import {
   NotificationBell,
   ProfileMenu,
   type NavbarMenu,
-} from "@/components/layout/NavbarUserActions";
+} from "@/app/layouts/NavbarUserActions";
 import {
   PLACEHOLDER_NOTIFICATIONS,
   type NotificationItem,

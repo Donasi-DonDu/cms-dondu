@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { isUserAuthenticated } from "@/lib/auth";
+import { isUserAuthenticated } from "@/shared/lib/auth";
 
 import DonationModal from "@/features/catalog/components/DonationModal";
 import { DonasiUangModal } from "@/features/catalog/components/detail/DonasiUangModal";

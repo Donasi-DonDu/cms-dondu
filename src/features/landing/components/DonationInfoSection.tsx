@@ -1,9 +1,9 @@
 import { JOURNEY_STEPS } from '@/features/landing/data/donation'
 import type { JourneyStep } from '@/features/landing/types'
-import { Blob } from '@/components/ui/Blob'
-import { Icon } from '@/components/ui/Icon'
-import { SectionHeading } from '@/features/landing/components/shared/SectionHeading'
-import { ScrollReveal } from '@/components/ui/ScrollReveal'
+import { Blob } from '@/shared/components/ui/Blob'
+import { Icon } from '@/shared/components/ui/Icon'
+import { SectionHeading } from '@/features/landing/components/SectionHeading'
+import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
 
 interface JourneyCardProps {
   step: JourneyStep

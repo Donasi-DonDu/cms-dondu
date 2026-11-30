@@ -1,6 +1,6 @@
-import type { AuthMode } from '@/types'
-import { Button } from '@/components/ui/Button'
-import { ScrollReveal } from '@/components/ui/ScrollReveal'
+import type { AuthMode } from '@/shared/types'
+import { Button } from '@/shared/components/ui/Button'
+import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
 
 interface CTASectionProps {
   onOpenAuth: (mode: AuthMode) => void

@@ -1,7 +1,7 @@
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { FUNDRAISE_STEPS } from "@/features/how-to-fundraise/data/howToFundraise";
-import { Blob } from "@/components/ui/Blob";
-import { Icon } from "@/components/ui/Icon";
+import { Blob } from "@/shared/components/ui/Blob";
+import { Icon } from "@/shared/components/ui/Icon";
 
 export function FundraiseStepsSection() {
   return (

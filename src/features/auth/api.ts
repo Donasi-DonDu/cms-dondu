@@ -1,4 +1,4 @@
-import { apiPost, buildUrl } from "@/lib/api-client";
+import { apiPost, buildUrl } from "@/shared/lib/api-client";
 import type {
   ForgotPasswordResendOtpResponse,
   ForgotPasswordResponse,

@@ -1,4 +1,4 @@
-import type { IconName } from "@/types";
+import type { IconName } from "@/shared/types";
 
 export interface StartGuideStep {
   id: string;

@@ -1,15 +1,15 @@
-import { useSavedCampaigns } from "@/lib/hooks/useSavedCampaigns";
+import { useSavedCampaigns } from "@/shared/hooks/useSavedCampaigns";
 import { Link } from 'react-router-dom'
 
-import type { Campaign } from '@/types'
+import type { Campaign } from '@/shared/types'
 import {
   formatNumber,
   formatRupiah,
   progressPercent,
-} from '@/components/ui/format'
-import { Button } from '@/components/ui/Button'
-import { Icon } from '@/components/ui/Icon'
-import { Progress } from '@/components/ui/Progress'
+} from '@/shared/utils/format'
+import { Button } from '@/shared/components/ui/Button'
+import { Icon } from '@/shared/components/ui/Icon'
+import { Progress } from '@/shared/components/ui/Progress'
 
 interface CampaignCardProps {
   campaign: Campaign

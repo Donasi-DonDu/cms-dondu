@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import "@/features/landing/styles/landing.css";
-import type { AuthMode } from "@/types";
-import { SiteNavbar } from "@/components/layout/SiteNavbar";
+import "@/styles/landing.css";
+import type { AuthMode } from "@/shared/types";
+import { SiteNavbar } from "@/app/layouts/SiteNavbar";
 import { HeroSection } from "@/features/landing/components/HeroSection";
 import { CampaignSection } from "@/features/landing/components/CampaignSection";
 import { DonationInfoSection } from "@/features/landing/components/DonationInfoSection";
@@ -11,7 +11,7 @@ import { DonationTrackingSection } from "@/features/landing/components/DonationT
 import { TestimonialSection } from "@/features/landing/components/TestimonialSection";
 import { FAQSection } from "@/features/landing/components/FAQSection";
 import { CTASection } from "@/features/landing/components/CTASection";
-import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SiteFooter } from "@/app/layouts/SiteFooter";
 
 /**
  * Landing Page DONDU.

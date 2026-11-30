@@ -1,7 +1,7 @@
 import { CurvedFlowArrow } from "@/features/how-to-donate/components/CurvedFlowArrow";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import type { DonationFlowStep } from "@/features/how-to-donate/types";
-import { Icon } from "@/components/ui/Icon";
+import { Icon } from "@/shared/components/ui/Icon";
 
 interface DonationFlowTimelineProps {
   steps: DonationFlowStep[];

@@ -10,7 +10,7 @@ import {
 import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 
-import { DonduLoadingOverlay } from "@/components/ui/DonduLoadingOverlay";
+import { DonduLoadingOverlay } from "@/shared/components/ui/DonduLoadingOverlay";
 
 const RESOURCE_TIMEOUT_MS = 8000;
 const SOFT_DEBOUNCE_MS = 90;

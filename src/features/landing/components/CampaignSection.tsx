@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CAMPAIGNS, CATEGORIES, FEATURED_IDS } from '@/features/landing/data/campaigns'
-import type { Campaign, CategoryFilter } from '@/types'
-import { CampaignCard } from '@/components/ui/CampaignCard'
-import { CampaignCarousel } from '@/features/landing/components/shared/CampaignCarousel'
-import { Blob } from '@/components/ui/Blob'
-import { Icon } from '@/components/ui/Icon'
-import { ScrollReveal } from '@/components/ui/ScrollReveal'
+import { CAMPAIGNS, CATEGORIES, FEATURED_IDS } from '@/shared/constants/campaigns'
+import type { Campaign, CategoryFilter } from '@/shared/types'
+import { CampaignCard } from '@/shared/components/ui/CampaignCard'
+import { CampaignCarousel } from '@/features/landing/components/CampaignCarousel'
+import { Blob } from '@/shared/components/ui/Blob'
+import { Icon } from '@/shared/components/ui/Icon'
+import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
 
 interface CampaignSectionProps {
   query: string

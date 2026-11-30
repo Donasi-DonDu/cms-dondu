@@ -1,7 +1,7 @@
 import { TRACKING_FEATURES, TRACKING_INTRO } from '@/features/landing/data/donation'
-import { Blob } from '@/components/ui/Blob'
-import { Icon } from '@/components/ui/Icon'
-import { ScrollReveal } from '@/components/ui/ScrollReveal'
+import { Blob } from '@/shared/components/ui/Blob'
+import { Icon } from '@/shared/components/ui/Icon'
+import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
 
 export function DonationTrackingSection() {
   return (

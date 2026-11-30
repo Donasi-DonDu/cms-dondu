@@ -2,16 +2,16 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 
-import "@/features/landing/styles/landing.css";
+import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
 
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { SiteNavbar } from "@/components/layout/SiteNavbar";
-import { SiteFooter } from "@/components/layout/SiteFooter";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
+import { SiteNavbar } from "@/app/layouts/SiteNavbar";
+import { SiteFooter } from "@/app/layouts/SiteFooter";
 
-import { Icon } from "@/components/ui/Icon";
-import { CAMPAIGNS, CATEGORIES } from "@/features/landing/data/campaigns";
-import type { Campaign } from "@/types";
+import { Icon } from "@/shared/components/ui/Icon";
+import { CAMPAIGNS, CATEGORIES } from "@/shared/constants/campaigns";
+import type { Campaign } from "@/shared/types";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import type { CatalogItem } from "@/features/catalog/types";
 

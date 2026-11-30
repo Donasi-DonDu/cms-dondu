@@ -1,13 +1,13 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import heroImage from "@/assets/hero.png";
+import heroImage from "@/assets/images/hero.png";
 import { redirectToGoogle } from "@/features/auth/api";
 import {
   AuthDivider,
   GoogleAuthButton,
 } from "@/features/auth/components/GoogleAuthButton";
 
-import { Modal } from "./Modal";
+import { Modal } from "@/shared/components/ui/Modal";
 
 import "@/features/auth/styles/auth.css";
 

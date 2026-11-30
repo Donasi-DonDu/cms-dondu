@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from "@/lib/constants";
+import { STORAGE_KEYS } from "@/shared/constants/storage";
 
 export interface StoredAuthUser {
   name: string;

@@ -1,5 +1,5 @@
 import type { ReactNode, SVGProps } from "react";
-import type { IconName } from "@/types";
+import type { IconName } from "@/shared/types";
 
 /** Ikon yang digambar solid (tanpa stroke). */
 const FILLED_ICONS: ReadonlySet<IconName> = new Set([

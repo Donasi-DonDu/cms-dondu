@@ -1,5 +1,5 @@
 import { HERO_CARD_MOCKUP } from "@/features/how-to-fundraise/data/howToFundraise";
-import { Icon } from "@/components/ui/Icon";
+import { Icon } from "@/shared/components/ui/Icon";
 
 function HeroCampaignCardMockup() {
   return (

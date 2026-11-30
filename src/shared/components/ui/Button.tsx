@@ -3,7 +3,7 @@ import {
   buttonClass,
   type ButtonSize,
   type ButtonVariant,
-} from '@/components/ui/buttonStyles'
+} from '@/shared/components/ui/buttonStyles'
 
 interface CommonProps {
   variant?: ButtonVariant

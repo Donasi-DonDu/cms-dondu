@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Icon } from "@/components/ui/Icon";
+import { Icon } from "@/shared/components/ui/Icon";
 import type { NotificationItem } from "@/features/notifications/data/notifications";
 
 /** Dropdown mana yang sedang terbuka di navbar (hanya satu pada satu waktu). */

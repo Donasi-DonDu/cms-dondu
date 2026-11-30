@@ -1,4 +1,4 @@
-import type { FooterColumn, NavLink, SocialLink } from '@/features/landing/types'
+import type { FooterColumn, NavLink, SocialLink } from '@/shared/types'
 
 export const NAV_LINKS: NavLink[] = [
   { label: 'Beranda', href: '#beranda' },

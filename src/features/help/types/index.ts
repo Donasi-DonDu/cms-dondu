@@ -1,4 +1,4 @@
-import type { IconName } from "@/types";
+import type { IconName } from "@/shared/types";
 
 export type HelpCategoryId = "faq" | "panduan" | "kendala" | "kontak";
 

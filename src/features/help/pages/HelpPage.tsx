@@ -1,10 +1,10 @@
 import { useState } from "react";
 
-import "@/features/landing/styles/landing.css";
+import "@/styles/landing.css";
 import "@/features/help/styles/help.css";
 
-import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteNavbar } from "@/components/layout/SiteNavbar";
+import { SiteFooter } from "@/app/layouts/SiteFooter";
+import { SiteNavbar } from "@/app/layouts/SiteNavbar";
 import { HelpHero } from "@/features/help/components/HelpHero";
 import { FaqSection } from "@/features/help/components/FaqSection";
 import { HelpCtaSection } from "@/features/help/components/HelpCtaSection";

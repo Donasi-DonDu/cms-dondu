@@ -1,4 +1,4 @@
-import { ApiError, formatError } from "@/lib/api-client";
+import { ApiError, formatError } from "@/shared/lib/api-client";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_PATTERN = /^(\+62|62|0)8\d{7,12}$/;

@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import "@/features/landing/styles/landing.css";
+import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
 
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteNavbar } from "@/components/layout/SiteNavbar";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
+import { SiteFooter } from "@/app/layouts/SiteFooter";
+import { SiteNavbar } from "@/app/layouts/SiteNavbar";
 import { CatalogHero } from "@/features/catalog/components/CatalogHero";
 import { CatalogFilters } from "@/features/catalog/components/CatalogFilters";
-import { CampaignCard } from "@/components/ui/CampaignCard";
+import { CampaignCard } from "@/shared/components/ui/CampaignCard";
 import { Pagination } from "@/features/catalog/components/Pagination";
 import { DistributionSection } from "@/features/catalog/components/DistributionSection";
 import { EndingSoonSection } from "@/features/catalog/components/EndingSoonSection";

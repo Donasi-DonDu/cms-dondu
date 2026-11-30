@@ -1,4 +1,4 @@
-import { Icon } from "@/components/ui/Icon";
+import { Icon } from "@/shared/components/ui/Icon";
 import { DetailSectionTitle } from "./DetailSectionTitle";
 import { DONATION_ITEMS } from "@/features/catalog/data/detail";
 

@@ -4,8 +4,8 @@ import {
   FOOTER_COLUMNS,
   FOOTER_DESCRIPTION,
   SOCIAL_LINKS,
-} from "@/features/landing/data/site";
-import { Icon } from "@/components/ui/Icon";
+} from "@/shared/constants/site";
+import { Icon } from "@/shared/components/ui/Icon";
 
 interface SiteFooterProps {
   /** Kelas kontainer mengikuti kontainer konten halaman agar tetap sejajar. */

@@ -10,7 +10,7 @@ import {
   resetPassword,
 } from "@/features/auth/api";
 
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "@/shared/components/ui/Modal";
 
 import "@/features/auth/styles/auth.css";
 import ForgotPasswordForm from "@/features/auth/components/modals/ForgotPasswordForm";

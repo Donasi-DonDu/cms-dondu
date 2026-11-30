@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { Icon } from "@/components/ui/Icon";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
+import { Icon } from "@/shared/components/ui/Icon";
 
 export function HowToDonateCtaSection() {
   return (

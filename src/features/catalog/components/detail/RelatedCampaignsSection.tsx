@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Icon } from "@/components/ui/Icon";
+import { Icon } from "@/shared/components/ui/Icon";
 import type { CatalogItem } from "@/features/catalog/types";
 
 interface RelatedCampaignsSectionProps {
