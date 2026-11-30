@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "@/styles/landing.css";
+
 import type { AuthMode } from "@/shared/types";
 import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
+
 import { SiteNavbar } from "@/app/layouts/SiteNavbar";
+import { SiteFooter } from "@/app/layouts/SiteFooter";
+
 import { HeroSection } from "@/features/landing/components/HeroSection";
 import { CampaignSection } from "@/features/landing/components/CampaignSection";
 import { DonationInfoSection } from "@/features/landing/components/DonationInfoSection";
@@ -12,19 +16,22 @@ import { DonationTrackingSection } from "@/features/landing/components/DonationT
 import { TestimonialSection } from "@/features/landing/components/TestimonialSection";
 import { FAQSection } from "@/features/landing/components/FAQSection";
 import { CTASection } from "@/features/landing/components/CTASection";
-import { SiteFooter } from "@/app/layouts/SiteFooter";
+
 import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
 
 /**
  * Landing Page DONDU.
  *
  * Navbar dan CTASection tetap mengarahkan pengguna ke rute login/register.
- * Tombol "Donasi Sekarang" pada card kampanye memakai `useDonationFlow`:
- * belum login → modal "Login diperlukan", sudah login → modal pilihan
- * Donasi Uang / Barang.
+ * Tombol "Donasi Sekarang" pada card kampanye memakai useDonationFlow:
+ * belum login → modal Login diperlukan.
+ * sudah login → modal pilihan Donasi Uang / Barang.
  */
 export default function LandingPage() {
   const navigate = useNavigate();
+  const { hash } = useLocation();
+
+  const [query, setQuery] = useState("");
 
   const {
     start: startDonation,
@@ -33,15 +40,13 @@ export default function LandingPage() {
     closeLoginRequired,
   } = useDonationFlow();
 
-  const [query, setQuery] = useState("");
-
   // Halaman lain (mis. katalog) bisa menautkan ke section landing lewat hash.
-  const { hash } = useLocation();
-
   useEffect(() => {
     if (!hash) return;
 
-    document.querySelector(hash)?.scrollIntoView({ behavior: "auto", block: "start" });
+    document
+      .querySelector(hash)
+      ?.scrollIntoView({ behavior: "auto", block: "start" });
   }, [hash]);
 
   const openAuth = useCallback(
@@ -60,30 +65,40 @@ export default function LandingPage() {
         Lewati ke konten utama
       </a>
 
-      <SiteNavbar query={query} onQueryChange={setQuery} containerClassName="container-x" />
+      <SiteNavbar
+        query={query}
+        onQueryChange={setQuery}
+        containerClassName="container-x"
+      />
 
       <main id="konten-utama">
         <HeroSection />
+
         <CampaignSection
           query={query}
           onDonate={startDonation}
           onResetQuery={() => setQuery("")}
         />
+
         <DonationInfoSection />
         <HowToDonateSection />
         <DonationTrackingSection />
         <TestimonialSection />
         <FAQSection />
+
         <CTASection onOpenAuth={openAuth} />
       </main>
 
       <SiteFooter containerClassName="container-x" />
 
+      {/* Modal ketika pengguna belum login */}
       <LoginRequiredModal
         isOpen={isLoginRequiredOpen}
         onClose={closeLoginRequired}
         action="berdonasi"
       />
+
+      {/* Modal pilihan Donasi Uang dan Donasi Barang */}
       {modals}
     </div>
   );

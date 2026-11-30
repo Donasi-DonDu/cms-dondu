@@ -12,6 +12,26 @@ const HowToFundraisePage = lazy(
   () => import("@/features/how-to-fundraise/pages/HowToFundraisePage"),
 );
 
+const ProfilePage = lazy(() => import("@/features/account/pages/ProfilePage"));
+const DonationHistoryPage = lazy(
+  () => import("@/features/account/pages/DonationHistoryPage"),
+);
+const SavedDonationsPage = lazy(
+  () => import("@/features/account/pages/SavedDonationsPage"),
+);
+const FundraiserApplicationPage = lazy(
+  () => import("@/features/account/pages/FundraiserApplicationPage"),
+);
+const FundraiserRegistrationPage = lazy(
+  () => import("@/features/account/pages/FundraiserRegistrationPage"),
+);
+const NotificationSettingsPage = lazy(
+  () => import("@/features/account/pages/NotificationSettingsPage"),
+);
+const AccountSettingsPage = lazy(
+  () => import("@/features/account/pages/AccountSettingsPage"),
+);
+
 const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage"));
 const RegisterPage = lazy(() => import("@/features/auth/pages/RegisterPage"));
 const GoogleCallbackPage = lazy(() => import("@/features/auth/pages/GoogleCallbackPage"));
@@ -40,6 +60,16 @@ export function AppRoutes() {
       <Route path="/cara-berdonasi" element={<HowToDonatePage />} />
       <Route path="/cara-menggalang-donasi" element={<HowToFundraisePage />} />
       <Route path="/bantuan" element={<HelpPage />} />
+      <Route path="/profil" element={<ProfilePage />} />
+      <Route path="/riwayat-donasi" element={<DonationHistoryPage />} />
+      <Route path="/donasi-tersimpan" element={<SavedDonationsPage />} />
+      <Route path="/pengajuan-penggalang-dana" element={<FundraiserApplicationPage />} />
+      <Route
+        path="/pengajuan-penggalang-dana/pendaftaran"
+        element={<FundraiserRegistrationPage />}
+      />
+      <Route path="/pengaturan-notifikasi" element={<NotificationSettingsPage />} />
+      <Route path="/pengaturan-akun" element={<AccountSettingsPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />

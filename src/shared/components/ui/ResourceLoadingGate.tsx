@@ -28,6 +28,24 @@ function getLoadingTitle(pathname: string): string {
   if (pathname === "/bantuan") {
     return "Memuat Pusat Bantuan...";
   }
+  if (pathname === "/profil") {
+    return "Memuat Profile Anda...";
+  }
+  if (pathname === "/riwayat-donasi") {
+    return "Memuat Riwayat Donasi...";
+  }
+  if (pathname === "/donasi-tersimpan") {
+    return "Memuat Donasi Tersimpan...";
+  }
+  if (pathname.startsWith("/pengajuan-penggalang-dana")) {
+    return "Memuat Pengajuan Penggalang Dana...";
+  }
+  if (pathname === "/pengaturan-notifikasi") {
+    return "Memuat Pengaturan Notifikasi...";
+  }
+  if (pathname === "/pengaturan-akun") {
+    return "Memuat Pengaturan Akun...";
+  }
   if (pathname === "/register") {
     return "Memuat Halaman Daftar...";
   }
