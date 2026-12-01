@@ -1,0 +1,334 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ChangeEvent } from "react";
+
+import "../donation-illustration.css";
+import {
+  CATEGORIES,
+  CATEGORY_FIELDS,
+  HANDOVER_LOCATIONS,
+  MAX_PHOTO_BYTES,
+  STEP_TITLES,
+  formatSubmittedAt,
+} from "./data";
+import type {
+  CategoryId,
+  DonationPhoto,
+  DonasiBarangModalProps,
+  Step,
+} from "./types";
+import { Stepper } from "./components/Stepper";
+import { StepCategory } from "./components/StepCategory";
+import { StepDetail } from "./components/StepDetail";
+import { StepLocation } from "./components/StepLocation";
+import { StepSuccess } from "./components/StepSuccess";
+
+export function DonasiBarangModal({
+  open,
+  onClose,
+  onViewHistory,
+  campaignTitle = "Kampanye Donasi",
+}: DonasiBarangModalProps) {
+  const [step, setStep] = useState<Step>(1);
+  const [categoryId, setCategoryId] = useState<CategoryId | null>(null);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [fieldError, setFieldError] = useState("");
+  const [photo, setPhoto] = useState<DonationPhoto | null>(null);
+  const [photoError, setPhotoError] = useState("");
+  const [locationId, setLocationId] = useState("");
+  const [locationError, setLocationError] = useState("");
+  const [donationCode, setDonationCode] = useState("DND-26-581742");
+  const [submittedAt, setSubmittedAt] = useState("");
+  const [successView, setSuccessView] = useState<"qr" | "detail">("qr");
+  const [showQr, setShowQr] = useState(true);
+  const [copied, setCopied] = useState(false);
+
+  const photoUrlRef = useRef<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  const selectedCategory = CATEGORIES.find((item) => item.id === categoryId);
+  const fields = categoryId ? CATEGORY_FIELDS[categoryId] : [];
+  const selectedLocation = HANDOVER_LOCATIONS.find(
+    (item) => item.id === locationId,
+  );
+
+  const revokePhoto = useCallback(() => {
+    if (photoUrlRef.current) {
+      URL.revokeObjectURL(photoUrlRef.current);
+      photoUrlRef.current = null;
+    }
+  }, []);
+
+  const resetAll = useCallback(() => {
+    setStep(1);
+    setCategoryId(null);
+    setValues({});
+    setFieldError("");
+    revokePhoto();
+    setPhoto(null);
+    setPhotoError("");
+    setLocationId("");
+    setLocationError("");
+    setDonationCode("DND-26-581742");
+    setSubmittedAt("");
+    setSuccessView("qr");
+    setShowQr(true);
+    setCopied(false);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  }, [revokePhoto]);
+
+  const handleClose = useCallback(() => {
+    resetAll();
+    onClose();
+  }, [onClose, resetAll]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") handleClose();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleClose, open]);
+
+  useEffect(
+    () => () => {
+      if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  const handleSelectCategory = (id: CategoryId) => {
+    const initial: Record<string, string> = {};
+    for (const field of CATEGORY_FIELDS[id]) {
+      if (field.defaultValue) initial[field.key] = field.defaultValue;
+    }
+    setCategoryId(id);
+    setValues(initial);
+    setFieldError("");
+  };
+
+  const handleFieldChange = (key: string, next: string) => {
+    setValues((prev) => ({ ...prev, [key]: next }));
+    if (fieldError) setFieldError("");
+  };
+
+  const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (file.size > MAX_PHOTO_BYTES) {
+      setPhotoError("Ukuran foto melebihi 5 MB. Kompres dulu fotonya.");
+      return;
+    }
+
+    revokePhoto();
+    const url = URL.createObjectURL(file);
+    photoUrlRef.current = url;
+    setPhoto({ name: file.name, url });
+    setPhotoError("");
+  };
+
+  const handleRemovePhoto = () => {
+    revokePhoto();
+    setPhoto(null);
+    setPhotoError("");
+  };
+
+  const handleContinueToDetail = () => {
+    if (!categoryId) {
+      setFieldError("Pilih salah satu kategori barang terlebih dahulu.");
+      return;
+    }
+    setStep(2);
+  };
+
+  const handleContinueToLocation = () => {
+    const missing = fields.some(
+      (field) =>
+        field.kind === "text" && !(values[field.key] ?? "").trim(),
+    );
+
+    if (missing) {
+      setFieldError("Lengkapi dulu kolom yang bertanda wajib diisi.");
+      return;
+    }
+
+    setFieldError("");
+    setStep(3);
+  };
+
+  const handleSelectLocation = (id: string) => {
+    setLocationId(id);
+    setLocationError("");
+  };
+
+  const handleSubmit = () => {
+    if (!locationId) {
+      setLocationError("Pilih salah satu lokasi penyerahan.");
+      return;
+    }
+
+    const sequence = Math.floor(100000 + Math.random() * 900000);
+    setDonationCode(`DND-26-${sequence}`);
+    setSubmittedAt(formatSubmittedAt(new Date()));
+    setSuccessView("qr");
+    setShowQr(true);
+    setCopied(false);
+    setStep(4);
+  };
+
+  const handleCopyCode = () => {
+    try {
+      void navigator.clipboard.writeText(donationCode).then(() => {
+        setCopied(true);
+        if (copyTimerRef.current !== null) {
+          window.clearTimeout(copyTimerRef.current);
+        }
+        copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
+      });
+    } catch {
+      /* clipboard tidak tersedia pada konteks ini — abaikan */
+    }
+  };
+
+  const handleViewHistory = () => {
+    if (onViewHistory) onViewHistory();
+    handleClose();
+  };
+
+  if (!open) return null;
+
+  const summary = {
+    barang: values.nama?.trim() || selectedCategory?.label || "-",
+    jumlah: `${values.jumlah?.trim() || "0"} ${values.satuan ?? ""}`.trim(),
+    lokasi: selectedLocation?.name ?? "-",
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 backdrop-blur-[1px] sm:p-5"
+      onClick={handleClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Modal Donasi Barang"
+    >
+      {/* Modal Container */}
+      <div
+        className="relative flex h-[92vh] max-h-[860px] w-full max-w-[1000px] flex-col overflow-hidden rounded-[24px] bg-white shadow-2xl sm:rounded-[28px]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Close Button */}
+        <button
+          type="button"
+          onClick={handleClose}
+          aria-label="Tutup modal"
+          className="absolute right-5 top-5 z-30 grid size-8 place-items-center rounded-full text-gray-700 transition hover:bg-gray-100 hover:text-gray-900 sm:right-6 sm:top-6"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            className="size-6"
+          >
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M9 9l6 6M15 9l-6 6" strokeLinecap="round" />
+          </svg>
+        </button>
+
+        <Stepper step={step} />
+
+        {/* Main Content */}
+        {step === 4 ? (
+          <StepSuccess
+            donationCode={donationCode}
+            submittedAt={submittedAt}
+            successView={successView}
+            showQr={showQr}
+            copied={copied}
+            summary={summary}
+            onCopyCode={handleCopyCode}
+            onShowDetail={() => setSuccessView("detail")}
+            onToggleQr={() => setShowQr((prev) => !prev)}
+            onViewHistory={handleViewHistory}
+          />
+        ) : (
+          /* STEP 1, 2 & 3 */
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-hidden px-6 pb-6 pt-4 sm:px-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:px-10">
+            {/* LEFT COLUMN */}
+            <div className="flex min-h-0 flex-col justify-between overflow-hidden">
+              <div className="shrink-0">
+                <h2 className="text-2xl font-bold tracking-tight text-[#07875e] sm:text-[26px]">
+                  {STEP_TITLES[step].title}
+                </h2>
+
+                <p className="mt-1.5 text-xs leading-relaxed text-gray-600 sm:text-[13px]">
+                  {STEP_TITLES[step].desc}
+                </p>
+              </div>
+
+              <div className="mt-4 flex min-h-0 flex-1 items-end justify-center overflow-hidden">
+                <img
+                  src="/images/donation.png"
+                  alt="Ilustrasi donasi barang"
+                  className="donation-illustration max-h-full w-full object-contain object-bottom"
+                />
+              </div>
+
+              <p className="mt-2 line-clamp-1 shrink-0 text-xs font-medium text-gray-500">
+                {campaignTitle}
+              </p>
+            </div>
+
+            {/* RIGHT COLUMN */}
+            <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pr-1">
+              {step === 1 && (
+                <StepCategory
+                  categoryId={categoryId}
+                  error={fieldError}
+                  onSelect={handleSelectCategory}
+                  onContinue={handleContinueToDetail}
+                />
+              )}
+
+              {step === 2 && (
+                <StepDetail
+                  selectedCategory={selectedCategory}
+                  fields={fields}
+                  values={values}
+                  error={fieldError}
+                  photo={photo}
+                  photoError={photoError}
+                  onFieldChange={handleFieldChange}
+                  onPhotoChange={handlePhotoChange}
+                  onRemovePhoto={handleRemovePhoto}
+                  onContinue={handleContinueToLocation}
+                />
+              )}
+
+              {step === 3 && (
+                <StepLocation
+                  locationId={locationId}
+                  error={locationError}
+                  onSelect={handleSelectLocation}
+                  onSubmit={handleSubmit}
+                />
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default DonasiBarangModal;
