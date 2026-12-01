@@ -1,7 +1,32 @@
 import { Link } from "react-router-dom";
 
-import { Icon } from "@/shared/components/ui/Icon";
 import { HELP_CATEGORIES } from "@/features/help/data/help";
+import type { IconName } from "@/shared/types";
+
+const CATEGORY_IMAGES: Record<string, string> = {
+  faq: "/landing/help/question.svg",
+  guide: "/landing/help/guide.svg",
+  payment: "/landing/help/payments.svg",
+  contact: "/landing/help/contact.svg",
+};
+
+function resolveCategoryImage(id: string, icon: IconName): string {
+  if (CATEGORY_IMAGES[id]) {
+    return CATEGORY_IMAGES[id];
+  }
+
+  const normalized = `${id} ${icon}`.toLowerCase();
+  if (normalized.includes("faq") || normalized.includes("question") || normalized.includes("help")) {
+    return "/landing/help/question.svg";
+  }
+  if (normalized.includes("guide") || normalized.includes("panduan") || normalized.includes("book")) {
+    return "/landing/help/guide.svg";
+  }
+  if (normalized.includes("pay") || normalized.includes("card") || normalized.includes("wallet")) {
+    return "/landing/help/payments.svg";
+  }
+  return "/landing/help/contact.svg";
+}
 
 export function HelpHero() {
   return (
@@ -38,13 +63,14 @@ export function HelpHero() {
           {HELP_CATEGORIES.map((category, index) => {
             const isExternal = category.href.startsWith("http");
             const isAnchor = category.href.startsWith("#");
+            const imageSrc = resolveCategoryImage(category.id, category.icon);
 
             const className =
-              "group help-card-glow flex h-full items-start gap-3 rounded-2xl bg-white p-5 text-left shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-lift active:translate-y-0";
+              "group help-card-glow flex h-full items-center justify-between gap-3 rounded-2xl bg-white p-4 sm:p-5 text-left shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-lift active:translate-y-0";
 
             const content = (
               <>
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <h2 className="text-[14px] leading-snug font-semibold text-brand-600 transition-colors duration-200 group-hover:text-brand-500 sm:text-[15px]">
                     {category.title}
                   </h2>
@@ -52,9 +78,14 @@ export function HelpHero() {
                     {category.description}
                   </p>
                 </div>
-                <span className="grid size-14 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-500 transition-[transform,background-color,color,box-shadow] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 group-hover:-rotate-6 group-hover:bg-brand-500 group-hover:text-white group-hover:shadow-sm lg:size-16">
-                  <Icon name={category.icon} size={26} />
-                </span>
+
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-105 sm:h-24 sm:w-20 lg:h-24 lg:w-20">
+                  <img
+                    src={imageSrc}
+                    alt={category.title}
+                    className="h-full w-full object-cover object-center"
+                  />
+                </div>
               </>
             );
 
