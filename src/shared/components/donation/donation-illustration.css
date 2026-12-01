@@ -1,0 +1,20 @@
+/*
+ * Gradasi tepi gambar ilustrasi untuk SEMUA modal donasi (pilihan, uang,
+ * barang) supaya tampilannya konsisten.
+ *
+ * Mask memudarkan tepi gambar ke transparan sehingga gambar menyatu dengan
+ * panel modal berwarna putih, bukan kotak yang menempel. Paling kuat di
+ * bagian atas karena di situ gambar berdekatan dengan judul langkah.
+ */
+.donation-illustration {
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0, #000 28%),
+    linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(to top, transparent 0, #000 8%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, transparent 0, #000 28%),
+    linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(to top, transparent 0, #000 8%);
+  mask-composite: intersect;
+}
