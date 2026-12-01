@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { isUserAuthenticated } from "@/shared/lib/auth";
 
 import DonationModal from "@/shared/components/donation/DonationModal";
-import { DonasiUangModal } from "@/shared/components/donation/DonasiUangModal";
+import { DonasiUangModal } from "@/shared/components/donation/DonasiUang/DonasiUangModal";
 
 /** Data minimum yang dibutuhkan alur donasi (judul campaign untuk modal Donasi Uang). */
 export interface DonationTarget {
