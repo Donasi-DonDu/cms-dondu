@@ -1,7 +1,7 @@
+
 import { Link } from "react-router-dom";
 
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
-import { Icon } from "@/shared/components/ui/Icon";
 
 export function HowToDonateCtaSection() {
   return (
@@ -19,6 +19,7 @@ export function HowToDonateCtaSection() {
                 <h2 className="text-[24px] leading-tight font-bold text-white italic sm:text-[30px] lg:text-[36px]">
                   Sudah Menemukan Campaign yang Ingin Kamu Bantu?
                 </h2>
+
                 <p className="mt-4 max-w-xl text-[13px] leading-relaxed text-white/90 sm:text-[14.5px]">
                   Pilih campaign yang sesuai dan berikan bantuan dalam bentuk yang paling
                   memungkinkan untuk kamu berikan.
@@ -29,10 +30,10 @@ export function HowToDonateCtaSection() {
                 to="/katalog"
                 className="group inline-flex h-[52px] shrink-0 items-center gap-2.5 rounded-full bg-white px-8 text-[14px] font-bold text-brand-600 shadow-card transition duration-300 hover:-translate-y-0.5 hover:bg-brand-50 hover:shadow-lift active:scale-[0.98] sm:h-[56px] sm:px-9 sm:text-[15px]"
               >
-                <Icon
-                  name="heart-hand"
-                  size={20}
-                  className="text-brand-500 transition-transform duration-300 group-hover:scale-110"
+                <img
+                  src="/images/dondu-icon.svg"
+                  alt=""
+                  className="size-5 object-contain transition-transform duration-300 group-hover:scale-110"
                 />
                 Lihat Campaign
               </Link>

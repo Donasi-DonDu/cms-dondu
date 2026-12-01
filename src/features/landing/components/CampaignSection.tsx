@@ -71,7 +71,7 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
         </ScrollReveal>
 
         <div
-          className="no-scrollbar mt-5 flex gap-2.5 overflow-x-auto pb-1"
+          className="no-scrollbar -mx-1 mt-3 flex gap-2.5 overflow-x-auto overflow-y-visible px-1 py-2"
           role="group"
           aria-label="Filter kategori campaign"
         >
@@ -85,7 +85,7 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
                 aria-pressed={isActive}
                 onClick={() => setFilter(item.id)}
                 className={[
-                  'shrink-0 cursor-pointer rounded-full border px-4 py-2 text-[11.5px] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95',
+                  'inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border px-4 py-2 text-[11.5px] leading-none transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95',
                   isActive
                     ? 'border-brand-500 bg-brand-500 font-medium text-white shadow-xs'
                     : 'border-line bg-white text-ink/70 hover:border-brand-300 hover:text-brand-600',
@@ -98,7 +98,7 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
         </div>
 
         {campaigns.length > 0 ? (
-          <div className="mt-7 grid gap-5 lg:grid-cols-2 lg:gap-6">
+          <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:gap-6">
             {campaigns.map((campaign, index) => (
               <ScrollReveal
                 key={campaign.id}

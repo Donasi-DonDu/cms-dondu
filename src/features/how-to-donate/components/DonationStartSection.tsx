@@ -7,10 +7,20 @@ import { Blob } from "@/shared/components/ui/Blob";
 import { Icon } from "@/shared/components/ui/Icon";
 
 function StartGuideCard({ step }: { step: StartGuideStep }) {
+  const isHelpStep = step.id === "pilih-bentuk";
+
   return (
     <article className="group how-start-card flex w-full flex-col items-center rounded-[22px] border border-brand-100/80 px-5 py-6 text-center sm:w-[235px]">
       <span className="grid size-12 place-items-center rounded-full bg-brand-500 text-white shadow-xs transition duration-300 group-hover:scale-110 group-hover:bg-brand-600">
-        <Icon name={step.icon} size={23} />
+        {isHelpStep ? (
+          <img
+            src="/images/donduu-icon.svg"
+            alt=""
+            className="size-5 object-contain"
+          />
+        ) : (
+          <Icon name={step.icon} size={23} />
+        )}
       </span>
 
       <h3 className="mt-4 text-[16px] leading-snug font-bold text-brand-500">
@@ -57,6 +67,7 @@ export function DonationStartSection() {
             <h2 className="text-[24px] leading-tight font-semibold text-brand-500 sm:text-[28px] lg:text-[32px]">
               Donasimu Dimulai dari Sini
             </h2>
+
             <p className="mt-2.5 text-[13px] text-ink/85 italic sm:text-[14.5px]">
               Ikuti langkah sederhana berikut untuk berbagi kebaikan.
             </p>
@@ -109,9 +120,11 @@ export function DonationStartSection() {
             <h2 className="text-[26px] leading-tight font-semibold text-brand-500 sm:text-[32px] lg:text-[36px]">
               Pilih Cara Kamu Membantu
             </h2>
+
             <p className="mt-3.5 text-[13px] leading-relaxed text-ink/85 italic sm:text-[14.5px]">
-              Setiap kebutuhan memiliki bentuk bantuan yang berbeda. Pilih untuk memberikan
-              donasi uang atau barang sesuai dengan kebutuhan campaign yang ingin kamu dukung.
+              Setiap kebutuhan memiliki bentuk bantuan yang berbeda. Pilih untuk
+              memberikan donasi uang atau barang sesuai dengan kebutuhan campaign
+              yang ingin kamu dukung.
             </p>
           </div>
         </ScrollReveal>

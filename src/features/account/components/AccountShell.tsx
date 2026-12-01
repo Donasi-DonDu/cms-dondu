@@ -71,9 +71,9 @@ interface AccountShellProps {
 
 /**
  * Layout bersama untuk halaman akun & pengaturan Dondu:
- * Navbar tanpa tautan tengah, tautan "← Kembali ke Beranda",
- * kartu utama berbingkai tipis dengan sidebar kiri "Pengaturan" (opsional),
- * gradasi bawah menuju footer, dan SiteFooter.
+ * - Navbar tanpa tautan tengah, tautan "← Kembali ke Beranda",
+ * - kartu utama berbingkai tipis dengan sidebar kiri "Pengaturan" (opsional),
+ * - gradasi bawah menuju footer, dan SiteFooter.
  */
 export function AccountShell({
   activeTab,
@@ -93,7 +93,7 @@ export function AccountShell({
   }
 
   return (
-    <div className="landing-root min-h-screen bg-[#fafafa]">
+    <div className="landing-root min-h-screen bg-white">
       <a
         href="#konten-utama"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-[13px] focus:font-medium focus:text-white"
@@ -108,8 +108,8 @@ export function AccountShell({
         hideNavLinks
       />
 
-      <main id="konten-utama" className="bg-[#fafafa]">
-        <div className="container-x pt-7 pb-10 sm:pt-9">
+      <main id="konten-utama" className="bg-white">
+        <div className="container-x pt-7 pb-8 sm:pt-9">
           <Link
             to="/"
             className="group inline-flex items-center gap-2 text-[13px] font-medium text-brand-500 transition-colors duration-200 hover:text-brand-600"
@@ -171,7 +171,7 @@ export function AccountShell({
           </div>
         </div>
 
-        <div className="account-prefooter-fade h-28 sm:h-40" aria-hidden="true" />
+        <div className="account-prefooter-fade h-24 sm:h-32" aria-hidden="true" />
       </main>
 
       <SiteFooter containerClassName="container-x" />
