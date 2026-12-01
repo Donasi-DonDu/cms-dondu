@@ -124,8 +124,8 @@ Seluruh alur reset password diorkestrasi oleh `AuthModal.tsx` sehingga berjalan 
 Catatan:
 
 - Tidak ada UI kit pihak ketiga maupun state manager eksternal — komponen, token desain, dan utilitas ditulis di repositori.
-- Tailwind dimuat sebagai plugin Vite; token warna, tipografi, dan animasi dideklarasikan lewat `@theme` di `src/features/landing/styles/landing.css`.
-- HTTP layer dibungkus `src/lib/api-client.ts` (`apiPost` + `ApiError`), tanpa dependensi tambahan seperti Axios.
+- Tailwind dimuat sebagai plugin Vite; token warna, tipografi, dan animasi dideklarasikan lewat `@theme` di `src/styles/landing.css`.
+- HTTP layer dibungkus `src/shared/lib/api-client.ts` (`apiPost` + `ApiError`), tanpa dependensi tambahan seperti Axios.
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
@@ -135,7 +135,7 @@ Catatan:
 
 ```mermaid
 flowchart TD
-    Main["src/main.tsx"] --> App["src/App.tsx — BrowserRouter"]
+    Main["src/main.tsx"] --> App["src/app/App.tsx — BrowserRouter"]
     App --> Landing["/ — LandingPage"]
     App --> Login["/login — LoginPage"]
     App --> Register["/register — RegisterPage"]
@@ -154,7 +154,7 @@ flowchart TD
     Register --> Privacy["PrivacyPolicyModal"]
 ```
 
-- Rute didefinisikan langsung di `src/App.tsx` dengan `BrowserRouter` + `Routes`.
+- Rute didefinisikan di `src/app/router/index.tsx` (lazy import + `Routes`), dikomposisikan oleh `src/app/App.tsx` dengan `BrowserRouter`.
 - Alias impor `@/` → `src/`, dikonfigurasi di `vite.config.ts` dan `tsconfig.app.json`.
 - Karena memakai *client-side routing*, server produksi **wajib** mengembalikan `index.html` untuk `/login` dan `/register` (SPA fallback). Tanpa itu, refresh di kedua rute akan menghasilkan 404.
 
@@ -168,49 +168,53 @@ flowchart TD
 cms-dondu/
 ├── public/
 │   ├── favicon.svg
-│   ├── icons.svg
-│   └── landing/                     # 9 foto campaign (jpg)
+│   ├── images/                      # logo, ikon, ilustrasi, logo payment gateway
+│   ├── how-to-donate/               # foto contoh donasi
+│   └── landing/                     # 7 foto campaign (jpg)
 ├── src/
+│   ├── app/                         # lapisan komposisi: routing, layout utama, bootstrap
+│   │   ├── App.tsx                  # BrowserRouter + ResourceLoadingGate + Suspense
+│   │   ├── router/index.tsx         # lazy import halaman, ScrollManager, daftar rute
+│   │   └── layouts/                 # SiteNavbar, SiteFooter, NavbarUserActions
 │   ├── assets/
-│   │   └── hero.png                 # foto latar Login & Register
-│   ├── components/
-│   │   └── ui/
-│   │       └── Modal.tsx            # shell modal: portal, ESC, scrim, dua mode scroll
-│   ├── features/
+│   │   └── images/hero.png          # foto latar Login & Register
+│   ├── features/                    # satu folder per domain bisnis
 │   │   ├── auth/
 │   │   │   ├── api.ts               # login/register, Google OAuth, & alur reset password
 │   │   │   ├── components/
 │   │   │   │   ├── AuthInput.tsx
 │   │   │   │   ├── AuthModal.tsx    # orkestrasi 3 langkah reset password
 │   │   │   │   ├── GoogleAuthButton.tsx
-│   │   │   │   ├── modals/
-│   │   │   │   │   ├── ForgotPasswordModal.tsx
-│   │   │   │   │   ├── VerifyOtpModal.tsx
-│   │   │   │   │   ├── ChangePasswordForm.tsx
-│   │   │   │   │   ├── LegalModal.tsx
-│   │   │   │   │   ├── TermsModal.tsx
-│   │   │   │   │   └── PrivacyPolicyModal.tsx
-│   │   │   │   └── register/
-│   │   │   │       ├── RegisterEmailStep.tsx
-│   │   │   │       ├── RegisterOtpModal.tsx
-│   │   │   │       └── RegisterProfileStep.tsx
+│   │   │   │   ├── LoginRequiredModal.tsx
+│   │   │   │   ├── modals/          # ForgotPasswordForm, VerifyOtpForm, ChangePasswordForm, legal
+│   │   │   │   └── register/        # RegisterEmailStep, RegisterOtpModal, RegisterProfileStep
 │   │   │   ├── data/                # konten S&K & kebijakan privasi
-│   │   │   ├── hooks/useAuthModal.ts
 │   │   │   ├── pages/               # LoginPage.tsx, RegisterPage.tsx, GoogleCallbackPage.tsx
 │   │   │   ├── styles/auth.css      # tipografi auth, animasi, override autofill
 │   │   │   └── types/index.ts
-│   │   └── landing/
-│   │       ├── components/          # section landing + shared/ (Navbar, Button, Icon, ...)
-│   │       ├── data/                # campaigns, donation, faq, site, testimonials
-│   │       ├── pages/LandingPage.tsx
-│   │       ├── styles/landing.css   # token desain + @theme Tailwind
-│   │       └── types/index.ts
-│   ├── lib/
-│   │   ├── api-client.ts            # pembungkus fetch + ApiError
-│   │   └── constants.ts             # STORAGE_KEYS (token, user)
-│   ├── App.tsx                      # definisi route
-│   ├── main.tsx                     # entry point React
-│   └── index.css                    # CSS base (masih membawa gaya template Vite)
+│   │   ├── landing/
+│   │   │   ├── components/          # section landing + CampaignCarousel, SectionHeading
+│   │   │   ├── data/                # donation, faq, testimonials
+│   │   │   ├── pages/LandingPage.tsx
+│   │   │   └── types/index.ts       # tipe khusus landing
+│   │   └── catalog/ · help/ · how-to-donate/ · how-to-fundraise/ · notifications/
+│   ├── shared/                      # resource reusable lintas fitur, bebas dependensi fitur
+│   │   ├── components/ui/           # primitif lintas fitur
+│   │   │   ├── Modal.tsx            # shell modal: portal, ESC, scrim, dua mode scroll
+│   │   │   ├── Button.tsx · buttonStyles.ts
+│   │   │   ├── Icon.tsx · Blob.tsx · Progress.tsx
+│   │   │   ├── CampaignCard.tsx · ScrollReveal.tsx
+│   │   │   ├── DonduLoadingOverlay.tsx · ResourceLoadingGate.tsx
+│   │   │   └── ...
+│   │   ├── constants/               # storage.ts (STORAGE_KEYS), site.ts, campaigns.ts
+│   │   ├── hooks/useSavedCampaigns.ts
+│   │   ├── lib/                     # api-client.ts (HTTP), auth.ts (sesi lokal)
+│   │   ├── types/index.ts           # tipe bersama lintas fitur (IconName, Campaign, AuthMode, ...)
+│   │   └── utils/format.ts          # format rupiah/angka/persentase
+│   ├── styles/
+│   │   ├── index.css                # CSS base (masih membawa gaya template Vite)
+│   │   └── landing.css              # token desain + @theme Tailwind (entry global)
+│   └── main.tsx                     # entry point React
 ├── .oxlintrc.json
 ├── index.html
 ├── package.json
@@ -218,6 +222,8 @@ cms-dondu/
 ├── vite.config.ts
 └── README.md
 ```
+
+Arah dependensi: `main.tsx` → `app/` → `features/` → `shared/`. `shared/` tidak mengimpor `features/` maupun `app/`.
 
 Dokumentasi khusus landing page tersedia di `src/features/landing/README.md`.
 
@@ -262,7 +268,7 @@ Variabel lingkungan dibaca dari `.env` (Vite, prefiks `VITE_`). Berkas `.env` da
 
 | Variabel | Default | Keterangan |
 |---|---|---|
-| `VITE_API_BASE_URL` | `/api/` | Basis URL seluruh panggilan API di `src/lib/api-client.ts` |
+| `VITE_API_BASE_URL` | `/api/` | Basis URL seluruh panggilan API di `src/shared/lib/api-client.ts` |
 
 Contoh `.env` untuk pengembangan lokal:
 
@@ -305,7 +311,7 @@ Poin implementasi:
 
 ## Sistem Desain & Responsivitas
 
-Token dan aturan tata letak berada di `src/features/landing/styles/landing.css` (Tailwind entry + `@theme`) dan `src/features/auth/styles/auth.css` (tipografi auth, animasi, override autofill).
+Token dan aturan tata letak berada di `src/styles/landing.css` (Tailwind entry + `@theme`) dan `src/features/auth/styles/auth.css` (tipografi auth, animasi, override autofill).
 
 **Prinsip ukuran.** Seluruh ukuran halaman auth memakai `clamp(min, preferensi, max)` sehingga skala mengikuti lebar (dan tinggi) viewport:
 
@@ -329,7 +335,7 @@ Jarak vertikal pada halaman pendaftaran diikat ke `vh` agar form lima kolom teta
 
 **Motion.** Transisi masuk halaman (fade + geser) dan animasi modal (fade + scale), ditambah *cross-fade* antar rute melalui View Transitions API. Semuanya dinonaktifkan pada `prefers-reduced-motion: reduce`.
 
-**Catatan teknis.** `src/index.css` masih membawa gaya template Vite (lebar `#root` 1126 px dan perataan tengah). Halaman auth karena itu dirender sebagai layer `position: fixed` dengan kelas `.auth-page` yang me-reset tipografi secara lokal, tanpa mengubah gaya landing page.
+**Catatan teknis.** `src/styles/index.css` masih membawa gaya template Vite (lebar `#root` 1126 px dan perataan tengah). Halaman auth karena itu dirender sebagai layer `position: fixed` dengan kelas `.auth-page` yang me-reset tipografi secara lokal, tanpa mengubah gaya landing page.
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>
 
@@ -345,7 +351,7 @@ npm run build     # tsc -b && vite build
 
 - `tsconfig.app.json` mengaktifkan `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, dan `noFallthroughCasesInSwitch`; build gagal bila ada tipe atau impor yang tidak valid.
 - Aturan Oxlint kustom (`.oxlintrc.json`): `react/rules-of-hooks` = error, `react/only-export-components` = warning.
-- Batas tanggung jawab kode dijaga lewat pemisahan per fitur: `features/<domain>/components|pages|data|hooks|styles|types`.
+- Batas tanggung jawab kode dijaga lewat tiga lapisan: `app/` (routing, layout utama, bootstrap), `features/<domain>/components|pages|data|hooks|styles|types`, dan `shared/` (primitif UI, hooks, konstanta, util, tipe) yang bebas dependensi ke fitur.
 - Data statis (campaign, FAQ, testimoni, konten legal) dipisahkan dari komponen agar mudah diganti sumber API.
 - Belum ada test otomatis — belum ada skrip `test` di `package.json`; validasi saat ini mengandalkan pemeriksaan tipe, lint, dan build.
 
@@ -362,9 +368,9 @@ npm run build     # tsc -b && vite build
 | Lupa password | Terintegrasi penuh ke API backend (`/api/forgot-password/*`, `/api/reset-password`) | Monitoring error rate |
 | Masuk dengan Google | Frontend siap (`/api/auth/google/redirect`, callback `/auth/google/callback` → simpan token → redirect `/dashboard`) | Sinkronisasi OAuth client ID & secret di backend dan Google Cloud Console | 
 | Sesi pengguna | Token & user tersimpan di `localStorage` (`dondu_token`, `dondu_user`), navbar mendeteksi user aktif dan menyediakan fitur logout | Persistensi token + proteksi rute dashboard lanjutan |
-| Data landing | Statis di `features/landing/data/` | Ambil dari API campaign jika backend sudah menyediakan endpoint |
+| Data landing | Statis di `features/landing/data/`; data campaign & chrome situs di `shared/constants/` | Ambil dari API campaign jika backend sudah menyediakan endpoint |
 | Berkas sisa template | Berkas mati telah dibersihkan | Menjaga repositori tetap ringkas dan bebas dead code |
-| Styling global | `src/index.css` masih memuat reset template | Dipindahkan ke `landing.css` / `auth.css` |
+| Styling global | `src/styles/index.css` masih memuat reset template | Dipindahkan ke `landing.css` / `auth.css` |
 | Test | Belum ada | Tambahkan Vitest + Testing Library untuk alur auth |
 
 <p align="right">(<a href="#readme-top">kembali ke atas</a>)</p>

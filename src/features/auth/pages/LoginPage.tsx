@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import AuthModal from "../components/AuthModal";
+import AuthModal from "@/features/auth/components/AuthModal";
 import { AuthInput } from "@/features/auth/components/AuthInput";
 import {
   AuthDivider,
@@ -14,8 +14,8 @@ import {
   validateLoginForm,
   type FieldErrors,
 } from "@/features/auth/validation";
-import { getApiFieldErrors } from "@/lib/api-client";
-import { STORAGE_KEYS } from "@/lib/constants";
+import { getApiFieldErrors } from "@/shared/lib/api-client";
+import { STORAGE_KEYS } from "@/shared/constants/storage";
 
 import "@/features/auth/styles/auth.css";
 

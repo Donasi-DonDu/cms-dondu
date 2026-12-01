@@ -1,0 +1,60 @@
+/*
+ * Gaya bersama untuk SEMUA modal yang dibangun di atas komponen Modal.
+ * Diimpor oleh Modal.tsx supaya tersedia di setiap halaman (halaman katalog
+ * tidak memuat auth.css, jadi animasi & tombol tutup tidak boleh bergantung ke sana).
+ */
+
+/* Animasi halus saat panel muncul. */
+.ui-modal-in {
+  animation: ui-modal-in 260ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes ui-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-modal-in {
+    animation: none;
+  }
+}
+
+/*
+ * Satu gaya tombol tutup untuk semua modal: bulat 36px, border tipis, ikon X.
+ * Posisinya sengaja TIDAK diatur di sini — tiap modal menempatkannya sendiri
+ * (absolut di pojok, atau mengalir di baris judul pada modal legal).
+ * Warna ditulis hex agar tetap sama meski design token belum termuat di halaman.
+ */
+.ui-modal-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e8ecea;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  color: #3d3d3d;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.ui-modal-close:hover {
+  background-color: #f5f5f5;
+  border-color: #c4c4c4;
+  color: #141b18;
+}
+
+.ui-modal-close:focus-visible {
+  outline: 2px solid #06865d;
+  outline-offset: 2px;
+}

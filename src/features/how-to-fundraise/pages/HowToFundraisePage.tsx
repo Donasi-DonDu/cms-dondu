@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 
-import "@/features/landing/styles/landing.css";
+import "@/styles/landing.css";
 import "@/features/how-to-fundraise/styles/howToFundraise.css";
 
-import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteNavbar } from "@/components/layout/SiteNavbar";
+import { SiteFooter } from "@/app/layouts/SiteFooter";
+import { SiteNavbar } from "@/app/layouts/SiteNavbar";
 import { FundraiseCtaSection } from "@/features/how-to-fundraise/components/FundraiseCtaSection";
 import { FundraiseProcessSection } from "@/features/how-to-fundraise/components/FundraiseProcessSection";
 import { FundraiseStepsSection } from "@/features/how-to-fundraise/components/FundraiseStepsSection";
 import { HowToFundraiseHero } from "@/features/how-to-fundraise/components/HowToFundraiseHero";
 import { PreparationSection } from "@/features/how-to-fundraise/components/PreparationSection";
-import { isUserAuthenticated } from "@/lib/auth";
+import { isUserAuthenticated } from "@/shared/lib/auth";
 
 export default function HowToFundraisePage() {
   const [query, setQuery] = useState("");

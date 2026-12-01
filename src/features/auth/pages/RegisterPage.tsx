@@ -14,7 +14,7 @@ import {
   verifyRegisterOtp,
 } from "@/features/auth/api";
 import { formatAuthError } from "@/features/auth/validation";
-import { getApiFieldErrors } from "@/lib/api-client";
+import { getApiFieldErrors } from "@/shared/lib/api-client";
 
 import "@/features/auth/styles/auth.css";
 

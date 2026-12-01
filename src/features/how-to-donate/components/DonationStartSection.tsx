@@ -1,10 +1,10 @@
 import { CurvedFlowArrow } from "@/features/how-to-donate/components/CurvedFlowArrow";
 import { Frame148Mockup } from "@/features/how-to-donate/components/Frame148Mockup";
-import { ScrollReveal } from "@/features/how-to-donate/components/ScrollReveal";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { START_GUIDE_STEPS } from "@/features/how-to-donate/data/howToDonate";
 import type { StartGuideStep } from "@/features/how-to-donate/types";
-import { Blob } from "@/features/landing/components/shared/Blob";
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { Blob } from "@/shared/components/ui/Blob";
+import { Icon } from "@/shared/components/ui/Icon";
 
 function StartGuideCard({ step }: { step: StartGuideStep }) {
   return (

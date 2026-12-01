@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 
-import "@/features/landing/styles/landing.css";
+import "@/styles/landing.css";
 import "@/features/how-to-donate/styles/howToDonate.css";
 
-import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteNavbar } from "@/components/layout/SiteNavbar";
+import { SiteFooter } from "@/app/layouts/SiteFooter";
+import { SiteNavbar } from "@/app/layouts/SiteNavbar";
 import { DonationStartSection } from "@/features/how-to-donate/components/DonationStartSection";
 import { GoodsDonationSection } from "@/features/how-to-donate/components/GoodsDonationSection";
 import { HowToDonateCtaSection } from "@/features/how-to-donate/components/HowToDonateCtaSection";

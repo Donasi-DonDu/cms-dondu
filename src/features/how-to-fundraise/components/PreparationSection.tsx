@@ -1,4 +1,4 @@
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import {
   PREPARATION_CHECKLISTS,
   PREPARATION_NOTICE,

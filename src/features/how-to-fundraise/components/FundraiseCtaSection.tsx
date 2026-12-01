@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 
 export function FundraiseCtaSection() {
   const [showNotice, setShowNotice] = useState(false);

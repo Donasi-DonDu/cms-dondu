@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { Icon } from "@/shared/components/ui/Icon";
 import { HELP_CATEGORIES } from "@/features/help/data/help";
 
 export function HelpHero() {

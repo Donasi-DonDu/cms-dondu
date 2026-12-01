@@ -1,8 +1,8 @@
 import { TESTIMONIALS } from '@/features/landing/data/testimonials'
-import { Blob } from '@/features/landing/components/shared/Blob'
-import { Icon } from '@/features/landing/components/shared/Icon'
-import { SectionHeading } from '@/features/landing/components/shared/SectionHeading'
-import { ScrollReveal } from '@/components/ui/ScrollReveal'
+import { Blob } from '@/shared/components/ui/Blob'
+import { Icon } from '@/shared/components/ui/Icon'
+import { SectionHeading } from '@/features/landing/components/SectionHeading'
+import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
 
 export function TestimonialSection() {
   return (

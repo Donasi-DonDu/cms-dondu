@@ -1,16 +1,16 @@
-import type { LandingIconName } from "@/features/landing/types";
+import type { IconName } from "@/shared/types";
 
 export interface StartGuideStep {
   id: string;
   title: string;
   description: string;
-  icon: LandingIconName;
+  icon: IconName;
 }
 
 export interface DonationFlowStep {
   id: string;
   title: string;
   description: string;
-  icon: LandingIconName;
+  icon: IconName;
   highlighted?: boolean;
 }

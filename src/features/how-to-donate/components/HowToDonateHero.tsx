@@ -1,5 +1,5 @@
 import { Frame148Mockup } from "@/features/how-to-donate/components/Frame148Mockup";
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { Icon } from "@/shared/components/ui/Icon";
 
 function scrollToSection(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });

@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 
-import "@/features/landing/styles/landing.css";
+import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
 
-import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteNavbar } from "@/components/layout/SiteNavbar";
+import { SiteFooter } from "@/app/layouts/SiteFooter";
+import { SiteNavbar } from "@/app/layouts/SiteNavbar";
 
 import { CatalogFilters } from "@/features/catalog/components/CatalogFilters";
-import { CampaignCard } from "@/features/landing/components/shared/CampaignCard";
+import { CampaignCard } from "@/shared/components/ui/CampaignCard";
 import { Pagination } from "@/features/catalog/components/Pagination";
 
 import {

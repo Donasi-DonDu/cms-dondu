@@ -1,6 +1,6 @@
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { Icon } from "@/features/landing/components/shared/Icon";
-import { SOCIAL_LINKS } from "@/features/landing/data/site";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
+import { Icon } from "@/shared/components/ui/Icon";
+import { SOCIAL_LINKS } from "@/shared/constants/site";
 
 const WHATSAPP_HELP =
   SOCIAL_LINKS.find((social) => social.icon === "whatsapp")?.href ?? "#";
