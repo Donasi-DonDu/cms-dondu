@@ -20,7 +20,6 @@ interface DropdownProps {
   children: ReactNode;
 }
 
-/** Backdrop untuk klik-diluar + panel dropdown, mengikuti pola dropdown pencarian. */
 function Dropdown({ isOpen, onClose, children }: DropdownProps) {
   if (!isOpen) return null;
 
