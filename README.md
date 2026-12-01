@@ -209,7 +209,15 @@ cms-dondu/
 │   │   │   │   └── ...
 │   │   │   └── donation/            # alur donasi dipakai katalog & landing
 │   │   │       ├── DonationModal.tsx      # pilihan "Donasikan Sekarang"
-│   │   │       └── DonasiUangModal.tsx    # step nominal & pembayaran
+│   │   │       ├── qrPattern.ts           # pola QR bersama dua modal
+│   │   │       ├── DonasiUangModal/       # modal donasi uang
+│   │   │       │   ├── DonasiUangModal.tsx  # state & orkestrasi 3 step
+│   │   │       │   ├── types.ts · data.ts   # interface & data statis
+│   │   │       │   └── components/          # Stepper, Step1-Step3, metode bayar
+│   │   │       └── DonasiBarang/          # modal donasi barang
+│   │   │           ├── DonasiBarangModal.tsx  # state & orkestrasi 4 step
+│   │   │           ├── types.ts · data.ts     # interface & data statis
+│   │   │           └── components/            # Stepper, Step1-Step4, ikon, field
 │   │   ├── constants/               # storage.ts (STORAGE_KEYS), site.ts, campaigns.ts
 │   │   ├── hooks/                   # useSavedCampaigns.ts, useDonationFlow.tsx
 │   │   ├── lib/                     # api-client.ts (HTTP), auth.ts (sesi lokal)
