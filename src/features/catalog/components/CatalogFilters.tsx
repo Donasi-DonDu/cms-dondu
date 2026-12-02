@@ -130,6 +130,7 @@ function PillSelect({
       <button
         ref={triggerRef}
         type="button"
+        title={value}
         aria-label={label}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
@@ -137,7 +138,7 @@ function PillSelect({
         onClick={() => (isOpen ? setIsOpen(false) : openMenu())}
         onKeyDown={handleTriggerKeyDown}
         className={[
-          "inline-flex h-[34px] min-w-[116px] cursor-pointer items-center justify-between gap-2.5 rounded-full border px-3.5 text-[11.5px] whitespace-nowrap transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-200",
+          "inline-flex h-[34px] w-[152px] cursor-pointer items-center justify-between gap-2 rounded-full border px-3.5 text-[11.5px] whitespace-nowrap transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-200 sm:w-[164px]",
           isOpen
             ? "border-brand-500 bg-brand-50/50 font-medium text-brand-700 ring-2 ring-brand-100"
             : isActive
@@ -145,7 +146,7 @@ function PillSelect({
               : "border-line bg-white text-ink/80 hover:border-brand-300 hover:bg-brand-50/30 hover:text-brand-600",
         ].join(" ")}
       >
-        <span>{value}</span>
+        <span className="min-w-0 flex-1 truncate text-left">{value}</span>
 
         <Icon
           name="chevron-down"
@@ -188,7 +189,7 @@ function PillSelect({
                       : "text-ink/80 hover:bg-brand-50/50 hover:text-brand-600",
                 ].join(" ")}
               >
-                <span>{option}</span>
+                <span className="truncate">{option}</span>
                 {isSelected && (
                   <Icon
                     name="check"

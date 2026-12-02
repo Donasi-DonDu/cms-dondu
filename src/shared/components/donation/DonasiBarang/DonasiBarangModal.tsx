@@ -231,7 +231,7 @@ export function DonasiBarangModal({
           type="button"
           onClick={handleClose}
           aria-label="Tutup modal"
-          className="absolute right-5 top-5 z-30 grid size-8 place-items-center rounded-full text-gray-700 transition hover:bg-gray-100 hover:text-gray-900 sm:right-6 sm:top-6"
+          className="absolute top-5 right-5 z-30 grid size-8 place-items-center rounded-full text-gray-700 transition hover:bg-gray-100 hover:text-gray-900 sm:top-6 sm:right-6"
         >
           <svg
             viewBox="0 0 24 24"
@@ -263,10 +263,10 @@ export function DonasiBarangModal({
           />
         ) : (
           /* STEP 1, 2 & 3 */
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-hidden px-6 pb-6 pt-4 sm:px-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:px-10">
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-hidden pr-6 pl-0 sm:pr-8 lg:grid-cols-[0.98fr_1.02fr] lg:gap-10 lg:pr-10">
             {/* LEFT COLUMN */}
-            <div className="flex min-h-0 flex-col justify-between overflow-hidden">
-              <div className="shrink-0">
+            <div className="flex min-h-0 flex-col justify-between overflow-hidden pt-4">
+              <div className="relative z-10 shrink-0 pl-6 sm:pl-8 lg:pl-10">
                 <h2 className="text-2xl font-bold tracking-tight text-[#07875e] sm:text-[26px]">
                   {STEP_TITLES[step].title}
                 </h2>
@@ -276,21 +276,25 @@ export function DonasiBarangModal({
                 </p>
               </div>
 
-              <div className="mt-4 flex min-h-0 flex-1 items-end justify-center overflow-hidden">
+              <div className="relative mt-2 flex min-h-0 flex-1 items-end justify-start overflow-hidden">
                 <img
-                  src="/images/donation.png"
+                  src="/how-to-donate/donasi-Barang.svg"
                   alt="Ilustrasi donasi barang"
-                  className="donation-illustration max-h-full w-full object-contain object-bottom"
+                  className="donation-illustration h-full w-full object-cover object-left-bottom"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white via-white/50 to-transparent"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-l from-white/80 via-transparent to-transparent"
                 />
               </div>
-
-              <p className="mt-2 line-clamp-1 shrink-0 text-xs font-medium text-gray-500">
-                {campaignTitle}
-              </p>
             </div>
 
             {/* RIGHT COLUMN */}
-            <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pr-1">
+            <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pt-4 pb-6 pl-6 pr-1 sm:pl-8 lg:pl-0">
               {step === 1 && (
                 <StepCategory
                   categoryId={categoryId}
