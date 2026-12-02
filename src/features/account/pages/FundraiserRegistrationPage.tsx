@@ -7,11 +7,9 @@ import {
   FUNDRAISER_TERMS_SECTIONS,
   FUNDRAISER_TERMS_TITLE,
 } from "@/features/account/data/fundraiserTerms";
-import { Icon } from "@/shared/components/ui/Icon";
 
 export function FundraiserRegistrationPage() {
   const [agreed, setAgreed] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const termsScrollRef = useRef<HTMLDivElement>(null);
 
@@ -32,11 +30,6 @@ export function FundraiserRegistrationPage() {
     window.addEventListener("resize", updateScrollProgress);
     return () => window.removeEventListener("resize", updateScrollProgress);
   }, [updateScrollProgress]);
-
-  const handleContinue = () => {
-    if (!agreed) return;
-    setSubmitted(true);
-  };
 
   return (
     <AccountShell showSidebar={false}>
@@ -117,12 +110,7 @@ export function FundraiserRegistrationPage() {
             <input
               type="checkbox"
               checked={agreed}
-              onChange={(event) => {
-                setAgreed(event.target.checked);
-                if (!event.target.checked) {
-                  setSubmitted(false);
-                }
-              }}
+              onChange={(event) => setAgreed(event.target.checked)}
               className={[
                 "mt-0.5 size-5 shrink-0 cursor-pointer rounded accent-[#06865d] transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-90",
                 agreed ? "scale-105" : "scale-100",
@@ -135,24 +123,6 @@ export function FundraiserRegistrationPage() {
             </span>
           </label>
         </div>
-
-        {submitted ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mt-5 flex items-start gap-3 rounded-[10px] border border-brand-500/35 bg-[#edf9f6] px-5 py-4 text-[13.5px] leading-relaxed text-brand-800 animate-[rise_0.35s_ease-out_both] motion-reduce:animate-none sm:text-[14px]"
-          >
-            <Icon
-              name="check-circle"
-              size={20}
-              className="mt-0.5 shrink-0 text-brand-500"
-            />
-            <p>
-              Pengajuan verifikasi telah dicatat. Tim Dondu akan memandu tahap
-              verifikasi identitas berikutnya.
-            </p>
-          </div>
-        ) : null}
 
         <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <Link
@@ -178,7 +148,6 @@ export function FundraiserRegistrationPage() {
             <button
               type="button"
               disabled={!agreed}
-              onClick={handleContinue}
               className={[
                 "inline-flex h-[46px] items-center justify-center rounded-[10px] px-7 text-[14px] font-semibold transition-all duration-250 ease-out",
                 agreed
