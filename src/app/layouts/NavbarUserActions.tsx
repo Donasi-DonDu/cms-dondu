@@ -12,7 +12,7 @@ import {
 } from "@/app/layouts/navbarMenuData";
 
 const PANEL_CLASS =
-  "account-dropdown-in absolute top-[calc(100%+10px)] right-0 z-[60] max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-line bg-white shadow-[0_8px_24px_rgba(0,0,0,0.12)]";
+  "account-dropdown-in absolute top-[calc(100%+10px)] right-0 z-[60] max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-line bg-white shadow-[0_8px_24px_rgba(0,0,0,0.12)]";
 
 interface DropdownProps {
   isOpen: boolean;

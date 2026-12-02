@@ -58,8 +58,8 @@ export function CatalogFilters({
 }: CatalogFiltersProps) {
   return (
     <div className="mt-4 rounded-2xl border border-line">
-      <div className="flex h-[64px] items-center justify-between gap-4 px-5">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:min-h-[64px] sm:gap-4 sm:px-5 sm:py-3">
+        <div className="flex items-center gap-3 sm:gap-4">
           <span className="text-[12.5px] font-medium text-ink">Filter</span>
           <PillSelect
             label="Filter lokasi"
