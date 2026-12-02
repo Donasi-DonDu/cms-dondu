@@ -54,7 +54,7 @@ export function SiteFooter({
           </div>
 
           {/* Footer Links */}
-          <div className="flex gap-[72px]">
+          <div className="flex flex-wrap gap-10 sm:gap-[72px]">
             {FOOTER_COLUMNS.map((column) => (
               <nav
                 key={column.title}

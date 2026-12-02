@@ -1,163 +1,208 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 
+import { submitFundraiserVerification } from "@/features/account/api/fundraiserApi";
 import { AccountShell } from "@/features/account/components/AccountShell";
-import {
-  FUNDRAISER_TERMS_INTRO,
-  FUNDRAISER_TERMS_SECTIONS,
-  FUNDRAISER_TERMS_TITLE,
-} from "@/features/account/data/fundraiserTerms";
+import { FundraiserBankStep } from "@/features/account/components/fundraiser/FundraiserBankStep";
+import { FundraiserEmailOtpStep } from "@/features/account/components/fundraiser/FundraiserEmailOtpStep";
+import { FundraiserFaceStep } from "@/features/account/components/fundraiser/FundraiserFaceStep";
+import { FundraiserKtpStep } from "@/features/account/components/fundraiser/FundraiserKtpStep";
+import { FundraiserPersonalDataStep } from "@/features/account/components/fundraiser/FundraiserPersonalDataStep";
+import { FundraiserStepper } from "@/features/account/components/fundraiser/FundraiserStepper";
+import { FundraiserSuccessStep } from "@/features/account/components/fundraiser/FundraiserSuccessStep";
+import { FundraiserTermsStep } from "@/features/account/components/fundraiser/FundraiserTermsStep";
+import type {
+  FundraiserStep,
+  FundraiserWizardState,
+} from "@/features/account/types/fundraiser";
+import { STORAGE_KEYS } from "@/shared/constants/storage";
+
+function readPrefilledUser(): { email: string; fullName: string } {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.user);
+    if (!raw) return { email: "", fullName: "" };
+
+    const parsed = JSON.parse(raw) as {
+      email?: unknown;
+      name?: unknown;
+      username?: unknown;
+    } | null;
+
+    if (!parsed || typeof parsed !== "object") {
+      return { email: "", fullName: "" };
+    }
+
+    const email = typeof parsed.email === "string" ? parsed.email : "";
+    const fullName =
+      typeof parsed.name === "string"
+        ? parsed.name
+        : typeof parsed.username === "string"
+          ? parsed.username
+          : "";
+
+    return { email, fullName };
+  } catch {
+    return { email: "", fullName: "" };
+  }
+}
+
+function createInitialWizardState(): FundraiserWizardState {
+  const prefilled = readPrefilledUser();
+
+  return {
+    agreedTerms: false,
+    email: prefilled.email,
+    emailVerified: false,
+    ktpCaptured: false,
+    ktpPreviewUrl: null,
+    ktpFile: null,
+    faceCaptured: false,
+    facePreviewUrl: null,
+    personalData: {
+      fullName: prefilled.fullName,
+      nik: "",
+      birthPlaceDate: "",
+      phone: "",
+      address: "",
+      gender: "",
+    },
+    bankData: {
+      bankCode: "",
+      bankName: "",
+      accountNumber: "",
+      accountHolderName: "",
+      agreedDeclaration: false,
+    },
+  };
+}
 
 export function FundraiserRegistrationPage() {
-  const [agreed, setAgreed] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const termsScrollRef = useRef<HTMLDivElement>(null);
-
-  const updateScrollProgress = useCallback(() => {
-    const el = termsScrollRef.current;
-    if (!el) return;
-    const maxScroll = el.scrollHeight - el.clientHeight;
-    if (maxScroll <= 0) {
-      setScrollProgress(100);
-      return;
-    }
-    const ratio = Math.min(1, Math.max(0, el.scrollTop / maxScroll));
-    setScrollProgress(Number((ratio * 100).toFixed(1)));
-  }, []);
+  const [currentStep, setCurrentStep] = useState<FundraiserStep>(1);
+  const [state, setState] = useState<FundraiserWizardState>(
+    createInitialWizardState,
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
-    updateScrollProgress();
-    window.addEventListener("resize", updateScrollProgress);
-    return () => window.removeEventListener("resize", updateScrollProgress);
-  }, [updateScrollProgress]);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [currentStep]);
+
+  const handleStep6Submit = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      await submitFundraiserVerification(state);
+      setCurrentStep(7);
+    } catch {
+      setSubmitError(
+        "Terjadi kesalahan saat mengirim pengajuan. Silakan coba lagi.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <AccountShell showSidebar={false}>
       <div className="mx-auto max-w-[960px]">
-        <h1 className="text-[18px] font-semibold text-black sm:text-[20px]">
-          Syarat &amp; Ketentuan Menjadi Penggalang Donasi
-        </h1>
-        <p className="mt-1 text-[13.5px] text-black/75 sm:text-[14px]">
-          Baca seluruh ketentuan berikut sebelum melanjutkan proses pengajuan
-        </p>
-
-        <div className="relative mt-5 overflow-hidden rounded-[10px] border border-black/35 bg-white">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[3px] bg-black/[0.06]"
-          >
-            <div
-              className="h-full bg-[#06865D] transition-[width] duration-150 ease-out"
-              style={{ width: `${scrollProgress}%` }}
-            />
-          </div>
-
-          <div
-            ref={termsScrollRef}
-            onScroll={updateScrollProgress}
-            tabIndex={0}
-            aria-label="Dokumen Syarat dan Ketentuan Menjadi Penggalang Dana"
-            className="account-terms-scroll h-[430px] overflow-y-auto p-6 text-black sm:p-8"
-          >
-            <h2 className="text-[18px] font-bold leading-[1.4] text-black sm:text-[20px]">
-              {FUNDRAISER_TERMS_TITLE}
-            </h2>
-            <p className="mt-3 text-[14px] leading-[1.75] text-black/85 sm:text-[15px]">
-              {FUNDRAISER_TERMS_INTRO}
-            </p>
-
-            <div className="mt-6 space-y-6">
-              {FUNDRAISER_TERMS_SECTIONS.map((section) => (
-                <section key={section.id}>
-                  <h3 className="text-[15px] font-semibold leading-[1.5] text-black sm:text-[16px]">
-                    {section.heading}
-                  </h3>
-
-                  {section.intro ? (
-                    <p className="mt-2 text-[14px] leading-[1.75] text-black/85 sm:text-[15px]">
-                      {section.intro}
-                    </p>
-                  ) : null}
-
-                  {section.bullets && section.bullets.length > 0 ? (
-                    <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[14px] leading-[1.75] text-black/85 sm:text-[15px]">
-                      {section.bullets.map((bullet, idx) => (
-                        <li key={idx}>{bullet}</li>
-                      ))}
-                    </ul>
-                  ) : null}
-
-                  {section.closing ? (
-                    <p className="mt-2.5 text-[14px] leading-[1.75] text-black/85 sm:text-[15px]">
-                      {section.closing}
-                    </p>
-                  ) : null}
-                </section>
-              ))}
-            </div>
-          </div>
+        <div className="mb-7">
+          <FundraiserStepper currentStep={currentStep} />
         </div>
 
         <div
-          className={[
-            "mt-5 rounded-[10px] border px-5 py-4 transition-all duration-250 ease-out",
-            agreed
-              ? "border-brand-500/55 bg-[#edf9f6]/40 shadow-[0_10px_24px_-18px_rgba(6,134,93,0.45)]"
-              : "border-black/35 bg-white hover:border-brand-500/60",
-          ].join(" ")}
+          key={currentStep}
+          className="animate-[rise_0.28s_ease-out_both] motion-reduce:animate-none"
         >
-          <label className="flex cursor-pointer items-start gap-3.5 text-[13px] leading-relaxed text-black/85 sm:text-[14px]">
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={(event) => setAgreed(event.target.checked)}
-              className={[
-                "mt-0.5 size-5 shrink-0 cursor-pointer rounded accent-[#06865d] transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-90",
-                agreed ? "scale-105" : "scale-100",
-              ].join(" ")}
-            />
-            <span>
-              Saya telah membaca, memahami, dan menyetujui Syarat &amp; Ketentuan
-              Menjadi Penggalang Dana serta menyatakan bahwa seluruh data yang
-              saya berikan adalah benar dan dapat dipertanggungjawabkan.
-            </span>
-          </label>
-        </div>
-
-        <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <Link
-            to="/pengajuan-penggalang-dana"
-            className="inline-flex h-[46px] items-center justify-center rounded-[10px] bg-brand-500 px-8 text-[14px] font-medium text-white transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-brand-600 hover:shadow-md active:scale-[0.98]"
-          >
-            Kembali
-          </Link>
-
-          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4">
-            <span
-              className={
-                agreed
-                  ? "text-center text-[13px] font-medium text-brand-500 transition-colors duration-250 sm:text-right"
-                  : "text-center text-[13px] text-black/55 transition-colors duration-250 sm:text-right"
+          {currentStep === 1 && (
+            <FundraiserTermsStep
+              agreed={state.agreedTerms}
+              onAgreedChange={(agreedTerms) =>
+                setState((prev) => ({ ...prev, agreedTerms }))
               }
-            >
-              {agreed
-                ? "Siap untuk melanjutkan verifikasi"
-                : "Centang persetujuan untuk melanjutkan"}
-            </span>
+              onNext={() => setCurrentStep(2)}
+            />
+          )}
 
-            <button
-              type="button"
-              disabled={!agreed}
-              className={[
-                "inline-flex h-[46px] items-center justify-center rounded-[10px] px-7 text-[14px] font-semibold transition-all duration-250 ease-out",
-                agreed
-                  ? "cursor-pointer bg-[#06865D] text-white shadow-sm hover:-translate-y-0.5 hover:bg-brand-600 hover:shadow-md active:scale-[0.98]"
-                  : "cursor-not-allowed bg-[#c7ccc9] text-white",
-              ].join(" ")}
-            >
-              Lanjutkan Verifikasi
-            </button>
-          </div>
+          {currentStep === 2 && (
+            <FundraiserEmailOtpStep
+              email={state.email}
+              emailVerified={state.emailVerified}
+              onEmailChange={(email) =>
+                setState((prev) => ({
+                  ...prev,
+                  email,
+                  emailVerified: false,
+                }))
+              }
+              onVerified={() => {
+                setState((prev) => ({ ...prev, emailVerified: true }));
+                setCurrentStep(3);
+              }}
+              onBack={() => setCurrentStep(1)}
+            />
+          )}
+
+          {currentStep === 3 && (
+            <FundraiserKtpStep
+              captured={state.ktpCaptured}
+              previewUrl={state.ktpPreviewUrl}
+              onCapture={(ktpPreviewUrl, ktpFile) =>
+                setState((prev) => ({
+                  ...prev,
+                  ktpCaptured: Boolean(ktpPreviewUrl),
+                  ktpPreviewUrl,
+                  ktpFile,
+                }))
+              }
+              onBack={() => setCurrentStep(2)}
+              onNext={() => setCurrentStep(4)}
+            />
+          )}
+
+          {currentStep === 4 && (
+            <FundraiserFaceStep
+              captured={state.faceCaptured}
+              previewUrl={state.facePreviewUrl}
+              onCapture={(facePreviewUrl) =>
+                setState((prev) => ({
+                  ...prev,
+                  faceCaptured: Boolean(facePreviewUrl),
+                  facePreviewUrl,
+                }))
+              }
+              onBack={() => setCurrentStep(3)}
+              onNext={() => setCurrentStep(5)}
+            />
+          )}
+
+          {currentStep === 5 && (
+            <FundraiserPersonalDataStep
+              data={state.personalData}
+              onChange={(personalData) =>
+                setState((prev) => ({ ...prev, personalData }))
+              }
+              onBack={() => setCurrentStep(4)}
+              onNext={() => setCurrentStep(6)}
+            />
+          )}
+
+          {currentStep === 6 && (
+            <FundraiserBankStep
+              data={state.bankData}
+              submitting={submitting}
+              error={submitError}
+              onChange={(bankData) => {
+                if (submitError) setSubmitError(null);
+                setState((prev) => ({ ...prev, bankData }));
+              }}
+              onBack={() => setCurrentStep(5)}
+              onSubmit={handleStep6Submit}
+            />
+          )}
+
+          {currentStep === 7 && <FundraiserSuccessStep />}
         </div>
       </div>
     </AccountShell>

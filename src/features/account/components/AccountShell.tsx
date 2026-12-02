@@ -133,7 +133,7 @@ export function AccountShell({
                     Pengaturan
                   </h1>
 
-                  <nav className="mt-4 flex flex-col gap-1.5">
+                  <nav className="no-scrollbar mt-4 flex flex-row gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
                     {ACCOUNT_SIDEBAR_ITEMS.map((item) => {
                       const isActive = activeTab === item.id;
 
@@ -143,7 +143,7 @@ export function AccountShell({
                           to={item.to}
                           aria-current={isActive ? "page" : undefined}
                           className={[
-                            "group flex items-center rounded-[5px] px-3.5 py-2.5 text-[12.5px] transition-all duration-200 hover:translate-x-1 active:scale-[0.99]",
+                            "group flex shrink-0 items-center rounded-[5px] px-3.5 py-2.5 text-[12.5px] transition-all duration-200 hover:translate-x-1 active:scale-[0.99] lg:shrink",
                             isActive
                               ? "bg-[#edf9f6] font-medium text-ink"
                               : "font-light text-ink/85 hover:bg-[#edf9f6]/70",

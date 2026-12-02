@@ -67,7 +67,7 @@ export function HowToDonateHero() {
             <button
               type="button"
               onClick={() => scrollToSection("donasi-uang")}
-              className="inline-flex h-[48px] min-w-[196px] items-center justify-center gap-2.5 rounded-full border border-white bg-white px-7 text-[14px] font-bold text-brand-500 shadow-card transition duration-300 hover:-translate-y-0.5 hover:bg-brand-50 hover:shadow-lift active:scale-[0.98] sm:h-[52px]"
+              className="inline-flex h-[48px] w-full items-center justify-center gap-2.5 rounded-full border border-white bg-white px-7 text-[14px] font-bold text-brand-500 shadow-card transition duration-300 hover:-translate-y-0.5 hover:bg-brand-50 hover:shadow-lift active:scale-[0.98] sm:h-[52px] sm:w-auto sm:min-w-[196px]"
             >
               <img
                 src="/images/dondu-icon.svg"
@@ -82,7 +82,7 @@ export function HowToDonateHero() {
             <button
               type="button"
               onClick={() => scrollToSection("donasi-barang")}
-              className="inline-flex h-[48px] min-w-[196px] items-center justify-center gap-2.5 rounded-full border border-white bg-transparent px-7 text-[14px] font-bold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-white/12 active:scale-[0.98] sm:h-[52px]"
+              className="inline-flex h-[48px] w-full items-center justify-center gap-2.5 rounded-full border border-white bg-transparent px-7 text-[14px] font-bold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-white/12 active:scale-[0.98] sm:h-[52px] sm:w-auto sm:min-w-[196px]"
             >
               <img
                 src="/images/donduu-icon.svg"
