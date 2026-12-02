@@ -8,6 +8,7 @@ import {
   progressPercent,
 } from '@/shared/utils/format'
 import { Button } from '@/shared/components/ui/Button'
+import { buttonClass } from '@/shared/components/ui/buttonStyles'
 import { Icon } from '@/shared/components/ui/Icon'
 import { Progress } from '@/shared/components/ui/Progress'
 
@@ -23,8 +24,19 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
   const percent = progressPercent(campaign.raised, campaign.target);
   const href = `/katalog/${campaign.id}`;
 
+  const donateButtonContent = (
+    <>
+      <img
+        src="/images/donduu-icon.svg"
+        alt=""
+        className="size-4 object-contain"
+      />
+      Donasi Sekarang
+    </>
+  );
+
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
+    <article className="group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
       <div className="relative aspect-[16/9] overflow-hidden bg-soft">
         <img
           src={campaign.image}
@@ -34,7 +46,7 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
           className="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
         />
 
-        <div className="absolute inset-x-3 top-3 flex flex-wrap items-start gap-2">
+        <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start gap-2">
           {campaign.tags.map((tag) => (
             <span
               key={tag}
@@ -51,7 +63,7 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
           aria-pressed={isSaved}
           onClick={() => toggle(campaign.id)}
           className={[
-            "absolute top-3 right-3 grid size-8 place-items-center rounded-full shadow-sm transition",
+            "absolute top-3 right-3 z-10 grid size-8 cursor-pointer place-items-center rounded-full shadow-sm transition",
             isSaved
               ? "bg-brand-500 text-white"
               : "bg-white/95 text-brand-600 hover:bg-white",
@@ -64,7 +76,7 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
           />
         </button>
 
-        <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[10.5px] font-medium text-ink shadow-sm backdrop-blur">
+        <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[10.5px] font-medium text-ink shadow-sm backdrop-blur">
           <Icon name="clock" size={12} />
           {campaign.daysLeft} Hari Lagi
         </span>
@@ -72,7 +84,10 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <h3 className="line-clamp-2 text-[17px] leading-snug font-semibold text-ink sm:text-[19px]">
-          <Link to={href} className="transition hover:text-brand-700">
+          <Link
+            to={href}
+            className="transition hover:text-brand-700 after:absolute after:inset-0 after:z-0"
+          >
             {campaign.title}
           </Link>
         </h3>
@@ -112,18 +127,26 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
         </div>
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
-          <Button size="md" onClick={() => onDonate?.(campaign)}>
-            <img 
-              src="/images/donduu-icon.svg"
-              alt=""
-              className="size-4 object-contain"
-              />
-            Donasi Sekarang
-          </Button>
+          {onDonate ? (
+            <Button
+              size="md"
+              className="relative z-10"
+              onClick={() => onDonate(campaign)}
+            >
+              {donateButtonContent}
+            </Button>
+          ) : (
+            <Link
+              to={href}
+              className={buttonClass("primary", "md", "relative z-10")}
+            >
+              {donateButtonContent}
+            </Link>
+          )}
 
           <Link
             to={href}
-            className="group/link inline-flex items-center gap-1.5 text-[12px] font-medium text-brand-600 transition hover:text-brand-700"
+            className="group/link relative z-10 inline-flex items-center gap-1.5 text-[12px] font-medium text-brand-600 transition hover:text-brand-700"
           >
             Baca Selengkapnya
             <Icon

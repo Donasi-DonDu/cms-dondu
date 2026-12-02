@@ -126,7 +126,7 @@ export default function CatalogPage() {
               </div>
             </ScrollReveal>
 
-            <ScrollReveal direction="up" delayMs={80}>
+            <ScrollReveal direction="up" delayMs={80} className="relative z-20">
               <CatalogFilters
                 activeCategory={categoryIndex}
                 onCategoryChange={(index) => {
@@ -154,7 +154,7 @@ export default function CatalogPage() {
                     direction="up"
                     delayMs={(index % 4) * 75}
                   >
-                    <CampaignCard campaign={campaign} onDonate={startDonation} />
+                    <CampaignCard campaign={campaign} />
                   </ScrollReveal>
                 ))}
               </div>
@@ -190,7 +190,7 @@ export default function CatalogPage() {
 
         <DistributionSection />
 
-        <EndingSoonSection onDonate={startDonation} />
+        <EndingSoonSection />
       </main>
 
       <SiteFooter containerClassName="container-x" />
