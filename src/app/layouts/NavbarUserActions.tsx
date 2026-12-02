@@ -37,12 +37,24 @@ function Dropdown({ isOpen, onClose, children }: DropdownProps) {
   );
 }
 
+/** Status pengambilan data notifikasi dari server. */
+export type NotificationStatus = "idle" | "loading" | "error" | "success";
+
 interface NotificationBellProps {
   isOpen: boolean;
   onOpen: () => void;
   onClose: () => void;
   items: NotificationItem[];
+  /** Jumlah belum dibaca menurut server; fallback = hitung dari `items`. */
+  unreadCount?: number;
+  status?: NotificationStatus;
+  /** Pesan galat pengambilan data (saat `status === "error"`). */
+  error?: string;
+  /** True selama proses "tandai semua dibaca" berjalan. */
+  isMarking?: boolean;
   onMarkAllRead: () => void;
+  onMarkRead?: (id: NotificationItem["id"]) => void;
+  onRetry?: () => void;
 }
 
 export function NotificationBell({
@@ -50,18 +62,23 @@ export function NotificationBell({
   onOpen,
   onClose,
   items,
+  unreadCount,
+  status = "idle",
+  error,
+  isMarking = false,
   onMarkAllRead,
+  onMarkRead,
+  onRetry,
 }: NotificationBellProps) {
-  const unreadCount = items.filter((item) => !item.read).length;
+  const count = unreadCount ?? items.filter((item) => !item.read).length;
+  const isBusy = status === "loading" || status === "error";
 
   return (
     <div className="relative">
       <button
         type="button"
         aria-label={
-          unreadCount > 0
-            ? `Notifikasi, ${unreadCount} belum dibaca`
-            : "Notifikasi"
+          count > 0 ? `Notifikasi, ${count} belum dibaca` : "Notifikasi"
         }
         aria-expanded={isOpen}
         onClick={() => (isOpen ? onClose() : onOpen())}
@@ -69,7 +86,7 @@ export function NotificationBell({
       >
         <Icon name="bell" size={18} className="account-bell-icon" />
 
-        {unreadCount > 0 && (
+        {count > 0 && (
           <span className="pointer-events-none absolute top-1.5 right-1.5 flex size-2">
             <span
               aria-hidden="true"
@@ -87,64 +104,118 @@ export function NotificationBell({
               Notifikasi
             </p>
 
-            {unreadCount > 0 && (
+            {count > 0 && !isBusy && (
               <button
                 type="button"
                 onClick={onMarkAllRead}
-                className="text-[10px] font-medium text-brand-500 hover:text-brand-700"
+                disabled={isMarking}
+                className="text-[10px] font-medium text-brand-500 hover:text-brand-700 disabled:opacity-60"
               >
-                Tandai semua dibaca
+                {isMarking ? "Memproses..." : "Tandai semua dibaca"}
               </button>
             )}
           </div>
 
-          {items.length > 0 ? (
-            <div className="max-h-[300px] overflow-y-auto">
-              {items.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex gap-3 border-b border-line/60 px-4 py-3 last:border-b-0 hover:bg-soft"
+          {status === "loading" ? (
+            <p className="px-4 py-5 text-center text-[11px] text-muted">
+              Memuat notifikasi...
+            </p>
+          ) : status === "error" ? (
+            <div className="px-4 py-5 text-center">
+              <p className="text-[11px] leading-relaxed text-muted">
+                {error || "Gagal memuat notifikasi."}
+              </p>
+
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="mt-2 text-[11px] font-medium text-brand-500 hover:text-brand-700"
                 >
-                  <span
-                    className={[
-                      "grid size-8 shrink-0 place-items-center rounded-full",
-                      item.read
-                        ? "bg-soft text-muted"
-                        : "bg-brand-50 text-brand-600",
-                    ].join(" ")}
-                  >
-                    <Icon name="bell" size={14} />
-                  </span>
-
-                  <div className="min-w-0">
-                    <p
-                      className={[
-                        "text-[12px] leading-snug",
-                        item.read ? "text-ink/70" : "font-medium text-ink",
-                      ].join(" ")}
-                    >
-                      {item.title}
-                    </p>
-
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-                      {item.description}
-                    </p>
-
-                    <p className="mt-1 text-[10px] text-muted/80">
-                      {item.time}
-                    </p>
-                  </div>
-
-                  {!item.read && (
-                    <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brand-500" />
-                  )}
-                </div>
-              ))}
+                  Coba lagi
+                </button>
+              )}
             </div>
           ) : (
-            <p className="px-4 py-5 text-center text-[11px] text-muted">
-              Belum ada notifikasi.
-            </p>
+            <>
+              {error && (
+                <div className="flex items-center justify-between gap-3 border-b border-line bg-red-50 px-4 py-2">
+                  <p className="text-[11px] leading-relaxed text-red-600">
+                    {error}
+                  </p>
+
+                  {onRetry && (
+                    <button
+                      type="button"
+                      onClick={onRetry}
+                      className="shrink-0 text-[11px] font-medium text-red-600 underline hover:text-red-700"
+                    >
+                      Muat ulang
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {items.length > 0 ? (
+                <div className="max-h-[300px] overflow-y-auto">
+                  {items.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        if (!item.read) onMarkRead?.(item.id);
+                      }}
+                      disabled={item.read}
+                      className="flex w-full gap-3 border-b border-line/60 px-4 py-3 text-left last:border-b-0 hover:bg-soft disabled:cursor-default"
+                    >
+                      <span
+                        className={[
+                          "grid size-8 shrink-0 place-items-center rounded-full",
+                          item.read
+                            ? "bg-soft text-muted"
+                            : "bg-brand-50 text-brand-600",
+                        ].join(" ")}
+                      >
+                        <Icon name="bell" size={14} />
+                      </span>
+
+                      <div className="min-w-0">
+                        <p
+                          className={[
+                            "text-[12px] leading-snug",
+                            item.read
+                              ? "text-ink/70"
+                              : "font-medium text-ink",
+                          ].join(" ")}
+                        >
+                          {item.title}
+                        </p>
+
+                        {item.description && (
+                          <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                            {item.description}
+                          </p>
+                        )}
+
+                        {item.time && (
+                          <p className="mt-1 text-[10px] text-muted/80">
+                            {item.time}
+                          </p>
+                        )}
+                      </div>
+
+                      {!item.read && (
+                        <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brand-500" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="px-4 py-5 text-center text-[11px] text-muted">
+                  Belum ada notifikasi.
+                </p>
+              )}
+            </>
           )}
         </div>
       </Dropdown>

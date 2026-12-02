@@ -4,22 +4,29 @@ import type { MouseEvent } from "react";
 
 import { Icon } from "@/shared/components/ui/Icon";
 import { logout } from "@/features/auth/api";
+import {
+  ApiError,
+  formatError,
+  getAuthToken,
+} from "@/shared/lib/api-client";
 import { getStoredAuthUser, type StoredAuthUser } from "@/shared/lib/auth";
 import { STORAGE_KEYS } from "@/shared/constants/storage";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import {
+  getNotifications,
+  markNotificationRead,
+} from "@/features/notifications/api";
+import {
   NotificationBell,
   ProfileMenu,
+  type NotificationStatus,
 } from "@/app/layouts/NavbarUserActions";
 import {
   getUserInitials,
   PROFILE_ACCOUNT_LINKS,
   type NavbarMenu,
 } from "@/app/layouts/navbarMenuData";
-import {
-  PLACEHOLDER_NOTIFICATIONS,
-  type NotificationItem,
-} from "@/features/notifications/data/notifications";
+import { type NotificationItem } from "@/features/notifications/data/notifications";
 
 const SEARCH_HISTORY_KEY = "dondu-search-history";
 const MAX_HISTORY = 8;
@@ -116,9 +123,11 @@ export function SiteNavbar({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [openMenu, setOpenMenu] = useState<NavbarMenu>(null);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(
-    PLACEHOLDER_NOTIFICATIONS,
-  );
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notifStatus, setNotifStatus] = useState<NotificationStatus>("idle");
+  const [notifError, setNotifError] = useState("");
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [isMarkingNotifs, setIsMarkingNotifs] = useState(false);
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
   const [indicator, setIndicator] = useState<IndicatorRect | null>(
     () => cachedNavIndicator,
@@ -135,6 +144,44 @@ export function SiteNavbar({
     window.addEventListener("storage", syncAuth);
     return () => window.removeEventListener("storage", syncAuth);
   }, []);
+
+  const isAuthenticated = authUser !== null;
+
+  /** Pesan galat yang sesuai konteks (401 = sesi kedaluwarsa, bukan salah login). */
+  const describeNotifError = (err: unknown) =>
+    err instanceof ApiError && err.status === 401
+      ? "Sesi sudah berakhir. Silakan masuk kembali."
+      : formatError(err);
+
+  const loadNotifications = async () => {
+    const token = getAuthToken();
+
+    if (!token) {
+      setNotifications([]);
+      setUnreadCount(0);
+      setNotifError("");
+      setNotifStatus("idle");
+      return;
+    }
+
+    setNotifStatus("loading");
+    setNotifError("");
+
+    try {
+      const result = await getNotifications(token);
+      setNotifications(result.items);
+      setUnreadCount(result.unreadCount);
+      setNotifStatus("success");
+    } catch (err) {
+      setNotifStatus("error");
+      setNotifError(describeNotifError(err));
+    }
+  };
+
+  // Muat notifikasi saat sesi berubah (masuk/keluar/pindah tab).
+  useEffect(() => {
+    void loadNotifications();
+  }, [isAuthenticated]);
 
   const navLinks = useMemo<SiteNavLink[]>(() => {
     if (!authUser) return BASE_NAV_LINKS;
@@ -248,14 +295,73 @@ export function SiteNavbar({
   const openNavbarMenu = (menu: Exclude<NavbarMenu, null>) => {
     setIsSearchFocused(false);
     setOpenMenu(menu);
+
+    // Selalu tampilkan data terbaru setiap kali panel notifikasi dibuka.
+    if (menu === "notif" && notifStatus !== "loading") {
+      void loadNotifications();
+    }
   };
 
   const closeNavbarMenu = () => setOpenMenu(null);
 
-  const markAllNotificationsRead = () =>
+  /** Tandai seluruh notifikasi belum dibaca, optimistik dengan rollback. */
+  const markAllNotificationsRead = async () => {
+    const token = getAuthToken();
+    const unreadItems = notifications.filter((item) => !item.read);
+
+    if (!token || unreadItems.length === 0 || isMarkingNotifs) return;
+
+    const previousItems = notifications;
+    const previousUnread = unreadCount;
+
     setNotifications((items) =>
       items.map((item) => ({ ...item, read: true })),
     );
+    setUnreadCount(0);
+    setNotifError("");
+    setIsMarkingNotifs(true);
+
+    try {
+      for (const item of unreadItems) {
+        await markNotificationRead(item.id, token);
+      }
+    } catch (err) {
+      // Server menolak → kembalikan tampilan ke keadaan semula.
+      setNotifications(previousItems);
+      setUnreadCount(previousUnread);
+      setNotifError(describeNotifError(err));
+    } finally {
+      setIsMarkingNotifs(false);
+    }
+  };
+
+  /** Tandai satu notifikasi dibaca (dari daftar), optimistik dengan rollback. */
+  const markNotificationAsRead = async (id: NotificationItem["id"]) => {
+    const token = getAuthToken();
+    const target = notifications.find((item) => item.id === id);
+
+    if (!token || !target || target.read) return;
+
+    const previousUnread = unreadCount;
+
+    setNotifications((items) =>
+      items.map((item) => (item.id === id ? { ...item, read: true } : item)),
+    );
+    setUnreadCount((count) => Math.max(0, count - 1));
+    setNotifError("");
+
+    try {
+      await markNotificationRead(id, token);
+    } catch (err) {
+      setNotifications((items) =>
+        items.map((item) =>
+          item.id === id ? { ...item, read: false } : item,
+        ),
+      );
+      setUnreadCount(previousUnread);
+      setNotifError(describeNotifError(err));
+    }
+  };
 
   const handleSearch = (value: string) => {
     const keyword = value.trim();
@@ -595,7 +701,13 @@ export function SiteNavbar({
                 onOpen={() => openNavbarMenu("notif")}
                 onClose={closeNavbarMenu}
                 items={notifications}
-                onMarkAllRead={markAllNotificationsRead}
+                unreadCount={unreadCount}
+                status={notifStatus}
+                error={notifError}
+                isMarking={isMarkingNotifs}
+                onMarkAllRead={() => void markAllNotificationsRead()}
+                onMarkRead={(id) => void markNotificationAsRead(id)}
+                onRetry={() => void loadNotifications()}
               />
 
               <ProfileMenu
@@ -756,7 +868,13 @@ export function SiteNavbar({
                       onOpen={() => openNavbarMenu("notif")}
                       onClose={closeNavbarMenu}
                       items={notifications}
-                      onMarkAllRead={markAllNotificationsRead}
+                      unreadCount={unreadCount}
+                      status={notifStatus}
+                      error={notifError}
+                      isMarking={isMarkingNotifs}
+                      onMarkAllRead={() => void markAllNotificationsRead()}
+                      onMarkRead={(id) => void markNotificationAsRead(id)}
+                      onRetry={() => void loadNotifications()}
                     />
                   </div>
 
