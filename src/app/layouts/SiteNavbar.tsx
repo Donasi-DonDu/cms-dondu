@@ -9,9 +9,16 @@ import {
   formatError,
   getAuthToken,
 } from "@/shared/lib/api-client";
-import { getStoredAuthUser, type StoredAuthUser } from "@/shared/lib/auth";
-import { STORAGE_KEYS } from "@/shared/constants/storage";
+import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
+import { getStoredAuthUser, type StoredAuthUser } from "@/shared/lib/auth";
+import {
+  clearSearchHistory,
+  getSearchHistory,
+  removeSearchHistoryItem,
+  saveSearchHistory,
+} from "@/shared/lib/searchHistory";
+import { STORAGE_KEYS } from "@/shared/constants/storage";
 import {
   getNotifications,
   markNotificationRead,
@@ -22,14 +29,13 @@ import {
   type NotificationStatus,
 } from "@/app/layouts/NavbarUserActions";
 import {
-  getUserInitials,
   PROFILE_ACCOUNT_LINKS,
   type NavbarMenu,
 } from "@/app/layouts/navbarMenuData";
-import { type NotificationItem } from "@/features/notifications/data/notifications";
-
-const SEARCH_HISTORY_KEY = "dondu-search-history";
-const MAX_HISTORY = 8;
+import {
+  PLACEHOLDER_NOTIFICATIONS,
+  type NotificationItem,
+} from "@/features/notifications/data/notifications";
 
 interface IndicatorRect {
   left: number;
@@ -65,48 +71,6 @@ interface SiteNavbarProps {
   hideNavLinks?: boolean;
 }
 
-function getSearchHistory(): string[] {
-  try {
-    const saved = localStorage.getItem(SEARCH_HISTORY_KEY);
-
-    if (!saved) return [];
-
-    const parsed: unknown = JSON.parse(saved);
-
-    if (!Array.isArray(parsed)) return [];
-
-    return parsed.filter(
-      (item): item is string => typeof item === "string",
-    );
-  } catch {
-    return [];
-  }
-}
-
-function saveSearchHistory(value: string) {
-  const keyword = value.trim();
-
-  if (!keyword) return;
-
-  const history = getSearchHistory();
-
-  const updated = [
-    keyword,
-    ...history.filter(
-      (item) => item.toLowerCase() !== keyword.toLowerCase(),
-    ),
-  ].slice(0, MAX_HISTORY);
-
-  try {
-    localStorage.setItem(
-      SEARCH_HISTORY_KEY,
-      JSON.stringify(updated),
-    );
-  } catch {
-    // Pencarian tetap berjalan jika localStorage tidak tersedia.
-  }
-}
-
 export function SiteNavbar({
   query,
   onQueryChange,
@@ -118,17 +82,24 @@ export function SiteNavbar({
   const { pathname } = useLocation();
 
   const isLanding = pathname === "/";
-  const isHistoryPage = pathname === "/search/history";
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [searchSurface, setSearchSurface] = useState<"desktop" | "mobile" | null>(
+    null,
+  );
   const [openMenu, setOpenMenu] = useState<NavbarMenu>(null);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(
+    PLACEHOLDER_NOTIFICATIONS,
+  );
   const [notifStatus, setNotifStatus] = useState<NotificationStatus>("idle");
   const [notifError, setNotifError] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
   const [isMarkingNotifs, setIsMarkingNotifs] = useState(false);
-  const [searchHistory, setSearchHistory] = useState<string[]>([]);
+  const [searchHistory, setSearchHistory] = useState<string[]>(() =>
+    getSearchHistory(),
+  );
+  const [apiSuggestions, setApiSuggestions] = useState<string[]>([]);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
   const [indicator, setIndicator] = useState<IndicatorRect | null>(
     () => cachedNavIndicator,
   );
@@ -235,65 +206,85 @@ export function SiteNavbar({
     };
   }, [activeNavLabel, hideNavLinks, navLinks.length]);
 
-  const searchSuggestions = useMemo(() => {
-    const keyword = query.trim().toLowerCase();
-
-    const suggestions = CATALOG_ITEMS.flatMap((campaign) => [
-      campaign.title,
-      campaign.category,
-      ...campaign.tags,
-    ]);
-
-    return [...new Set(suggestions)]
-      .filter((item) =>
-        keyword ? item.toLowerCase().includes(keyword) : true,
-      )
-      .slice(0, 7);
-  }, [query]);
-
   const filteredHistory = useMemo(() => {
     const keyword = query.trim().toLowerCase();
+    const list = keyword
+      ? searchHistory.filter((item) => item.toLowerCase().includes(keyword))
+      : searchHistory;
 
-    if (!keyword) return searchHistory;
-
-    return searchHistory.filter((item) =>
-      item.toLowerCase().includes(keyword),
-    );
+    return list.slice(0, 4);
   }, [query, searchHistory]);
 
-  const loadHistory = () => {
-    setSearchHistory(getSearchHistory());
-  };
-
+  // Fetch saran pencarian langsung dari endpoint GET /api/campaigns saat dropdown aktif.
   useEffect(() => {
-    if (isSearchFocused) {
-      loadHistory();
-    }
-  }, [isSearchFocused, pathname]);
+    if (!searchSurface) return;
 
-  // Menu notifikasi/profil selalu tertutup saat berpindah halaman
-  // (disesuaikan saat render, bukan di dalam efek).
+    const controller = new AbortController();
+    const keyword = query.trim();
+
+    const timer = window.setTimeout(async () => {
+      setIsLoadingSuggestions(true);
+      try {
+        const result = await searchCampaigns({
+          search: keyword,
+          perPage: 6,
+          signal: controller.signal,
+        });
+
+        const historyLower = new Set(
+          filteredHistory.map((item) => item.toLowerCase()),
+        );
+        const titles = result.items
+          .map((item) => item.title)
+          .filter((title) => !historyLower.has(title.toLowerCase()));
+
+        setApiSuggestions([...new Set(titles)].slice(0, 5));
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        const fallback = CATALOG_ITEMS.map((c) => c.title).filter((title) =>
+          keyword ? title.toLowerCase().includes(keyword.toLowerCase()) : true,
+        );
+        setApiSuggestions([...new Set(fallback)].slice(0, 5));
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingSuggestions(false);
+        }
+      }
+    }, keyword ? 260 : 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, searchSurface, filteredHistory]);
+
+  // Menu notifikasi/profil selalu tertutup saat berpindah halaman.
   const [prevPathname, setPrevPathname] = useState(pathname);
-
   if (prevPathname !== pathname) {
     setPrevPathname(pathname);
     setOpenMenu(null);
+    setSearchSurface(null);
+    setIsMenuOpen(false);
   }
 
   useEffect(() => {
-    if (!openMenu) return;
+    if (!openMenu && !searchSurface) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenMenu(null);
+      if (event.key === "Escape") {
+        setOpenMenu(null);
+        setSearchSurface(null);
+      }
     };
 
     document.addEventListener("keydown", handleKeyDown);
-
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [openMenu]);
+  }, [openMenu, searchSurface]);
 
   const openNavbarMenu = (menu: Exclude<NavbarMenu, null>) => {
-    setIsSearchFocused(false);
+    setSearchSurface(null);
     setOpenMenu(menu);
 
     // Selalu tampilkan data terbaru setiap kali panel notifikasi dibuka.
@@ -367,55 +358,29 @@ export function SiteNavbar({
     const keyword = value.trim();
 
     if (!keyword) {
-      setIsSearchFocused(false);
+      setSearchSurface(null);
       return;
     }
 
-    saveSearchHistory(keyword);
-    setSearchHistory(getSearchHistory());
-    setIsSearchFocused(false);
+    setSearchHistory(saveSearchHistory(keyword));
+    setSearchSurface(null);
     setIsMenuOpen(false);
 
     onSearchSubmit?.();
-
     navigate(`/search?q=${encodeURIComponent(keyword)}`);
   };
 
-  const handleSelectSuggestion = (value: string) => {
-    onQueryChange(value);
-    handleSearch(value);
-  };
-
-  const handleSelectHistory = (value: string) => {
+  const handleSelectSearchTerm = (value: string) => {
     onQueryChange(value);
     handleSearch(value);
   };
 
   const handleDeleteHistory = (value: string) => {
-    const updated = searchHistory.filter(
-      (item) => item !== value,
-    );
-
-    setSearchHistory(updated);
-
-    try {
-      localStorage.setItem(
-        SEARCH_HISTORY_KEY,
-        JSON.stringify(updated),
-      );
-    } catch {
-      // Abaikan jika penyimpanan gagal.
-    }
+    setSearchHistory(removeSearchHistoryItem(value));
   };
 
   const handleClearHistory = () => {
-    setSearchHistory([]);
-
-    try {
-      localStorage.removeItem(SEARCH_HISTORY_KEY);
-    } catch {
-      // Abaikan jika penyimpanan gagal.
-    }
+    setSearchHistory(clearSearchHistory());
   };
 
   const handleNavClick = (
@@ -469,108 +434,94 @@ export function SiteNavbar({
     }
   };
 
-  const renderSearchDropdown = () => {
-    if (!isSearchFocused) return null;
+  const renderSearchDropdown = (surface: "desktop" | "mobile") => {
+    if (searchSurface !== surface) return null;
+
+    const hasHistory = filteredHistory.length > 0;
+    const hasSuggestions = apiSuggestions.length > 0;
 
     return (
       <>
         <button
           type="button"
           aria-label="Tutup dropdown pencarian"
-          onClick={() => setIsSearchFocused(false)}
+          onClick={() => setSearchSurface(null)}
           className="fixed inset-0 z-[55] cursor-default"
         />
 
-        <div className="absolute top-[calc(100%+10px)] right-0 z-[60] w-full overflow-hidden rounded-xl border border-line bg-white shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
-          {isHistoryPage ? (
-            <>
-              <div className="flex items-center justify-between border-b border-line px-4 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">
-                  Riwayat Pencarian
-                </p>
-
-                {searchHistory.length > 0 && (
+        <div className="account-dropdown-in absolute top-[calc(100%+10px)] right-0 left-0 z-[60] overflow-hidden rounded-[20px] border border-line/60 bg-white p-2 shadow-[0_10px_28px_rgba(0,0,0,0.14)]">
+          {hasHistory && (
+            <div className="flex flex-col gap-0.5">
+              {filteredHistory.map((item) => (
+                <div
+                  key={`history-${item}`}
+                  className="group flex items-center gap-2 rounded-[10px] px-3 transition-colors hover:bg-[#e2f2ec]"
+                >
                   <button
                     type="button"
-                    onClick={handleClearHistory}
-                    className="text-[10px] font-medium text-brand-500 hover:text-brand-700"
+                    onClick={() => handleSelectSearchTerm(item)}
+                    className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left text-[13px] text-ink"
                   >
-                    Hapus Semua
+                    <Icon
+                      name="history"
+                      size={16}
+                      className="shrink-0 text-muted"
+                    />
+                    <span className="truncate">{item}</span>
                   </button>
-                )}
-              </div>
 
-              {filteredHistory.length > 0 ? (
-                <div className="max-h-[260px] overflow-y-auto py-1">
-                  {filteredHistory.map((item, index) => (
-                    <div
-                      key={`${item}-${index}`}
-                      className="flex items-center gap-2 px-3 hover:bg-surface"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleSelectHistory(item)}
-                        className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left text-[12px] text-ink/80"
-                      >
-                        <Icon
-                          name="clock"
-                          size={14}
-                          className="shrink-0 text-muted"
-                        />
-                        <span className="truncate">{item}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        aria-label={`Hapus riwayat ${item}`}
-                        onClick={() => handleDeleteHistory(item)}
-                        className="grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-white hover:text-red-500"
-                      >
-                        <span className="text-[17px] leading-none">
-                          ×
-                        </span>
-                      </button>
-                    </div>
-                  ))}
+                  <button
+                    type="button"
+                    aria-label={`Hapus pencarian ${item}`}
+                    onClick={() => handleDeleteHistory(item)}
+                    className="grid size-6 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-white/70 hover:text-red-500"
+                  >
+                    <Icon name="close" size={13} />
+                  </button>
                 </div>
-              ) : (
-                <p className="px-4 py-5 text-center text-[11px] text-muted">
-                  {searchHistory.length === 0
-                    ? "Belum ada riwayat pencarian."
-                    : "Riwayat pencarian tidak ditemukan."}
-                </p>
-              )}
-            </>
-          ) : (
-            <>
-              <p className="border-b border-line px-4 py-3 text-[10px] font-semibold uppercase tracking-wide text-muted">
-                Saran Pencarian
-              </p>
+              ))}
+            </div>
+          )}
 
-              {searchSuggestions.length > 0 ? (
-                <div className="max-h-[260px] overflow-y-auto py-1">
-                  {searchSuggestions.map((item, index) => (
-                    <button
-                      key={`${item}-${index}`}
-                      type="button"
-                      onClick={() => handleSelectSuggestion(item)}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left text-[12px] text-ink/80 hover:bg-surface hover:text-brand-600"
-                    >
-                      <Icon
-                        name="search"
-                        size={14}
-                        className="shrink-0 text-muted"
-                      />
-                      <span className="truncate">{item}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="px-4 py-5 text-center text-[11px] text-muted">
-                  Saran pencarian tidak ditemukan.
-                </p>
-              )}
-            </>
+          {hasSuggestions && (
+            <div className={hasHistory ? "mt-0.5 flex flex-col gap-0.5" : "flex flex-col gap-0.5"}>
+              {apiSuggestions.map((item) => (
+                <button
+                  key={`suggest-${item}`}
+                  type="button"
+                  onClick={() => handleSelectSearchTerm(item)}
+                  className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-[13px] text-ink transition-colors hover:bg-[#e2f2ec]"
+                >
+                  <Icon
+                    name="search"
+                    size={16}
+                    className="shrink-0 text-muted"
+                  />
+                  <span className="truncate">{item}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!hasHistory && !hasSuggestions && (
+            <p className="px-4 py-4 text-center text-[12px] text-muted">
+              {isLoadingSuggestions
+                ? "Mencari penggalangan..."
+                : "Penggalangan tidak ditemukan."}
+            </p>
+          )}
+
+          {hasHistory && (
+            <div className="mt-1 flex items-center justify-between border-t border-line/60 px-3 pt-2 pb-1">
+              <span className="text-[10.5px] text-muted">Pencarian Terbaru</span>
+              <button
+                type="button"
+                onClick={handleClearHistory}
+                className="text-[10.5px] font-medium text-brand-500 hover:text-brand-700"
+              >
+                Hapus Semua
+              </button>
+            </div>
           )}
         </div>
       </>
@@ -580,7 +531,7 @@ export function SiteNavbar({
   return (
     <header className="sticky top-0 z-50 border-b border-line/70 bg-shell">
       <nav
-        className={`${containerClassName} flex h-[68px] items-center gap-4 lg:gap-6`}
+        className={`${containerClassName} flex h-[68px] items-center gap-3 sm:gap-4 lg:gap-6`}
         aria-label="Navigasi utama"
       >
         {/* Logo DONDU */}
@@ -593,9 +544,8 @@ export function SiteNavbar({
           <img
             src="/images/dondu-logo-green.png"
             alt=""
-            className="h-10 w-auto object-contain sm:h-12"
+            className="h-9 w-auto object-contain sm:h-11"
           />
-
         </button>
 
         {!hideNavLinks && (
@@ -640,8 +590,8 @@ export function SiteNavbar({
           </ul>
         )}
 
-        {/* Search Desktop */}
-        <div className="relative ml-auto hidden w-[190px] shrink-0 md:block lg:w-[205px] xl:w-[250px] 2xl:w-[310px]">
+        {/* Search Desktop & Tablet (>= 768px) */}
+        <div className="relative ml-auto hidden w-[210px] shrink-0 md:block lg:w-[205px] xl:w-[250px] 2xl:w-[310px]">
           <form
             role="search"
             onSubmit={(event) => {
@@ -662,11 +612,17 @@ export function SiteNavbar({
               onChange={(event) => onQueryChange(event.target.value)}
               onFocus={() => {
                 setOpenMenu(null);
-                setIsSearchFocused(true);
+                setSearchHistory(getSearchHistory());
+                setSearchSurface("desktop");
               }}
               placeholder="Cari Penggalangan"
               aria-label="Cari penggalangan dana"
-              className="h-[36px] w-full rounded-full bg-[#f3f3f3] pr-16 pl-10 text-[12px] text-ink outline-none placeholder:text-muted/80 focus:ring-1 focus:ring-brand-300"
+              className={[
+                "h-[36px] w-full rounded-full pr-16 pl-10 text-[12px] text-ink outline-none transition-colors placeholder:text-muted/80",
+                searchSurface === "desktop"
+                  ? "border-[1.5px] border-brand-500 bg-white"
+                  : "border border-transparent bg-[#f3f3f3] focus:border-brand-400",
+              ].join(" ")}
             />
 
             {query && (
@@ -689,11 +645,11 @@ export function SiteNavbar({
             </button>
           </form>
 
-          {renderSearchDropdown()}
+          {renderSearchDropdown("desktop")}
         </div>
 
-        {/* Auth Desktop */}
-        <div className="ml-[20px] hidden items-center gap-3 lg:flex xl:gap-[16px]">
+        {/* Auth & User Actions */}
+        <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-2 lg:ml-4 lg:gap-3">
           {authUser ? (
             <>
               <NotificationBell
@@ -728,13 +684,13 @@ export function SiteNavbar({
                     ? closeNavbarMenu()
                     : openNavbarMenu("profile")
                 }
-                className="grid size-9 place-items-center rounded-lg text-ink transition-colors hover:bg-[#edf9f6] hover:text-brand-500"
+                className="hidden size-9 place-items-center rounded-lg text-ink transition-colors hover:bg-[#edf9f6] hover:text-brand-500 lg:grid"
               >
                 <Icon name="menu" size={20} />
               </button>
             </>
           ) : (
-            <>
+            <div className="hidden items-center gap-3 lg:flex">
               <button
                 type="button"
                 onClick={() => openAuth("login")}
@@ -750,31 +706,36 @@ export function SiteNavbar({
               >
                 Daftar
               </button>
-            </>
+            </div>
           )}
-        </div>
 
-        {/* Mobile Menu Button */}
-        <button
-          type="button"
-          className="ml-auto grid size-10 place-items-center rounded-xl border border-line text-ink lg:hidden"
-          aria-expanded={isMenuOpen}
-          aria-controls="site-mobile-menu"
-          aria-label={isMenuOpen ? "Tutup menu" : "Buka menu"}
-          onClick={() => setIsMenuOpen((open) => !open)}
-        >
-          <Icon name={isMenuOpen ? "close" : "menu"} size={20} />
-        </button>
+          {/* Mobile/Tablet Hamburger Button */}
+          <button
+            type="button"
+            className="grid size-10 place-items-center rounded-xl border border-line text-ink lg:hidden"
+            aria-expanded={isMenuOpen}
+            aria-controls="site-mobile-menu"
+            aria-label={isMenuOpen ? "Tutup menu" : "Buka menu"}
+            onClick={() => {
+              setOpenMenu(null);
+              setSearchSurface(null);
+              setIsMenuOpen((open) => !open);
+            }}
+          >
+            <Icon name={isMenuOpen ? "close" : "menu"} size={20} />
+          </button>
+        </div>
       </nav>
 
-      {/* Mobile Menu */}
+      {/* Mobile & Tablet Drawer (< 1024px) */}
       {isMenuOpen && (
         <div
           id="site-mobile-menu"
           className="border-t border-line bg-white lg:hidden"
         >
           <div className={`${containerClassName} flex flex-col gap-2 py-4`}>
-            <div className="relative">
+            {/* Search hanya di < 768px agar tidak double dengan header */}
+            <div className="relative md:hidden">
               <form
                 role="search"
                 onSubmit={(event) => {
@@ -786,7 +747,7 @@ export function SiteNavbar({
                 <Icon
                   name="search"
                   size={15}
-                  className="absolute top-1/2 left-4 -translate-y-1/2 text-muted"
+                  className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
                 />
 
                 <input
@@ -795,11 +756,17 @@ export function SiteNavbar({
                   onChange={(event) => onQueryChange(event.target.value)}
                   onFocus={() => {
                     setOpenMenu(null);
-                    setIsSearchFocused(true);
+                    setSearchHistory(getSearchHistory());
+                    setSearchSurface("mobile");
                   }}
                   placeholder="Cari Penggalangan"
                   aria-label="Cari penggalangan dana"
-                  className="h-11 w-full rounded-full bg-[#f3f3f3] pr-20 pl-10 text-[13px] outline-none"
+                  className={[
+                    "h-11 w-full rounded-full pr-20 pl-10 text-[13px] outline-none transition-colors",
+                    searchSurface === "mobile"
+                      ? "border-[1.5px] border-brand-500 bg-white"
+                      : "bg-[#f3f3f3]",
+                  ].join(" ")}
                 />
 
                 {query && (
@@ -822,97 +789,66 @@ export function SiteNavbar({
                 </button>
               </form>
 
-              {renderSearchDropdown()}
+              {renderSearchDropdown("mobile")}
             </div>
 
-            {navLinks.map((link) => {
-              const active = activeNavLabel === link.label;
+            {!hideNavLinks &&
+              navLinks.map((link) => {
+                const active = activeNavLabel === link.label;
 
-              return (
-                <a
-                  key={link.label}
-                  href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
-                  onClick={(event) => handleNavClick(event, link)}
-                  className={[
-                    "rounded-xl px-3 py-2.5 text-[13px] transition",
-                    active
-                      ? "bg-brand-50 font-medium text-brand-700"
-                      : "text-ink/80 hover:bg-brand-50 hover:text-brand-700",
-                  ].join(" ")}
-                >
-                  {link.label}
-                </a>
-              );
-            })}
+                return (
+                  <a
+                    key={link.label}
+                    href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
+                    onClick={(event) => handleNavClick(event, link)}
+                    className={[
+                      "rounded-xl px-3 py-2.5 text-[13px] transition",
+                      active
+                        ? "bg-brand-50 font-medium text-brand-700"
+                        : "text-ink/80 hover:bg-brand-50 hover:text-brand-700",
+                    ].join(" ")}
+                  >
+                    {link.label}
+                  </a>
+                );
+              })}
 
             <div className="mt-2 border-t border-line pt-4">
               {authUser ? (
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-black/[0.06] text-[13px] font-bold text-brand-500">
-                      {getUserInitials(authUser.name)}
-                    </span>
+                <div className="flex flex-col gap-2">
+                  {PROFILE_ACCOUNT_LINKS.map((item) => {
+                    const active = pathname === item.to;
 
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-bold text-black">
-                        {authUser.name}
-                      </p>
-
-                      <p className="truncate text-[11px] font-light text-black/80">
-                        Pendonasi · Akun Terverifikasi
-                      </p>
-                    </div>
-
-                    <NotificationBell
-                      isOpen={openMenu === "notif"}
-                      onOpen={() => openNavbarMenu("notif")}
-                      onClose={closeNavbarMenu}
-                      items={notifications}
-                      unreadCount={unreadCount}
-                      status={notifStatus}
-                      error={notifError}
-                      isMarking={isMarkingNotifs}
-                      onMarkAllRead={() => void markAllNotificationsRead()}
-                      onMarkRead={(id) => void markNotificationAsRead(id)}
-                      onRetry={() => void loadNotifications()}
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-1 border-t border-black/15 pt-2">
-                    {PROFILE_ACCOUNT_LINKS.map((item) => {
-                      const active = pathname === item.to;
-
-                      return (
-                        <button
-                          key={item.to}
-                          type="button"
-                          onClick={() => {
-                            setIsMenuOpen(false);
-                            setOpenMenu(null);
-                            navigate(item.to);
-                          }}
-                          className={[
-                            "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors",
-                            active
-                              ? "bg-[#edf9f6] font-medium text-brand-600"
-                              : "font-light text-black hover:bg-[#edf9f6]",
-                          ].join(" ")}
-                        >
-                          <Icon
-                            name={item.icon}
-                            size={17}
-                            className="shrink-0 text-brand-500"
-                          />
-                          <span className="truncate">{item.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                    return (
+                      <button
+                        key={item.to}
+                        type="button"
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          setOpenMenu(null);
+                          navigate(item.to);
+                        }}
+                        className={[
+                          "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors",
+                          active
+                            ? "bg-[#edf9f6] font-medium text-brand-600"
+                            : "font-light text-black hover:bg-[#edf9f6]",
+                        ].join(" ")}
+                      >
+                        <Icon
+                          name={item.icon}
+                          size={17}
+                          className="shrink-0 text-brand-500"
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
 
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex h-10 items-center justify-center gap-2 rounded-full border border-black/20 text-[13px] font-medium text-black/60 transition-colors hover:border-[#ff0000]/40 hover:bg-[#edf9f6] hover:text-[#ff0000]"
+                    className="mt-1 flex h-10 items-center justify-center gap-2 rounded-full border border-black/20 text-[13px] font-medium text-black/60 transition-colors hover:border-[#ff0000]/40 hover:bg-[#edf9f6] hover:text-[#ff0000]"
                   >
                     <Icon name="log-out" size={16} />
                     Keluar

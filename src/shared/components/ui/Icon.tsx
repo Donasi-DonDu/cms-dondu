@@ -177,6 +177,19 @@ const ICONS: Record<IconName, ReactNode> = {
       <path d="m9 11.5 2 2 4-4" />
     </>
   ),
+  camera: (
+    <>
+      <path d="M4.5 8.5A2 2 0 0 1 6.5 6.5h2l1.3-2h4.4l1.3 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-9Z" />
+      <circle cx="12" cy="13" r="3.2" />
+    </>
+  ),
+  smile: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2" />
+      <path d="M9 9.5h.01M15 9.5h.01" />
+    </>
+  ),
   instagram: (
     <>
       <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5" />

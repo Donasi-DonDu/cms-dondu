@@ -81,6 +81,38 @@ export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
               ))}
             </div>
           </div>
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-stretch lg:hidden">
+            <div className="flex-1 rounded-2xl bg-white px-4 py-3 shadow-card">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold text-ink">Dana Terkumpul</p>
+                <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-ink italic">
+                  {campaign.heroDaysLeft ?? campaign.daysLeft} Hari Tersisa
+                </span>
+              </div>
+              <p className="mt-1 flex flex-wrap items-baseline gap-1.5">
+                <span className="text-[17px] leading-tight font-bold text-brand-500">
+                  {formatRupiah(campaign.raised)}
+                </span>
+                <span className="text-[11px] text-ink">
+                  dari {formatRupiah(campaign.target).replace("Rp ", "")}
+                </span>
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onDonate}
+              className="inline-flex h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-5 text-[12.5px] font-semibold text-brand-600 shadow-card transition-all duration-200 hover:bg-brand-50 active:scale-[0.97] sm:h-auto sm:min-w-[172px]"
+            >
+              <img
+                src="/images/dondu-icon.svg"
+                alt=""
+                className="size-4 object-contain"
+              />
+              Donasi Sekarang
+            </button>
+          </div>
         </div>
 
         <div className="hidden w-[280px] shrink-0 flex-col items-end gap-3 lg:flex">
