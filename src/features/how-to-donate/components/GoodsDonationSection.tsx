@@ -6,33 +6,50 @@ export function GoodsDonationSection() {
   return (
     <section
       id="donasi-barang"
-      className="relative scroll-mt-24 overflow-hidden bg-shell py-14 sm:py-20"
+      className="relative scroll-mt-24 overflow-hidden py-14 sm:py-20"
       aria-labelledby="donasi-barang-title"
     >
-      {/* Foto latar di sisi kanan memudar mulus ke #FBFBFB */}
+      {/* Foto latar di sisi kanan memudar lembut ke putih/transparan menyatu dengan section */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[68%] lg:block"
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[68%] overflow-hidden lg:block"
+        style={{
+          WebkitMaskImage:
+            "linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%)",
+          maskImage:
+            "linear-gradient(to bottom, transparent 0%, black 26%, black 74%, transparent 100%)",
+        }}
       >
-        <img
-          src="/how-to-donate/donasi-barang.jpg"
-          alt=""
-          loading="lazy"
-          className="size-full object-cover object-right opacity-85"
-        />
-        <div className="absolute inset-0 bg-[linear-gradient(270deg,rgba(251,251,251,0.04)_0%,rgba(251,251,251,0.38)_52%,rgba(251,251,251,0.96)_84%,#fbfbfb_100%)]" />
-        <div className="absolute inset-x-0 top-0 h-36 bg-linear-to-b from-shell to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-36 bg-linear-to-t from-shell to-transparent" />
+        <div
+          className="size-full"
+          style={{
+            WebkitMaskImage:
+              "linear-gradient(to left, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.48) 44%, rgba(0,0,0,0.08) 76%, transparent 96%)",
+            maskImage:
+              "linear-gradient(to left, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.48) 44%, rgba(0,0,0,0.08) 76%, transparent 96%)",
+          }}
+        >
+          <img
+            src="/how-to-donate/donasi-barang.jpg"
+            alt=""
+            loading="lazy"
+            className="size-full translate-x-[6%] -translate-y-[24%] scale-[1.75] object-cover object-center opacity-50"
+          />
+        </div>
       </div>
 
       <div className="container-x relative">
         <div className="lg:w-[54%] lg:max-w-[600px]">
-          <div className="mb-6 overflow-hidden rounded-2xl border border-line/70 lg:hidden">
+          <div className="relative mb-6 overflow-hidden rounded-2xl border border-line/60 lg:hidden">
             <img
               src="/how-to-donate/donasi-barang.jpg"
-              alt="Relawan menyerahkan kotak donasi barang bantuan"
+              alt="Tangan menyerahkan kotak donasi barang bantuan"
               loading="lazy"
-              className="h-48 w-full object-cover sm:h-60"
+              className="h-48 w-full -translate-y-[10%] scale-[1.55] object-cover object-[52%_68%] opacity-75 sm:h-60"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(251,251,251,0.12)_0%,rgba(251,251,251,0.45)_65%,#fbfbfb_100%)]"
             />
           </div>
 

@@ -1,8 +1,10 @@
 import { Frame148Mockup } from "@/features/how-to-donate/components/Frame148Mockup";
-import { Icon } from "@/shared/components/ui/Icon";
 
 function scrollToSection(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  document.getElementById(id)?.scrollIntoView({
+    behavior: "smooth",
+    block: "start",
+  });
 }
 
 function HeroMockupPreview() {
@@ -26,25 +28,24 @@ export function HowToDonateHero() {
       className="how-hero-surface relative overflow-hidden"
       aria-labelledby="cara-berdonasi-title"
     >
-      {/* Lapisan aksen gradasi & lingkaran bercahaya seperti di Figma */}
+      {/* Titik-titik halus di atas gradasi, mengikuti halaman Bantuan */}
+      <div aria-hidden="true" className="how-hero-dots absolute inset-0" />
+
+      {/* Lapisan aksen lingkaran bercahaya seperti di Figma */}
       <div
         aria-hidden="true"
-        className="how-float-slow pointer-events-none absolute -top-28 -right-20 size-[28rem] rounded-full bg-white/10"
+        className="how-float-slow pointer-events-none absolute top-[-6rem] right-[24%] size-[22rem] rounded-full bg-white/10"
       />
       <div
         aria-hidden="true"
-        className="how-float-reverse pointer-events-none absolute top-12 right-[18%] size-[11rem] rounded-full bg-white/10"
+        className="how-float-reverse pointer-events-none absolute top-[14%] right-[-14rem] size-[36rem] rounded-full bg-white/8"
       />
       <div
         aria-hidden="true"
-        className="how-float-reverse pointer-events-none absolute -bottom-44 left-[28%] size-[24rem] rounded-full bg-white/8"
-      />
-      <div
-        aria-hidden="true"
-        className="how-float-slow pointer-events-none absolute bottom-10 left-[8%] size-[7rem] rounded-full bg-white/10"
+        className="how-float-slow pointer-events-none absolute bottom-[-6rem] left-[10%] size-[9rem] rounded-full bg-white/10"
       />
 
-      <div className="container-x relative flex min-h-[26rem] items-center justify-between gap-8 py-14 sm:min-h-[30rem] sm:py-16 lg:min-h-[33rem] lg:py-20">
+      <div className="container-x relative flex min-h-[16.5rem] items-center justify-between gap-8 py-5 sm:min-h-[18rem] sm:py-6 lg:min-h-[19.5rem] lg:py-7">
         <HeroMockupPreview />
 
         <div className="ml-auto max-w-[38rem] text-left lg:text-right">
@@ -55,28 +56,40 @@ export function HowToDonateHero() {
             Cara Berdonasi di Dondu
           </h1>
 
-          <p className="mt-4 text-[13px] leading-[1.7] text-white/90 sm:text-[14.5px]">
+          <p className="mt-3 text-[13px] leading-[1.6] text-white/90 sm:text-[14.5px]">
             Berikan bantuan sesuai kebutuhan campaign yang ingin kamu dukung. Pilih donasi
             uang atau barang, ikuti prosesnya, lalu pantau perjalanan bantuanmu melalui
             Dondu.
           </p>
 
-          <div className="mt-8 flex flex-wrap gap-3.5 sm:gap-5 lg:justify-end">
+          <div className="mt-5 flex flex-wrap gap-3.5 sm:gap-5 lg:justify-end">
+            {/* Tombol Donasi Uang - icon hijau */}
             <button
               type="button"
               onClick={() => scrollToSection("donasi-uang")}
               className="inline-flex h-[48px] min-w-[196px] items-center justify-center gap-2.5 rounded-full border border-white bg-white px-7 text-[14px] font-bold text-brand-500 shadow-card transition duration-300 hover:-translate-y-0.5 hover:bg-brand-50 hover:shadow-lift active:scale-[0.98] sm:h-[52px]"
             >
-              <Icon name="wallet" size={19} className="text-brand-500" />
+              <img
+                src="/images/dondu-icon.svg"
+                alt=""
+                aria-hidden="true"
+                className="size-4 shrink-0 object-contain"
+              />
               Donasi Uang
             </button>
 
+            {/* Tombol Donasi Barang - icon putih */}
             <button
               type="button"
               onClick={() => scrollToSection("donasi-barang")}
               className="inline-flex h-[48px] min-w-[196px] items-center justify-center gap-2.5 rounded-full border border-white bg-transparent px-7 text-[14px] font-bold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-white/12 active:scale-[0.98] sm:h-[52px]"
             >
-              <Icon name="package" size={19} className="text-white" />
+              <img
+                src="/images/donduu-icon.svg"
+                alt=""
+                aria-hidden="true"
+                className="size-4 shrink-0 object-contain"
+              />
               Donasi Barang
             </button>
           </div>
