@@ -159,3 +159,8 @@
   transition: background-color 99999s ease-out 0s !important;
   caret-color: #171717 !important;
 }
+
+/* Sembunyikan tombol reveal bawaan browser (Edge/IE) agar tidak ganda dengan toggle mata kustom. */
+input::-ms-reveal {
+  display: none;
+}

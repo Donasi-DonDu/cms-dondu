@@ -71,9 +71,9 @@ interface AccountShellProps {
 
 /**
  * Layout bersama untuk halaman akun & pengaturan Dondu:
- * Navbar tanpa tautan tengah, tautan "← Kembali ke Beranda",
- * kartu utama berbingkai tipis dengan sidebar kiri "Pengaturan" (opsional),
- * gradasi bawah menuju footer, dan SiteFooter.
+ * - Navbar tanpa tautan tengah, tautan "← Kembali ke Beranda",
+ * - kartu utama berbingkai tipis dengan sidebar kiri "Pengaturan" (opsional),
+ * - gradasi bawah menuju footer, dan SiteFooter.
  */
 export function AccountShell({
   activeTab,
@@ -93,7 +93,7 @@ export function AccountShell({
   }
 
   return (
-    <div className="landing-root min-h-screen bg-[#fafafa]">
+    <div className="landing-root min-h-screen bg-white">
       <a
         href="#konten-utama"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-[13px] focus:font-medium focus:text-white"
@@ -108,8 +108,8 @@ export function AccountShell({
         hideNavLinks
       />
 
-      <main id="konten-utama" className="bg-[#fafafa]">
-        <div className="container-x pt-7 pb-10 sm:pt-9">
+      <main id="konten-utama" className="bg-white">
+        <div className="container-x pt-7 pb-8 sm:pt-9">
           <Link
             to="/"
             className="group inline-flex items-center gap-2 text-[13px] font-medium text-brand-500 transition-colors duration-200 hover:text-brand-600"
@@ -133,7 +133,7 @@ export function AccountShell({
                     Pengaturan
                   </h1>
 
-                  <nav className="mt-4 flex flex-col gap-1.5">
+                  <nav className="no-scrollbar mt-4 flex flex-row gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
                     {ACCOUNT_SIDEBAR_ITEMS.map((item) => {
                       const isActive = activeTab === item.id;
 
@@ -143,17 +143,12 @@ export function AccountShell({
                           to={item.to}
                           aria-current={isActive ? "page" : undefined}
                           className={[
-                            "group flex items-center gap-3 rounded-[5px] px-3 py-2 text-[12.5px] transition-all duration-200 hover:translate-x-1 active:scale-[0.99]",
+                            "group flex shrink-0 items-center rounded-[5px] px-3.5 py-2.5 text-[12.5px] transition-all duration-200 hover:translate-x-1 active:scale-[0.99] lg:shrink",
                             isActive
                               ? "bg-[#edf9f6] font-medium text-ink"
                               : "font-light text-ink/85 hover:bg-[#edf9f6]/70",
                           ].join(" ")}
                         >
-                          <Icon
-                            name={item.icon}
-                            size={16}
-                            className="shrink-0 text-brand-500 transition-transform duration-200 group-hover:scale-110"
-                          />
                           <span className="truncate">{item.label}</span>
                         </Link>
                       );
@@ -171,7 +166,7 @@ export function AccountShell({
           </div>
         </div>
 
-        <div className="account-prefooter-fade h-28 sm:h-40" aria-hidden="true" />
+        <div className="account-prefooter-fade h-24 sm:h-32" aria-hidden="true" />
       </main>
 
       <SiteFooter containerClassName="container-x" />

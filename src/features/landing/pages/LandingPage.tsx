@@ -1,8 +1,14 @@
+
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "@/styles/landing.css";
+
 import type { AuthMode } from "@/shared/types";
+import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
+
 import { SiteNavbar } from "@/app/layouts/SiteNavbar";
+import { SiteFooter } from "@/app/layouts/SiteFooter";
+
 import { HeroSection } from "@/features/landing/components/HeroSection";
 import { CampaignSection } from "@/features/landing/components/CampaignSection";
 import { DonationInfoSection } from "@/features/landing/components/DonationInfoSection";
@@ -11,29 +17,35 @@ import { DonationTrackingSection } from "@/features/landing/components/DonationT
 import { TestimonialSection } from "@/features/landing/components/TestimonialSection";
 import { FAQSection } from "@/features/landing/components/FAQSection";
 import { CTASection } from "@/features/landing/components/CTASection";
-import { SiteFooter } from "@/app/layouts/SiteFooter";
-import { useDonationFlow } from "@/features/catalog/hooks/useDonationFlow";
 
-/**
- * Landing Page DONDU.
- *
- * Navbar, CTA, dan tombol donasi mengarahkan pengguna ke halaman
- * login/register melalui route — tidak ada modal auth inline.
- */
+import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
+
 export default function LandingPage() {
   const navigate = useNavigate();
-  const donation = useDonationFlow();
+  const { pathname, hash } = useLocation();
 
   const [query, setQuery] = useState("");
 
-  // Halaman lain (mis. katalog) bisa menautkan ke section landing lewat hash.
-  const { hash } = useLocation();
+  const {
+    start: startDonation,
+    modals,
+    isLoginRequiredOpen,
+    closeLoginRequired,
+  } = useDonationFlow();
 
+  // Mengatur posisi scroll ketika berpindah halaman atau section.
   useEffect(() => {
-    if (!hash) return;
+    if (hash && hash !== "#beranda") {
+      document
+        .querySelector(hash)
+        ?.scrollIntoView({ behavior: "auto", block: "start" });
 
-    document.querySelector(hash)?.scrollIntoView({ behavior: "auto", block: "start" });
-  }, [hash]);
+      return;
+    }
+
+    // Beranda selalu dimulai dari posisi paling atas.
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [pathname, hash]);
 
   const openAuth = useCallback(
     (mode: AuthMode) => {
@@ -51,25 +63,39 @@ export default function LandingPage() {
         Lewati ke konten utama
       </a>
 
-      <SiteNavbar query={query} onQueryChange={setQuery} containerClassName="container-x" />
+      <SiteNavbar
+        query={query}
+        onQueryChange={setQuery}
+        containerClassName="container-x"
+      />
 
       <main id="konten-utama">
         <HeroSection />
+
         <CampaignSection
           query={query}
-          onDonate={donation.start}
+          onDonate={startDonation}
           onResetQuery={() => setQuery("")}
         />
+
         <DonationInfoSection />
         <HowToDonateSection />
         <DonationTrackingSection />
         <TestimonialSection />
         <FAQSection />
+
         <CTASection onOpenAuth={openAuth} />
       </main>
 
       <SiteFooter containerClassName="container-x" />
-      {donation.modals}
+
+      <LoginRequiredModal
+        isOpen={isLoginRequiredOpen}
+        onClose={closeLoginRequired}
+        action="berdonasi"
+      />
+
+      {modals}
     </div>
   );
 }

@@ -31,7 +31,8 @@ import { CommentSection } from "@/features/catalog/components/detail/CommentSect
 import { HistoryListCard } from "@/features/catalog/components/detail/HistoryListCard";
 import { RelatedCampaignsSection } from "@/features/catalog/components/detail/RelatedCampaignsSection";
 
-import { useDonationFlow } from "@/features/catalog/hooks/useDonationFlow";
+import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
+import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
 
 const DETAIL_GRID =
   "grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)] lg:gap-8";
@@ -249,7 +250,12 @@ export default function DetailCatalogPage() {
 
       <SiteFooter containerClassName="container-x" />
 
-      {/* Alur donasi: pilihan jenis donasi → modal Donasi Uang */}
+      {/* Belum login → modal "Login diperlukan"; sudah login → pilihan jenis donasi */}
+      <LoginRequiredModal
+        isOpen={donation.isLoginRequiredOpen}
+        onClose={donation.closeLoginRequired}
+        action="berdonasi"
+      />
       {donation.modals}
     </div>
   );

@@ -47,6 +47,8 @@ export type IconName =
   | 'bell'
   | 'log-out'
   | 'badge-check'
+  | 'camera'
+  | 'smile'
   | 'send'
   | 'map-pin'
   | 'instagram'

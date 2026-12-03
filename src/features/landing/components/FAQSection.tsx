@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { FAQ_ITEMS } from '@/features/landing/data/faq'
-import { Blob } from '@/shared/components/ui/Blob'
 import { Icon } from '@/shared/components/ui/Icon'
 import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
 
@@ -13,7 +12,6 @@ export function FAQSection() {
 
   return (
     <section id="faq" className="relative scroll-mt-24 py-16 sm:py-20">
-      <Blob tone="soft" edge="right" className="right-[-10rem] bottom-[-10rem] size-[38rem]" />
       <div className="container-x grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <ScrollReveal direction="left">
           <div>

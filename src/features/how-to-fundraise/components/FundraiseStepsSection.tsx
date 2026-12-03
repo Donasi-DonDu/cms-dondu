@@ -1,7 +1,7 @@
+
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { FUNDRAISE_STEPS } from "@/features/how-to-fundraise/data/howToFundraise";
 import { Blob } from "@/shared/components/ui/Blob";
-import { Icon } from "@/shared/components/ui/Icon";
 
 export function FundraiseStepsSection() {
   return (
@@ -20,6 +20,7 @@ export function FundraiseStepsSection() {
           >
             Bagaimana Cara Menggalang Dana?
           </h2>
+
           <p className="mt-3 text-[12.5px] leading-relaxed text-ink/80 italic sm:text-[13.5px]">
             Proses penggalangan dana di Dondu dilakukan secara bertahap agar kejelasan,
             identitas penggalang dana, dan informasi campaign dapat dipastikan sebelum
@@ -36,8 +37,12 @@ export function FundraiseStepsSection() {
                 className="flex w-full"
               >
                 <article className="group fundraise-step-card flex w-full flex-col px-7 py-7">
-                  <span className="grid size-10 place-items-center rounded-full border border-brand-500/40 bg-brand-50 text-brand-500 transition-transform duration-300 group-hover:scale-110">
-                    <Icon name="heart-hand" size={18} />
+                  <span className="grid size-10 place-items-center rounded-full border border-brand-500/40 bg-brand-50 transition-transform duration-300 group-hover:scale-110">
+                    <img
+                      src="/images/dondu-icon.svg"
+                      alt=""
+                      className="size-5 object-contain"
+                    />
                   </span>
 
                   <h3 className="mt-4 text-[15px] leading-snug font-semibold text-brand-600 sm:text-[16px]">

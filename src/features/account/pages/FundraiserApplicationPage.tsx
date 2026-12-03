@@ -1,14 +1,83 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+import {
+  getFundraiserVerificationStatus,
+  resetLocalFundraiserSubmission,
+} from "@/features/account/api/fundraiserApi";
 import { AccountShell } from "@/features/account/components/AccountShell";
+import { FundraiserStatusView } from "@/features/account/components/fundraiser/FundraiserStatusView";
 import { FUNDRAISER_CHECKLIST_ITEMS } from "@/features/account/data/fundraiserTerms";
+import type { FundraiserSubmissionSummary } from "@/features/account/types/fundraiser";
 import { Icon } from "@/shared/components/ui/Icon";
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 
+const EMPTY_SUBMISSION_SUMMARY: FundraiserSubmissionSummary = {
+  status: "none",
+  registrationNumber: "",
+  submittedAtLabel: "",
+  steps: {
+    emailVerified: false,
+    ktpVerified: false,
+    faceVerified: false,
+    personalDataVerified: false,
+    primaryAccountVerified: false,
+    bankAccountVerified: false,
+  },
+};
+
 export function FundraiserApplicationPage() {
+  const [summary, setSummary] = useState<FundraiserSubmissionSummary | null>(
+    null,
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    getFundraiserVerificationStatus()
+      .then((result) => {
+        if (active) {
+          setSummary(result);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setSummary(EMPTY_SUBMISSION_SUMMARY);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleResetDemo = () => {
+    resetLocalFundraiserSubmission();
+    setSummary(EMPTY_SUBMISSION_SUMMARY);
+  };
+
   return (
     <AccountShell activeTab="fundraiser">
-      <div>
+      {summary === null ? (
+        <div
+          aria-busy="true"
+          aria-label="Memuat status pengajuan penggalang dana"
+          className="space-y-5 motion-safe:animate-pulse"
+        >
+          <div className="space-y-2">
+            <div className="h-6 w-64 rounded-md bg-black/10" />
+            <div className="h-4 w-96 max-w-full rounded-md bg-black/[0.07]" />
+          </div>
+          <div className="h-20 w-full rounded-[12px] border border-black/10 bg-black/[0.03]" />
+          <div className="h-44 w-full rounded-[12px] border border-black/10 bg-black/[0.03]" />
+        </div>
+      ) : summary.status !== "none" ? (
+        <FundraiserStatusView
+          summary={summary}
+          onResetDemo={handleResetDemo}
+        />
+      ) : (
+        <div>
         <h2 className="text-[18px] font-semibold text-black">
           Menjadi Penggalang Dana
         </h2>
@@ -97,7 +166,8 @@ export function FundraiserApplicationPage() {
             </p>
           </div>
         </ScrollReveal>
-      </div>
+        </div>
+      )}
     </AccountShell>
   );
 }

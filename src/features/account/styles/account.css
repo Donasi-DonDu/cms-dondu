@@ -109,3 +109,12 @@
     animation: none !important;
   }
 }
+
+.account-prefooter-fade {
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #eaf8f3 55%,
+    #d6f2e7 100%
+  );
+}

@@ -1,3 +1,4 @@
+
 import heroImage from "@/assets/images/hero.png";
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { FUNDRAISE_PROCESS_STEPS } from "@/features/how-to-fundraise/data/howToFundraise";
@@ -42,6 +43,7 @@ export function FundraiseProcessSection() {
           >
             Dari Pengajuan hingga Campaign Berjalan
           </h2>
+
           <p className="mt-2.5 text-[12.5px] leading-relaxed text-ink/80 sm:text-[13.5px]">
             Setiap tahapan memiliki prosesnya masing-masing sebelum campaign dapat mulai dibuka.
           </p>
@@ -77,11 +79,19 @@ export function FundraiseProcessSection() {
                       className={[
                         "grid size-8 shrink-0 place-items-center rounded-full border",
                         isHighlighted
-                          ? "border-white/70 bg-white/10 text-white"
-                          : "border-brand-500/40 bg-brand-50 text-brand-500",
+                          ? "border-white/70 bg-white/10"
+                          : "border-brand-500/40 bg-brand-50",
                       ].join(" ")}
                     >
-                      <Icon name="heart-hand" size={15} />
+                      <img
+                        src={
+                          isHighlighted
+                            ? "/images/donduu-icon.svg"
+                            : "/images/dondu-icon.svg"
+                        }
+                        alt=""
+                        className="size-[17px] object-contain"
+                      />
                     </span>
 
                     <span className="text-[13px] font-semibold whitespace-nowrap sm:text-[13.5px]">

@@ -1,5 +1,17 @@
+/* Gradasi hero mengikuti halaman Bantuan: gelap di kiri-atas → mint di
+   kanan-bawah plus glow mint di kanan-atas. */
 .how-hero-surface {
-  background-image: linear-gradient(112deg, #068682 0%, #06865d 56%, #02593d 100%);
+  background-image:
+    radial-gradient(circle at 86% 12%, rgba(1, 202, 138, 0.9), transparent 55%),
+    linear-gradient(135deg, #05724f 0%, #06865d 48%, #01ca8a 100%);
+}
+
+/* Titik-titik halus di atas gradasi hero, mengikuti pola halaman Bantuan. */
+.how-hero-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+  animation: how-dots-drift 18s linear infinite;
+  will-change: background-position;
 }
 
 .how-start-card {
@@ -35,16 +47,17 @@
 }
 
 .how-cta-surface {
-  background-image: linear-gradient(105deg, #00cd8c 0%, #06865d 100%);
+  background-image: linear-gradient(to right, #058d62 0%, #01ca8a 100%);
   box-shadow: 0 10px 30px -10px rgba(6, 58, 43, 0.35);
 }
 
 .how-prefooter-fade {
   background-image: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0) 32%,
-    rgba(6, 134, 93, 0.35) 68%,
-    #06865d 100%
+    #fbfbfb 0%,
+    #fbfbfb 55%,
+    #eaf7f2 82%,
+    #d4efe5 100%
   );
 }
 
@@ -72,11 +85,11 @@
   0%,
   100% {
     transform: scaleX(1);
-    opacity: 0.72;
+    opacity: 0.95;
   }
   50% {
     transform: scaleX(0.92);
-    opacity: 0.48;
+    opacity: 0.62;
   }
 }
 
@@ -110,6 +123,15 @@
   }
 }
 
+@keyframes how-dots-drift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 20px 20px;
+  }
+}
+
 .how-float-slow {
   animation: howFloatSlow 6s ease-in-out infinite;
 }
@@ -132,4 +154,16 @@
 
 .how-arrow-nudge {
   animation: howArrowNudge 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how-hero-dots,
+  .how-float-slow,
+  .how-float-reverse,
+  .how-shadow-breathe,
+  .how-cursor-blink,
+  .how-progress-shimmer,
+  .how-arrow-nudge {
+    animation: none !important;
+  }
 }
