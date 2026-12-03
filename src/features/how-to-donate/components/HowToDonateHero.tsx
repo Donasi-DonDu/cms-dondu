@@ -31,18 +31,15 @@ export function HowToDonateHero() {
       {/* Titik-titik halus di atas gradasi, mengikuti halaman Bantuan */}
       <div aria-hidden="true" className="how-hero-dots absolute inset-0" />
 
-      {/* Lapisan aksen lingkaran bercahaya seperti di Figma */}
+      {/* Lapisan aksen lingkaran bercahaya seperti di Figma: 2 buletan —
+          di belakang judul & di sebelah kanan. */}
       <div
         aria-hidden="true"
-        className="how-float-slow pointer-events-none absolute top-[-6rem] right-[24%] size-[22rem] rounded-full bg-white/10"
+        className="how-float-slow pointer-events-none absolute top-[20%] right-[20%] size-[140px] rounded-full bg-white/10"
       />
       <div
         aria-hidden="true"
-        className="how-float-reverse pointer-events-none absolute top-[14%] right-[-14rem] size-[36rem] rounded-full bg-white/8"
-      />
-      <div
-        aria-hidden="true"
-        className="how-float-slow pointer-events-none absolute bottom-[-6rem] left-[10%] size-[9rem] rounded-full bg-white/10"
+        className="how-float-reverse pointer-events-none absolute top-[26%] right-[-14rem] size-[27rem] rounded-full bg-white/8"
       />
 
       <div className="container-x relative flex min-h-[16.5rem] items-center justify-between gap-8 py-5 sm:min-h-[18rem] sm:py-6 lg:min-h-[19.5rem] lg:py-7">

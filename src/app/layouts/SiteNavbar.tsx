@@ -1,3 +1,4 @@
+
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { MouseEvent } from "react";
@@ -273,6 +274,7 @@ export function SiteNavbar({
     setSearchHistory(clearSearchHistory());
   };
 
+  // Navigasi menu utama.
   const handleNavClick = (
     event: MouseEvent<HTMLAnchorElement>,
     link: SiteNavLink,
@@ -285,8 +287,10 @@ export function SiteNavbar({
       return;
     }
 
+    // Dari halaman lain, kembali ke Beranda tanpa hash.
+    // LandingPage akan mengatur scroll ke posisi paling atas.
     if (!isLanding) {
-      navigate(`/${link.hash ?? ""}`);
+      navigate("/");
       return;
     }
 
@@ -374,7 +378,13 @@ export function SiteNavbar({
           )}
 
           {hasSuggestions && (
-            <div className={hasHistory ? "mt-0.5 flex flex-col gap-0.5" : "flex flex-col gap-0.5"}>
+            <div
+              className={
+                hasHistory
+                  ? "mt-0.5 flex flex-col gap-0.5"
+                  : "flex flex-col gap-0.5"
+              }
+            >
               {apiSuggestions.map((item) => (
                 <button
                   key={`suggest-${item}`}
@@ -403,7 +413,9 @@ export function SiteNavbar({
 
           {hasHistory && (
             <div className="mt-1 flex items-center justify-between border-t border-line/60 px-3 pt-2 pb-1">
-              <span className="text-[10.5px] text-muted">Pencarian Terbaru</span>
+              <span className="text-[10.5px] text-muted">
+                Pencarian Terbaru
+              </span>
               <button
                 type="button"
                 onClick={handleClearHistory}
@@ -452,7 +464,10 @@ export function SiteNavbar({
                     ref={(node) => {
                       navLinkRefs.current[link.label] = node;
                     }}
-                    href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
+                    href={
+                      link.to ??
+                      (isLanding ? link.hash : `/${link.hash ?? ""}`)
+                    }
                     onClick={(event) => handleNavClick(event, link)}
                     className={[
                       "inline-flex h-full items-center whitespace-nowrap pt-[3px] text-[13px] transition-colors duration-300",
@@ -683,7 +698,10 @@ export function SiteNavbar({
                 return (
                   <a
                     key={link.label}
-                    href={link.to ?? (isLanding ? link.hash : `/${link.hash ?? ""}`)}
+                    href={
+                      link.to ??
+                      (isLanding ? link.hash : `/${link.hash ?? ""}`)
+                    }
                     onClick={(event) => handleNavClick(event, link)}
                     className={[
                       "rounded-xl px-3 py-2.5 text-[13px] transition",

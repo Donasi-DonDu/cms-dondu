@@ -1,7 +1,5 @@
-
 import { JOURNEY_STEPS } from '@/features/landing/data/donation'
 import type { JourneyStep } from '@/features/landing/types'
-import { Blob } from '@/shared/components/ui/Blob'
 import { Icon } from '@/shared/components/ui/Icon'
 import { SectionHeading } from '@/features/landing/components/SectionHeading'
 import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
@@ -62,12 +60,6 @@ export function DonationInfoSection() {
   return (
     <section id="transparansi" className="relative scroll-mt-24 py-14 sm:py-16">
       <div className="absolute inset-0 -z-10 bg-soft" aria-hidden="true" />
-
-      <Blob tone="soft" edge="left" className="top-[-6rem] left-[-16rem] size-[40rem]" />
-      <Blob tone="mint" edge="left" className="top-[26rem] left-[-14rem] size-[24rem]" />
-      <Blob tone="soft" edge="right" className="top-[24rem] right-[-12rem] size-[28rem]" />
-      <Blob tone="mint" edge="left" className="bottom-[-10rem] left-[-9rem] size-[24rem]" />
-      <Blob tone="soft" edge="right" className="right-[-8rem] bottom-[-9rem] size-[26rem]" />
 
       <div className="container-x relative">
         <ScrollReveal direction="up">

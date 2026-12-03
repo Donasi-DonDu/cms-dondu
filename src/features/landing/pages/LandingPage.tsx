@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "@/styles/landing.css";
@@ -19,17 +20,9 @@ import { CTASection } from "@/features/landing/components/CTASection";
 
 import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
 
-/**
- * Landing Page DONDU.
- *
- * Navbar dan CTASection tetap mengarahkan pengguna ke rute login/register.
- * Tombol "Donasi Sekarang" pada card kampanye memakai useDonationFlow:
- * belum login → modal Login diperlukan.
- * sudah login → modal pilihan Donasi Uang / Barang.
- */
 export default function LandingPage() {
   const navigate = useNavigate();
-  const { hash } = useLocation();
+  const { pathname, hash } = useLocation();
 
   const [query, setQuery] = useState("");
 
@@ -40,14 +33,19 @@ export default function LandingPage() {
     closeLoginRequired,
   } = useDonationFlow();
 
-  // Halaman lain (mis. katalog) bisa menautkan ke section landing lewat hash.
+  // Mengatur posisi scroll ketika berpindah halaman atau section.
   useEffect(() => {
-    if (!hash) return;
+    if (hash && hash !== "#beranda") {
+      document
+        .querySelector(hash)
+        ?.scrollIntoView({ behavior: "auto", block: "start" });
 
-    document
-      .querySelector(hash)
-      ?.scrollIntoView({ behavior: "auto", block: "start" });
-  }, [hash]);
+      return;
+    }
+
+    // Beranda selalu dimulai dari posisi paling atas.
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [pathname, hash]);
 
   const openAuth = useCallback(
     (mode: AuthMode) => {
@@ -91,14 +89,12 @@ export default function LandingPage() {
 
       <SiteFooter containerClassName="container-x" />
 
-      {/* Modal ketika pengguna belum login */}
       <LoginRequiredModal
         isOpen={isLoginRequiredOpen}
         onClose={closeLoginRequired}
         action="berdonasi"
       />
 
-      {/* Modal pilihan Donasi Uang dan Donasi Barang */}
       {modals}
     </div>
   );

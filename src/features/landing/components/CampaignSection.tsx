@@ -4,7 +4,6 @@ import { CAMPAIGNS, CATEGORIES, FEATURED_IDS } from '@/shared/constants/campaign
 import type { Campaign, CategoryFilter } from '@/shared/types'
 import { CampaignCard } from '@/shared/components/ui/CampaignCard'
 import { CampaignCarousel } from '@/features/landing/components/CampaignCarousel'
-import { Blob } from '@/shared/components/ui/Blob'
 import { Icon } from '@/shared/components/ui/Icon'
 import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
 
@@ -43,9 +42,6 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
 
   return (
     <section id="kampanye" className="relative scroll-mt-24 pt-14 pb-10 sm:pt-20 sm:pb-12">
-      <Blob tone="strong" edge="left" className="bottom-[-7rem] left-[-14rem] size-[34rem]" />
-      <Blob tone="soft" edge="right" className="right-[-16rem] bottom-[-2rem] size-[36rem]" />
-
       <div className="container-x">
         <ScrollReveal direction="up">
           <div className="flex flex-wrap items-end justify-between gap-4">

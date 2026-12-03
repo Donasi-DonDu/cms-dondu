@@ -79,35 +79,38 @@ function isFaqCategory(id: string, title: string, description: string): boolean 
 export function HelpHero() {
   return (
     <section
-      className="relative overflow-hidden"
+      className="relative"
       aria-labelledby="help-hero-title"
     >
-      <div className="help-hero-surface absolute inset-0" aria-hidden="true" />
-      <div className="help-hero-dots absolute inset-0" aria-hidden="true" />
-
+      {/* Latar hijau tetap pada posisi yang sudah disesuaikan */}
       <div
-        className="help-orb-float pointer-events-none absolute top-[-9rem] right-[-7rem] size-[26rem] rounded-full bg-white/10"
+        className="pointer-events-none absolute inset-x-0 top-0 bottom-20 overflow-hidden sm:bottom-24"
         aria-hidden="true"
-      />
-      <div
-        className="help-orb-float-reverse pointer-events-none absolute bottom-[-14rem] left-[-9rem] size-[30rem] rounded-full bg-white/5"
-        aria-hidden="true"
-      />
+      >
+        <div className="help-hero-surface absolute inset-0" />
+        <div className="help-hero-dots absolute inset-0" />
 
-      <div className="container-x relative pt-14 pb-9 text-center sm:pt-20 lg:pt-24">
+        {/* Buletan kanan-atas */}
+        <div className="help-orb-float absolute top-[-0.5rem] right-[-2rem] size-[15rem] rounded-full bg-white/10" />
+        {/* Buletan kiri */}
+        <div className="help-orb-float-reverse absolute top-[8.5rem] left-[-11.3rem] size-[15rem] rounded-full bg-white/5" />
+      </div>
+
+      <div className="container-x relative z-10 pt-10 pb-6 text-center sm:pt-14 sm:pb-7 lg:pt-16">
         <h1
           id="help-hero-title"
-          className="mx-auto max-w-3xl text-[26px] leading-tight font-bold text-white sm:text-[34px] lg:text-[40px]"
+          className="mx-auto max-w-3xl text-[25px] leading-tight font-bold text-white sm:text-[32px] lg:text-[38px]"
         >
           Ada yang Bisa Kami Bantu?
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-[12.5px] leading-relaxed text-white/85 sm:text-[13.5px]">
+        <p className="mx-auto mt-3 max-w-xl text-[12px] leading-relaxed text-white/85 sm:text-[13px]">
           Temukan jawaban, panduan, dan bantuan terkait penggunaan Dondu.
         </p>
       </div>
 
-      <div className="container-x relative pb-14 sm:pb-16">
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+      {/* 4 kartu diturunkan lebih jauh ke bawah */}
+      <div className="container-x relative z-10 mt-6 pb-12 sm:mt-8 sm:pb-14">
+        <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
           {HELP_CATEGORIES.map((category, index) => {
             const isExternal = category.href.startsWith("http");
             const isAnchor = category.href.startsWith("#");
@@ -134,28 +137,28 @@ export function HelpHero() {
               : "pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/75 to-transparent";
 
             const cardClassName = useExpandedRightLayout
-              ? "group help-card-glow relative flex h-full min-h-[148px] items-center justify-between overflow-hidden rounded-2xl bg-white text-left shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-lift active:translate-y-0"
-              : "group help-card-glow flex h-full items-center justify-between gap-3 rounded-2xl bg-white p-4 sm:p-5 text-left shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-lift active:translate-y-0";
+              ? "group help-card-glow relative flex h-full min-h-[132px] items-center justify-between overflow-hidden rounded-2xl bg-white text-left shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-lift active:translate-y-0"
+              : "group help-card-glow flex h-full min-h-[132px] items-center justify-between gap-3 rounded-2xl bg-white p-3.5 sm:p-4 text-left shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-lift active:translate-y-0";
 
             const content = useExpandedRightLayout ? (
               <>
-                <div className="relative z-10 flex-1 py-4 pr-2 pl-4 sm:py-5 sm:pl-5">
-                  <h2 className="text-[14px] leading-snug font-semibold text-brand-600 transition-colors duration-200 group-hover:text-brand-500 sm:text-[15px]">
+                <div className="relative z-10 flex-1 py-3.5 pr-2 pl-3.5 sm:py-4 sm:pl-4">
+                  <h2 className="text-[13px] leading-snug font-semibold text-brand-600 transition-colors duration-200 group-hover:text-brand-500 sm:text-[14px]">
                     {category.title}
                   </h2>
-                  <p className="mt-2 text-[11.5px] leading-relaxed text-ink/75">
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-ink/75">
                     {category.description}
                   </p>
                 </div>
 
-                <div className="relative flex h-full min-h-[148px] w-[46%] shrink-0 items-center justify-center overflow-hidden sm:w-[48%]">
+                <div className="relative flex h-full min-h-[132px] w-[44%] shrink-0 items-center justify-center overflow-hidden sm:w-[46%]">
                   <img
                     src={imageSrc}
                     alt={category.title}
                     className={
                       hasGradient
                         ? "h-full w-full object-cover object-top transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-105"
-                        : "h-[96%] w-[96%] object-contain transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-105"
+                        : "h-[92%] w-[92%] object-contain transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-105"
                     }
                   />
                   {hasGradient && (
@@ -166,15 +169,15 @@ export function HelpHero() {
             ) : (
               <>
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-[14px] leading-snug font-semibold text-brand-600 transition-colors duration-200 group-hover:text-brand-500 sm:text-[15px]">
+                  <h2 className="text-[13px] leading-snug font-semibold text-brand-600 transition-colors duration-200 group-hover:text-brand-500 sm:text-[14px]">
                     {category.title}
                   </h2>
-                  <p className="mt-2 text-[11.5px] leading-relaxed text-ink/75">
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-ink/75">
                     {category.description}
                   </p>
                 </div>
 
-                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-105 sm:h-24 sm:w-20 lg:h-24 lg:w-20">
+                <div className="relative h-18 w-18 shrink-0 overflow-hidden rounded-xl transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-105 sm:h-20 sm:w-20">
                   <img
                     src={imageSrc}
                     alt={category.title}
