@@ -1,11 +1,10 @@
-
 import { Link } from "react-router-dom";
 
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 
 export function HowToDonateCtaSection() {
   return (
-    <section className="how-prefooter-fade pt-12 pb-16 sm:pt-16 sm:pb-20">
+    <section className="how-prefooter-fade border-b border-[#bfe3d7] pt-12 pb-16 sm:pt-16 sm:pb-20">
       <div className="container-x">
         <ScrollReveal direction="scale">
           <div className="how-cta-surface relative overflow-hidden rounded-[28px] px-7 py-10 sm:px-12 sm:py-14 lg:px-16 lg:py-16">
@@ -33,6 +32,7 @@ export function HowToDonateCtaSection() {
                 <img
                   src="/images/dondu-icon.svg"
                   alt=""
+                  aria-hidden="true"
                   className="size-5 object-contain transition-transform duration-300 group-hover:scale-110"
                 />
                 Lihat Campaign

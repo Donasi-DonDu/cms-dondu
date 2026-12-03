@@ -1,3 +1,4 @@
+
 import { CurvedFlowArrow } from "@/features/how-to-donate/components/CurvedFlowArrow";
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import type { DonationFlowStep } from "@/features/how-to-donate/types";
@@ -8,10 +9,6 @@ interface DonationFlowTimelineProps {
   ariaLabel: string;
 }
 
-/**
- * Daftar kartu langkah zig-zag dengan panah lengkung di antara setiap langkah.
- * Dipakai oleh seksi Donasi Uang (4 langkah) dan Donasi Barang (5 langkah).
- */
 export function DonationFlowTimeline({
   steps,
   ariaLabel,
@@ -24,42 +21,67 @@ export function DonationFlowTimeline({
       {steps.map((step, index) => {
         const isRight = index % 2 === 1;
         const isHighlighted = step.highlighted === true;
-        const hasNext = index < steps.length - 1;
+        const hasPrev = index > 0;
 
         return (
           <li
             key={step.id}
-            className="relative flex flex-col"
+            className="flex w-full flex-col items-center gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
           >
+            {/* Panah penghubung di ruang kosong samping kartu */}
+            {hasPrev && (
+              <div
+                aria-hidden="true"
+                className={[
+                  "order-1 flex flex-1 items-center justify-center",
+                  isRight ? "sm:order-1" : "sm:order-2",
+                ].join(" ")}
+              >
+                <CurvedFlowArrow
+                  variant={isRight ? "down-right" : "down-left"}
+                  className={[
+                    "size-10 shrink-0 sm:size-14 sm:rotate-0",
+                    isRight ? "rotate-90" : "-rotate-90",
+                  ].join(" ")}
+                />
+              </div>
+            )}
+
+            {/* Kartu langkah */}
             <ScrollReveal
               direction={isRight ? "right" : "left"}
               delayMs={index * 90}
-              className={isRight ? "sm:ml-auto" : "sm:mr-auto"}
+              className={[
+                "order-2 relative z-[1] w-full shrink-0 sm:w-[356px]",
+                isRight ? "sm:order-2 sm:ml-auto" : "sm:order-1 sm:mr-auto",
+              ].join(" ")}
             >
-              <div
+              <article
                 className={[
-                  "group how-flow-card flex w-full flex-col items-center rounded-[22px] px-6 py-5 text-center sm:w-[360px] sm:px-7 sm:py-6",
+                  "group how-flow-card flex min-h-[144px] w-full flex-col items-center justify-center rounded-[20px] border px-6 py-5 text-center sm:min-h-[152px] sm:px-7 sm:py-6",
                   isHighlighted
-                    ? "bg-brand-500 text-white"
-                    : "border border-line/70 bg-white text-ink",
+                    ? "border-brand-500 bg-brand-500 text-white"
+                    : "border-line/80 bg-white text-ink",
                 ].join(" ")}
               >
                 <div className="flex items-center justify-center gap-3">
                   <span
                     className={[
-                      "grid size-10 shrink-0 place-items-center rounded-full border-2 transition duration-300 group-hover:scale-110",
+                      "grid size-9 shrink-0 place-items-center rounded-full border-[1.75px] sm:size-10",
                       isHighlighted
                         ? "border-white text-white"
                         : "border-brand-500 text-brand-500",
                     ].join(" ")}
                   >
-                    <Icon name={step.icon} size={19} />
+                    <Icon name={step.icon} size={18} />
                   </span>
 
                   <h3
                     className={[
-                      "text-left text-[17px] leading-snug font-bold sm:text-[19px]",
-                      isHighlighted ? "text-white" : "text-brand-500",
+                      "text-left text-[15.5px] leading-[1.3] font-bold sm:text-[17px]",
+                      isHighlighted
+                        ? "text-white"
+                        : "text-brand-500",
                     ].join(" ")}
                   >
                     {step.title}
@@ -68,31 +90,16 @@ export function DonationFlowTimeline({
 
                 <p
                   className={[
-                    "mt-3 max-w-[290px] text-[12.5px] leading-relaxed sm:text-[13px]",
-                    isHighlighted ? "text-white/95" : "text-ink/80",
+                    "mt-2.5 max-w-[300px] text-[12px] leading-[1.6] sm:text-[12.5px]",
+                    isHighlighted
+                      ? "text-white/95"
+                      : "text-ink/80",
                   ].join(" ")}
                 >
                   {step.description}
                 </p>
-              </div>
+              </article>
             </ScrollReveal>
-
-            {hasNext ? (
-              <div
-                aria-hidden="true"
-                className={[
-                  "pointer-events-none flex justify-center py-1 sm:py-0",
-                  isRight
-                    ? "sm:absolute sm:-bottom-10 sm:right-[72px] sm:z-10"
-                    : "sm:absolute sm:-bottom-10 sm:left-[72px] sm:z-10",
-                ].join(" ")}
-              >
-                <CurvedFlowArrow
-                  variant={isRight ? "down-left" : "down-right"}
-                  className="how-arrow-nudge size-10 rotate-90 sm:size-14 sm:rotate-0"
-                />
-              </div>
-            ) : null}
           </li>
         );
       })}

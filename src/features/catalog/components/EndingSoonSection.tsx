@@ -58,7 +58,7 @@ export function EndingSoonSection({ onDonate }: EndingSoonSectionProps) {
         </div>
       </div>
 
-      <div className="footer-fade h-[90px]" aria-hidden="true" />
+      <div className="footer-fade mt-10 h-[84px] sm:mt-12 sm:h-[96px]" aria-hidden="true" />
     </section>
   );
 }

@@ -39,7 +39,7 @@ export function HelpCtaSection() {
               <img
                 src="/images/dondu-icon.svg"
                 alt=""
-                className="size-5 object-contain transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-115 group-hover:-rotate-12"
+                className="size-4 object-contain transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-115 group-hover:-rotate-12"
               />
               Hubungi Bantuan
             </a>

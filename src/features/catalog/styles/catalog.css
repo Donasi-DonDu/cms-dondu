@@ -81,9 +81,15 @@
   animation: catalog-urgent-pulse 1.8s ease-in-out infinite;
 }
 
-/* Gradasi tipis di atas footer (transisi dari latar halaman ke putih). */
+/* Gradasi transisi putih -> mint tipis di bagian bawah sebelum footer. */
 .footer-fade {
-  background-image: linear-gradient(180deg, #fbfbfb 0%, #f4f8f7 45%, #eef7f4 75%, #ffffff 100%);
+  background-image: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #f6fbf9 45%,
+    #e6f4ee 82%,
+    #d5ece2 100%
+  );
 }
 
 /* Scrollbar horizontal disembunyikan pada carousel kartu penyaluran. */
@@ -94,6 +100,23 @@
 
 .catalog-scroll-x::-webkit-scrollbar {
   display: none;
+}
+
+/* Animasi muncul halus untuk menu dropdown filter katalog. */
+.catalog-dropdown-menu {
+  transform-origin: top center;
+  animation: catalog-dropdown-in 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes catalog-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes catalog-ken-burns {
@@ -176,7 +199,8 @@
   .hero-progress-segment[data-filled='true']::after,
   .distribution-surface,
   .distribution-surface::before,
-  .catalog-urgent-dot {
+  .catalog-urgent-dot,
+  .catalog-dropdown-menu {
     animation: none !important;
   }
 }

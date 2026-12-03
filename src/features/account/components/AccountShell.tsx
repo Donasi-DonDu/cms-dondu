@@ -143,17 +143,12 @@ export function AccountShell({
                           to={item.to}
                           aria-current={isActive ? "page" : undefined}
                           className={[
-                            "group flex shrink-0 items-center gap-2.5 rounded-[5px] px-3 py-2 text-[12.5px] transition-all duration-200 hover:translate-x-1 active:scale-[0.99] lg:shrink lg:gap-3",
+                            "group flex shrink-0 items-center rounded-[5px] px-3.5 py-2.5 text-[12.5px] transition-all duration-200 hover:translate-x-1 active:scale-[0.99] lg:shrink",
                             isActive
                               ? "bg-[#edf9f6] font-medium text-ink"
                               : "font-light text-ink/85 hover:bg-[#edf9f6]/70",
                           ].join(" ")}
                         >
-                          <Icon
-                            name={item.icon}
-                            size={16}
-                            className="shrink-0 text-brand-500 transition-transform duration-200 group-hover:scale-110"
-                          />
                           <span className="truncate">{item.label}</span>
                         </Link>
                       );

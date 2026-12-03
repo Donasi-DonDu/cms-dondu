@@ -25,27 +25,21 @@ export function CurvedFlowArrow({
     );
   }
 
-  if (variant === "down-left") {
+  if (variant === "down-left" || variant === "down-right") {
     return (
       <svg
-        viewBox="0 0 64 64"
+        viewBox="0 0 24 24"
         fill="currentColor"
         aria-hidden="true"
-        className={["text-brand-500", className].filter(Boolean).join(" ")}
+        className={["text-brand-600", className].filter(Boolean).join(" ")}
       >
-        <path d="M25.5 42.5v8.2c0 1.35-1.6 2.08-2.62 1.2L6.9 38.05a1.55 1.55 0 0 1 0-2.34l15.98-13.85c1.02-.88 2.62-.15 2.62 1.2v8.2c12.6 0 21.8-4.7 26.8-16.9.34-.83 1.55-.62 1.55.28 0 15.8-10.35 27.86-28.35 27.86Z" />
+        <path
+          transform={variant === "down-left" ? "translate(24 0) scale(-1 1)" : undefined}
+          d="M4.7 3.1C5.9 7.3 8.6 9.8 13.4 9.8V6.8C13.4 5.6 14.8 5 15.8 5.8L21 11.2C22 12 22 13.4 21 14.2L15.8 19.6C14.8 20.4 13.4 19.8 13.4 18.6V15.8C7.4 15.8 3.6 11.4 3.3 4C3.25 3.1 4.25 2.6 4.7 3.1Z"
+        />
       </svg>
     );
   }
 
-  return (
-    <svg
-      viewBox="0 0 64 64"
-      fill="currentColor"
-      aria-hidden="true"
-      className={["text-brand-500", className].filter(Boolean).join(" ")}
-    >
-      <path d="M38.5 42.5v8.2c0 1.35 1.6 2.08 2.62 1.2l15.98-13.85a1.55 1.55 0 0 0 0-2.34L41.12 21.86c-1.02-.88-2.62-.15-2.62 1.2v8.2c-12.6 0-21.8-4.7-26.8-16.9-.34-.83-1.55-.62-1.55.28 0 15.8 10.35 27.86 28.35 27.86Z" />
-    </svg>
-  );
+  return null;
 }
