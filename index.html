@@ -1,12 +1,205 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>cms-dondu</title>
+    <meta name="description" content="Dondu — platform donasi uang & barang. Temukan campaign, salurkan bantuan, dan pantau donasimu." />
+    <title>Dondu — Donasi Lebih Mudah, Kebaikan Lebih Luas</title>
+    <style>
+      #dondu-preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f6f8f7;
+        color: #17211c;
+        font-family: Inter, 'Segoe UI', Arial, sans-serif;
+        transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      #dondu-preloader[data-leaving='true'] {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      #dondu-preloader * {
+        box-sizing: border-box;
+      }
+
+      #dondu-preloader .dondu-loading-card {
+        width: 250px;
+        min-height: 145px;
+        background: #fff;
+        border: 1px solid #e5e9e6;
+        border-radius: 9px;
+        box-shadow: 0 8px 25px rgba(20, 50, 35, 0.07);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 17px 20px 15px;
+      }
+
+      #dondu-preloader .dondu-flower-wrap {
+        width: 31px;
+        height: 31px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 7px;
+      }
+
+      #dondu-preloader .dondu-flower {
+        width: 29px;
+        height: 29px;
+        transform-origin: center;
+        animation: dondu-bloom 1.35s ease-in-out infinite;
+      }
+
+      #dondu-preloader .dondu-flower svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+      }
+
+      #dondu-preloader .dondu-loading-title {
+        font-size: 12px;
+        line-height: 1.2;
+        font-weight: 750;
+        color: #17211c;
+        margin: 0;
+        text-align: center;
+      }
+
+      #dondu-preloader .dondu-loading-subtitle {
+        font-size: 9px;
+        color: #7b8580;
+        margin: 4px 0 0;
+        text-align: center;
+      }
+
+      #dondu-preloader .dondu-progress {
+        width: 100%;
+        height: 3px;
+        background: #e9eeeb;
+        border-radius: 99px;
+        margin-top: 11px;
+        overflow: hidden;
+      }
+
+      #dondu-preloader .dondu-progress-bar {
+        width: 28%;
+        height: 100%;
+        background: #176b45;
+        border-radius: 99px;
+        animation: dondu-progress 1.25s ease-in-out infinite;
+      }
+
+      @keyframes dondu-bloom {
+        0% {
+          transform: scale(0.7);
+          opacity: 0.45;
+        }
+        35% {
+          transform: scale(0.9);
+          opacity: 0.78;
+        }
+        58% {
+          transform: scale(1.08);
+          opacity: 1;
+        }
+        75% {
+          transform: scale(0.98);
+          opacity: 0.9;
+        }
+        100% {
+          transform: scale(0.86);
+          opacity: 0.62;
+        }
+      }
+
+      @keyframes dondu-progress {
+        0% {
+          transform: translateX(-130%);
+        }
+        100% {
+          transform: translateX(370%);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #dondu-preloader .dondu-flower,
+        #dondu-preloader .dondu-progress-bar {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="dondu-preloader" role="status" aria-live="polite" aria-label="Memuat halaman Dondu">
+      <div class="dondu-loading-card">
+        <div class="dondu-flower-wrap">
+          <div class="dondu-flower">
+            <svg width="987" height="977" viewBox="0 0 987 977" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <g clip-path="url(#preloader_clip0)">
+                <path d="M38.7296 341C11.4561 341 -6.72629 368.273 2.36488 413.727C20.5472 541 93.2766 677.364 220.553 759.182C293.283 804.636 347.83 859.182 356.921 977.364H466.015C456.924 841 393.285 759.182 302.374 695.545C202.371 622.818 129.641 513.727 102.368 395.545C93.2766 350.091 66.0031 341 38.7296 341Z" fill="url(#preloader_paint0)" />
+                <path d="M947.848 341C975.121 341 993.304 368.273 984.212 413.727C966.03 541 893.301 677.364 766.024 759.182C693.295 804.636 638.748 859.182 629.657 977.364H520.562C529.654 841 593.292 759.182 684.204 695.545C784.207 622.818 856.936 513.727 884.21 395.545C893.301 350.091 920.574 341 947.848 341Z" fill="url(#preloader_paint1)" />
+                <path opacity="0.85" d="M138.733 431.909C166.006 541 247.827 622.818 356.921 677.364C402.377 695.546 429.65 741 438.742 795.546C384.195 750.091 311.465 713.727 247.827 668.273C175.097 613.727 129.642 522.818 138.733 431.909Z" fill="url(#preloader_paint2)" />
+                <path opacity="0.85" d="M847.845 431.909C820.571 541 738.751 622.818 629.657 677.364C584.201 695.546 556.927 741 547.836 795.546C602.383 750.091 675.112 713.727 738.751 668.273C811.48 613.727 856.936 522.818 847.845 431.909Z" fill="url(#preloader_paint3)" />
+                <path d="M493.465 681.818C493.465 681.818 148 454.545 148 227.273C148 90.9091 257.094 0 375.279 0C443.463 0 475.282 40.9091 493.465 72.7273C511.647 40.9091 543.466 0 611.65 0C729.835 0 838.929 90.9091 838.929 227.273C838.929 454.545 493.465 681.818 493.465 681.818Z" fill="url(#preloader_paint4)" />
+              </g>
+              <defs>
+                <linearGradient id="preloader_paint0" x1="0" y1="341" x2="0" y2="977.364" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#01563A" />
+                  <stop offset="1" stop-color="#06865D" />
+                </linearGradient>
+                <linearGradient id="preloader_paint1" x1="520.562" y1="341" x2="520.562" y2="977.364" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#01563A" />
+                  <stop offset="1" stop-color="#06865D" />
+                </linearGradient>
+                <linearGradient id="preloader_paint2" x1="137.58" y1="431.909" x2="137.58" y2="795.546" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#01563A" />
+                  <stop offset="1" stop-color="#06865D" />
+                </linearGradient>
+                <linearGradient id="preloader_paint3" x1="547.836" y1="431.909" x2="547.836" y2="795.546" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#01563A" />
+                  <stop offset="1" stop-color="#06865D" />
+                </linearGradient>
+                <radialGradient id="preloader_paint4" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(493.465 306.818) scale(380.011 375)">
+                  <stop stop-color="#01563A" stop-opacity="0.95" />
+                  <stop offset="0.75" stop-color="#026E4B" stop-opacity="0.9" />
+                  <stop offset="1" stop-color="#1E8262" stop-opacity="0.85" />
+                </radialGradient>
+                <clipPath id="preloader_clip0">
+                  <rect width="987" height="977" fill="white" />
+                </clipPath>
+              </defs>
+            </svg>
+          </div>
+        </div>
+        <p id="dondu-preloader-title" class="dondu-loading-title">Memuat Halaman Dondu...</p>
+        <p class="dondu-loading-subtitle">Mohon tunggu sebentar.</p>
+        <div class="dondu-progress">
+          <div class="dondu-progress-bar"></div>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var p = window.location.pathname;
+          var t = 'Memuat Halaman Dondu...';
+          if (p.indexOf('/katalog') === 0 || p.indexOf('/search') === 0) t = 'Memuat Katalog Donasi...';
+          else if (p === '/cara-berdonasi') t = 'Memuat Cara Berdonasi...';
+          else if (p === '/bantuan') t = 'Memuat Pusat Bantuan...';
+          else if (p === '/register') t = 'Memuat Halaman Daftar...';
+          else if (p === '/login') t = 'Memuat Halaman Masuk...';
+          var el = document.getElementById('dondu-preloader-title');
+          if (el) el.textContent = t;
+        })();
+      </script>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

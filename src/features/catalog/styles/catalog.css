@@ -1,0 +1,182 @@
+/*
+ * Style tambahan halaman Katalog Donasi.
+ * Font, token warna, dan utility dasar sepenuhnya mengikuti landing.css
+ * supaya halaman katalog seragam dengan bagian katalog di beranda.
+ */
+
+/* Bilah kemajuan bersegmen pada hero katalog (4 segmen, 50% terisi). */
+.hero-progress-segment {
+  position: relative;
+  overflow: hidden;
+  flex: 1 1 0%;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.38);
+}
+
+.hero-progress-segment[data-filled='true'] {
+  background-color: #ffffff;
+  transform-origin: left center;
+  animation: catalog-segment-fill 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.hero-progress-segment[data-filled='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(6, 118, 79, 0.22) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: catalog-segment-shimmer 2.8s ease-in-out infinite;
+}
+
+/* Ken Burns lambat pada gambar hero katalog. */
+.catalog-hero-ken-burns {
+  will-change: transform;
+  animation: catalog-ken-burns 24s ease-in-out infinite alternate;
+}
+
+/* Efek mengambang halus bertahap pada kartu ringkasan kanan hero. */
+.catalog-hero-float-1 {
+  will-change: transform;
+  animation: catalog-float-soft 5.5s ease-in-out 0s infinite;
+}
+
+.catalog-hero-float-2 {
+  will-change: transform;
+  animation: catalog-float-soft 5.5s ease-in-out 0.65s infinite;
+}
+
+.catalog-hero-float-3 {
+  will-change: transform;
+  animation: catalog-float-soft 5.5s ease-in-out 1.3s infinite;
+}
+
+/* Latar hijau Penyaluran Donasi: gradasi halus kiri -> kanan dengan kilau lembut. */
+.distribution-surface {
+  background-image: linear-gradient(110deg, #01593d 0%, #036d4b 42%, #068359 72%, #026343 100%);
+  background-size: 180% 180%;
+  animation: catalog-surface-shift 14s ease-in-out infinite;
+}
+
+.distribution-surface::before {
+  content: '';
+  position: absolute;
+  inset: -40% -20%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 30% 40%,
+    rgba(255, 255, 255, 0.1) 0%,
+    transparent 55%
+  );
+  animation: catalog-surface-glow 10s ease-in-out infinite alternate;
+}
+
+/* Badge mendesak pada seksi Segera Berakhir. */
+.catalog-urgent-dot {
+  animation: catalog-urgent-pulse 1.8s ease-in-out infinite;
+}
+
+/* Gradasi tipis di atas footer (transisi dari latar halaman ke putih). */
+.footer-fade {
+  background-image: linear-gradient(180deg, #fbfbfb 0%, #f4f8f7 45%, #eef7f4 75%, #ffffff 100%);
+}
+
+/* Scrollbar horizontal disembunyikan pada carousel kartu penyaluran. */
+.catalog-scroll-x {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.catalog-scroll-x::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes catalog-ken-burns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.07) translate3d(-1.2%, -0.6%, 0);
+  }
+}
+
+@keyframes catalog-float-soft {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes catalog-segment-fill {
+  0% {
+    transform: scaleX(0);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes catalog-segment-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  60%,
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+@keyframes catalog-surface-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes catalog-surface-glow {
+  0% {
+    transform: translate3d(-4%, 0, 0);
+  }
+  100% {
+    transform: translate3d(6%, 3%, 0);
+  }
+}
+
+@keyframes catalog-urgent-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-hero-ken-burns,
+  .catalog-hero-float-1,
+  .catalog-hero-float-2,
+  .catalog-hero-float-3,
+  .hero-progress-segment[data-filled='true'],
+  .hero-progress-segment[data-filled='true']::after,
+  .distribution-surface,
+  .distribution-surface::before,
+  .catalog-urgent-dot {
+    animation: none !important;
+  }
+}

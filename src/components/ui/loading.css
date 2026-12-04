@@ -1,0 +1,42 @@
+/*
+ * Animasi untuk LoadingState (denyut ikon + bar progres).
+ * Dipisah dari index.css supaya komponen mandiri, mengikuti pola
+ * auth.css yang diimpor langsung oleh komponennya.
+ */
+
+@keyframes loading-pulse {
+  0% {
+    transform: scale(0.94);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(0.94);
+  }
+}
+
+@keyframes loading-progress {
+  0% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(370%);
+  }
+}
+
+.loading-pulse {
+  transform-origin: center;
+  animation: loading-pulse 1.6s ease-in-out infinite;
+}
+
+.loading-progress {
+  animation: loading-progress 1.25s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-pulse,
+  .loading-progress {
+    animation: none;
+  }
+}
