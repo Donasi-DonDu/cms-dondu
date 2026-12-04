@@ -59,12 +59,14 @@ export function useDonationFlow() {
       <DonasiUangModal
         open={showMoney}
         onClose={closeMoney}
+        campaignId={target?.id}
         campaignTitle={target?.title}
       />
 
       <DonasiBarangModal
         open={showGoods}
         onClose={closeGoods}
+        campaignId={target?.id}
         campaignTitle={target?.title}
       />
     </>

@@ -1,15 +1,20 @@
 import { DISCLAIMER, HANDOVER_LOCATIONS } from "../data";
+import type { HandoverLocation } from "../types";
 
 interface StepLocationProps {
+  locations?: HandoverLocation[];
   locationId: string;
   error: string;
+  submitting?: boolean;
   onSelect: (id: string) => void;
   onSubmit: () => void;
 }
 
 export function StepLocation({
+  locations = HANDOVER_LOCATIONS,
   locationId,
   error,
+  submitting = false,
   onSelect,
   onSubmit,
 }: StepLocationProps) {
@@ -17,7 +22,7 @@ export function StepLocation({
     <div className="flex min-h-full flex-col justify-between pb-2">
       <div>
         <div className="space-y-2.5">
-          {HANDOVER_LOCATIONS.map((location) => {
+          {locations.map((location) => {
             const active = locationId === location.id;
 
             return (
@@ -93,10 +98,11 @@ export function StepLocation({
       <div className="mt-5">
         <button
           type="button"
+          disabled={submitting}
           onClick={onSubmit}
-          className="flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-[#07875e] text-xs font-semibold text-white transition hover:bg-[#06734f] sm:text-sm"
+          className="flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-[#07875e] text-xs font-semibold text-white transition hover:bg-[#06734f] disabled:cursor-not-allowed disabled:bg-gray-300 sm:text-sm"
         >
-          Ajukan Donasi
+          {submitting ? "Mengirim Donasi..." : "Ajukan Donasi"}
         </button>
 
         <p className="mt-2.5 text-center text-[10px] leading-relaxed text-gray-400">

@@ -4,6 +4,8 @@ import { useLocation } from "react-router-dom";
 import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
 
+import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
+
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
 import { SiteFooter } from "@/app/layouts/SiteFooter";
@@ -39,6 +41,23 @@ export default function CatalogPage() {
   const [city, setCity] = useState<string>(LOCATION_OPTIONS[0]);
   const [sort, setSort] = useState<string>(SORT_OPTIONS[0]);
   const [page, setPage] = useState(1);
+  const [sourceItems, setSourceItems] = useState<CatalogItem[]>(CATALOG_ITEMS);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    void searchCampaigns({ perPage: 32, signal: controller.signal })
+      .then((res) => {
+        if (!controller.signal.aborted && !res.fromFallback && res.items.length > 0) {
+          setSourceItems(res.items);
+        }
+      })
+      .catch(() => {
+        // Pertahankan CATALOG_ITEMS lokal saat offline atau dibatalkan.
+      });
+
+    return () => controller.abort();
+  }, []);
 
   // Landing -> "Lihat Lainnya" membuka katalog langsung pada daftar campaign.
   useEffect(() => {
@@ -52,7 +71,7 @@ export default function CatalogPage() {
     const keyword = query.trim().toLowerCase();
     const category = CATALOG_CATEGORIES[categoryIndex] ?? "Semua";
 
-    const filtered = CATALOG_ITEMS.filter((campaign) => {
+    const filtered = sourceItems.filter((campaign) => {
       const matchesCategory = category === "Semua" || campaign.category === category;
       const matchesLocation =
         city === LOCATION_OPTIONS[0] || city === "Semua Lokasi" || campaign.location === city;
@@ -76,7 +95,7 @@ export default function CatalogPage() {
     }
 
     return filtered;
-  }, [categoryIndex, city, query, sort]);
+  }, [categoryIndex, city, query, sort, sourceItems]);
 
   const totalPages = Math.max(1, Math.ceil(campaigns.length / ITEMS_PER_PAGE));
   const currentPage = Math.min(page, totalPages);
@@ -105,8 +124,8 @@ export default function CatalogPage() {
 
       <main id="konten-utama">
         <CatalogHero
-          campaign={CATALOG_ITEMS[0]}
-          onDonate={() => startDonation(CATALOG_ITEMS[0])}
+          campaign={sourceItems[0] ?? CATALOG_ITEMS[0]}
+          onDonate={() => startDonation(sourceItems[0] ?? CATALOG_ITEMS[0])}
         />
 
         <section id="katalog-donasi" className="scroll-mt-[68px] pt-14 pb-12 sm:pt-20">

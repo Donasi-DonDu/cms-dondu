@@ -257,3 +257,34 @@ export async function searchCampaigns({
     return filterFallbackCampaigns(search, page, perPage);
   }
 }
+
+/**
+ * Mengambil detail satu campaign publik dari `GET /api/campaigns/{id}`.
+ * Mengembalikan `null` bila gagal atau tidak ditemukan.
+ */
+export async function fetchCampaignById(
+  id: string,
+  signal?: AbortSignal,
+): Promise<CatalogItem | null> {
+  if (!/^\d+$/.test(id.trim())) return null;
+
+  try {
+    const response = await fetch(buildUrl(`campaigns/${id}`), {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "ngrok-skip-browser-warning": "true",
+      },
+      signal,
+    });
+
+    if (!response.ok) return null;
+    const payload = (await response.json()) as { data?: unknown };
+    return mapApiCampaign(payload?.data ?? payload, 0);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw error;
+    }
+    return null;
+  }
+}
