@@ -1,0 +1,190 @@
+import { useEffect, useState } from "react";
+
+import {
+  DISCLAIMER,
+  PAYMENT_EXPIRY_SECONDS,
+  VIRTUAL_ACCOUNT_CODE,
+  formatRupiah,
+} from "../data";
+import type { PaymentMethodId } from "../types";
+import { QrisCodeBox } from "./QrisCodeBox";
+
+interface StepPaymentCodeProps {
+  payment: PaymentMethodId;
+  summaryBankLabel: string;
+  nominal: number;
+  onPaid: () => void;
+}
+
+const MONTHS_ID = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+];
+
+/** Format detik sisa menjadi HH:MM:SS. */
+function formatCountdown(totalSeconds: number) {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return [hours, minutes, seconds]
+    .map((value) => String(value).padStart(2, "0"))
+    .join(":");
+}
+
+/** "14 November 2026  13.02 WIB" */
+function formatDueDate(date: Date) {
+  const day = date.getDate();
+  const month = MONTHS_ID[date.getMonth()];
+  const year = date.getFullYear();
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${day} ${month} ${year}  ${hours}.${minutes} WIB`;
+}
+
+/** "23:59 WIB" */
+function formatDeadline(date: Date) {
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${hours}:${minutes} WIB`;
+}
+
+/**
+ * Langkah 2: kode pembayaran beserta hitung mundur kadaluwarsa.
+ * Timer dijalankan saat komponen ini dimount (saat masuk step 2)
+ * dan berhenti otomatis saat komponen dilepas.
+ */
+export function StepPaymentCode({
+  payment,
+  summaryBankLabel,
+  nominal,
+  onPaid,
+}: StepPaymentCodeProps) {
+  const [secondsLeft, setSecondsLeft] = useState(PAYMENT_EXPIRY_SECONDS);
+  const [dueDate] = useState(
+    () => new Date(Date.now() + PAYMENT_EXPIRY_SECONDS * 1000),
+  );
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  const isExpired = secondsLeft === 0;
+
+  return (
+    <div className="flex min-h-full flex-col justify-between pb-2">
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-gray-700">Kadaluwarsa dalam</span>
+          <span
+            className={[
+              "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white",
+              isExpired ? "bg-gray-500" : "bg-red-600",
+            ].join(" ")}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="size-3.5"
+            >
+              <circle cx="12" cy="13" r="8" />
+              <path d="M12 9v4l2.5 2.5" strokeLinecap="round" />
+              <path d="M9.5 3h5" strokeLinecap="round" />
+            </svg>
+            {isExpired ? "Kedaluwarsa" : formatCountdown(secondsLeft)}
+          </span>
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-gray-700">Jatuh tempo pada</span>
+          <span className="font-semibold text-gray-900">
+            {formatDueDate(dueDate)}
+          </span>
+        </div>
+
+        <div className="mt-3.5">
+          {payment === "qris" ? (
+            <QrisCodeBox />
+          ) : (
+            <div className="rounded-xl bg-[#eaf8f3] px-4 py-6 text-center">
+              <p className="text-xl font-bold tracking-wider text-gray-900 sm:text-2xl">
+                {VIRTUAL_ACCOUNT_CODE}
+              </p>
+              <p className="mt-1.5 text-[11px] font-medium text-[#07875e]">
+                Silakan selesaikan pembayaran pada kanal yang dipilih.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <p className="mt-4 text-xs font-medium text-gray-700">Ringkasan</p>
+
+        <div className="mt-2 rounded-xl border border-dashed border-gray-300 bg-white px-4 py-3 text-xs">
+          <div className="flex items-center justify-between text-gray-500">
+            <span>Bank</span>
+            <span className="font-semibold text-gray-800">
+              {summaryBankLabel}
+            </span>
+          </div>
+
+          <div className="mt-2 flex items-center justify-between text-gray-500">
+            <span>Nominal</span>
+            <span className="font-medium text-gray-800">
+              {formatRupiah(nominal)}
+            </span>
+          </div>
+
+          {payment !== "qris" && (
+            <div className="mt-2 flex items-center justify-between text-gray-500">
+              <span>Virtual Account</span>
+              <span className="font-semibold text-gray-800">
+                {VIRTUAL_ACCOUNT_CODE}
+              </span>
+            </div>
+          )}
+
+          <div className="mt-2 flex items-center justify-between text-gray-500">
+            <span>Batas Pembayaran</span>
+            <span className="font-semibold text-gray-800">
+              {formatDeadline(dueDate)}
+            </span>
+          </div>
+
+          <div className="mt-3 flex items-center justify-between border-t border-gray-200 pt-2.5 text-sm font-bold text-gray-900">
+            <span>Total</span>
+            <span>{formatRupiah(nominal)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4">
+        <button
+          type="button"
+          onClick={onPaid}
+          disabled={isExpired}
+          className="flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-[#07875e] text-xs font-semibold text-white transition hover:bg-[#06734f] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:hover:bg-gray-300 sm:text-sm"
+        >
+          Saya Sudah Membayar
+        </button>
+
+        <p className="mt-2.5 text-center text-[10px] leading-relaxed text-gray-400">
+          {DISCLAIMER}
+        </p>
+      </div>
+    </div>
+  );
+}

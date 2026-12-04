@@ -1,13 +1,13 @@
 import { useState } from "react";
 
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 
 export function FundraiseCtaSection() {
   const [showNotice, setShowNotice] = useState(false);
 
   return (
-    <section className="relative overflow-hidden pt-12 pb-16 sm:pt-16 sm:pb-24">
-      {/* Foto lembut di sisi kiri memudar ke #FBFBFB seperti pada desain */}
+    <section className="relative overflow-hidden bg-white pt-10 pb-16 sm:pt-14 sm:pb-24">
+      {/* Foto lembut di sisi kiri memudar ke putih seperti di Figma */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 left-0 hidden w-[55%] lg:block"
@@ -16,27 +16,22 @@ export function FundraiseCtaSection() {
           src="/how-to-donate/donasi-uang.jpg"
           alt=""
           loading="lazy"
-          className="size-full object-cover object-left opacity-45"
+          className="size-full object-cover object-left opacity-50"
         />
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(251,251,251,0.18)_0%,rgba(251,251,251,0.55)_48%,#fbfbfb_88%)]" />
-        <div className="absolute inset-x-0 top-0 h-20 bg-linear-to-b from-shell to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-shell to-transparent" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,255,255,0.08)_0%,rgba(255,255,255,0.45)_45%,#ffffff_88%)]" />
+        <div className="absolute inset-x-0 top-0 h-20 bg-linear-to-b from-white to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-white to-transparent" />
       </div>
 
       <div className="container-x relative">
         <ScrollReveal direction="scale">
-          <div className="fundraise-cta-surface relative overflow-hidden rounded-[26px] px-7 py-10 sm:px-12 sm:py-14 lg:px-16 lg:py-16">
-            <div
-              aria-hidden="true"
-              className="fundraise-float-slow pointer-events-none absolute -top-24 -right-16 size-[20rem] rounded-full bg-white/10"
-            />
-
-            <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
-              <div className="max-w-xl">
-                <h2 className="text-[24px] leading-tight font-bold text-white italic sm:text-[30px] lg:text-[34px]">
+          <div className="relative overflow-hidden rounded-[22px] bg-[linear-gradient(90deg,#05875d_0%,#069c6b_52%,#14c88c_100%)] px-7 py-9 shadow-[0_14px_30px_-18px_rgba(5,135,93,0.45)] sm:px-11 sm:py-11 lg:px-14 lg:py-12">
+            <div className="relative flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center lg:gap-10">
+              <div className="max-w-2xl">
+                <h2 className="text-[22px] leading-tight font-bold text-white italic sm:text-[28px] lg:text-[31px]">
                   Punya kebutuhan yang ingin dibantu?
                 </h2>
-                <p className="mt-3.5 text-[12.5px] leading-relaxed text-white/90 sm:text-[13.5px]">
+                <p className="mt-2.5 max-w-xl text-[12.5px] leading-relaxed text-white/95 sm:text-[13px]">
                   Sampaikan kebutuhanmu melalui Dondu dan mulai proses penggalangan
                   dana setelah akunmu berhasil diverifikasi.
                 </p>
@@ -54,7 +49,7 @@ export function FundraiseCtaSection() {
               <button
                 type="button"
                 onClick={() => setShowNotice(true)}
-                className="group inline-flex h-[48px] shrink-0 items-center gap-2.5 rounded-full bg-white px-7 text-[13.5px] font-semibold text-brand-600 shadow-card transition duration-300 hover:-translate-y-0.5 hover:bg-brand-50 hover:shadow-lift active:scale-[0.98] sm:h-[52px] sm:px-8 sm:text-[14px]"
+                className="group inline-flex h-[46px] shrink-0 cursor-pointer items-center gap-2.5 rounded-full bg-white px-6 text-[13px] font-semibold text-[#05875d] shadow-sm transition duration-300 hover:-translate-y-0.5 hover:bg-brand-50 active:scale-[0.98] sm:h-[48px] sm:px-7 sm:text-[13.5px]"
               >
                 <img
                   src="/images/dondu-icon.svg"

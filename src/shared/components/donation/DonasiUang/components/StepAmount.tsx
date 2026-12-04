@@ -1,0 +1,158 @@
+import { DISCLAIMER, NOMINAL_OPTIONS, formatRupiah } from "../data";
+import type {
+  CardFields,
+  PaymentMethodId,
+  ProviderOption,
+} from "../types";
+import { PaymentMethodList } from "./PaymentMethodList";
+
+interface StepAmountProps {
+  nominal: number;
+  payment: PaymentMethodId;
+  providerId: string;
+  selectedProvider: ProviderOption | null;
+  searchQuery: string;
+  isExpanded: boolean;
+  isCreditCardValid: boolean;
+  filteredProviders: ProviderOption[];
+  card: CardFields;
+  onNominalChange: (value: number) => void;
+  onSelectMethod: (id: PaymentMethodId) => void;
+  onSelectProvider: (id: string) => void;
+  onSearchChange: (value: string) => void;
+  onExpand: () => void;
+  onCardChange: (key: keyof CardFields, value: string) => void;
+  onContinue: () => void;
+}
+
+export function StepAmount({
+  nominal,
+  payment,
+  providerId,
+  selectedProvider,
+  searchQuery,
+  isExpanded,
+  isCreditCardValid,
+  filteredProviders,
+  card,
+  onNominalChange,
+  onSelectMethod,
+  onSelectProvider,
+  onSearchChange,
+  onExpand,
+  onCardChange,
+  onContinue,
+}: StepAmountProps) {
+  return (
+    <div className="pb-2">
+      {/* Nominal Input */}
+      <label
+        htmlFor="donasi-nominal"
+        className="block text-xs font-medium text-gray-800 sm:text-[13px]"
+      >
+        Nominal Donasi
+      </label>
+
+      <div className="mt-2 flex h-10 items-center rounded-lg border border-gray-300 bg-white px-3 transition focus-within:border-[#07875e]">
+        <span className="mr-1.5 text-xs font-medium text-gray-400">Rp</span>
+        <input
+          id="donasi-nominal"
+          type="number"
+          min="0"
+          step="1000"
+          value={nominal === 0 ? "" : nominal}
+          onChange={(e) => {
+            const raw = e.target.value;
+            if (raw === "") {
+              onNominalChange(0);
+              return;
+            }
+            onNominalChange(Math.max(0, Math.floor(Number(raw))));
+          }}
+          placeholder="0"
+          className="w-full border-none bg-transparent text-xs font-medium text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-0 sm:text-sm"
+        />
+      </div>
+
+      <p className="mt-1.5 text-[11px] text-gray-400">
+        Masukkan nominal tanpa titik atau koma.
+      </p>
+
+      {/* Preset Nominal Grid */}
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {NOMINAL_OPTIONS.map((amount) => {
+          const active = nominal === amount;
+          return (
+            <button
+              key={amount}
+              type="button"
+              onClick={() => onNominalChange(amount)}
+              className={[
+                "flex h-9 items-center justify-center rounded-lg border text-xs font-medium transition",
+                active
+                  ? "border-[#07875e] bg-[#07875e]/5 text-[#07875e]"
+                  : "border-gray-300 bg-white text-gray-700 hover:border-[#07875e] hover:text-[#07875e]",
+              ].join(" ")}
+            >
+              {formatRupiah(amount)}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Payment Method Header */}
+      <p className="mt-5 text-xs font-medium text-gray-800 sm:text-[13px]">
+        Pilih Metode Pembayaran
+      </p>
+
+      <PaymentMethodList
+        payment={payment}
+        providerId={providerId}
+        selectedProvider={selectedProvider}
+        searchQuery={searchQuery}
+        isExpanded={isExpanded}
+        isCreditCardValid={isCreditCardValid}
+        filteredProviders={filteredProviders}
+        card={card}
+        onSelectMethod={onSelectMethod}
+        onSelectProvider={onSelectProvider}
+        onSearchChange={onSearchChange}
+        onExpand={onExpand}
+        onCardChange={onCardChange}
+      />
+
+      {/* Summary Box */}
+      <div className="mt-4 rounded-xl bg-[#eaf8f3] px-4 py-3.5">
+        <div className="flex items-center justify-between text-xs text-gray-500">
+          <span>Donasi</span>
+          <span className="font-medium text-gray-800">
+            {formatRupiah(nominal)}
+          </span>
+        </div>
+
+        <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
+          <span>Biaya Layanan</span>
+          <span className="font-medium text-gray-800">Rp 0</span>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between border-t border-gray-300/80 pt-3 text-sm font-bold text-gray-900">
+          <span>Total</span>
+          <span>{formatRupiah(nominal)}</span>
+        </div>
+      </div>
+
+      {/* CTA Button */}
+      <button
+        type="button"
+        onClick={onContinue}
+        className="mt-4 flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-[#07875e] text-xs font-semibold text-white transition hover:bg-[#06734f] sm:text-sm"
+      >
+        Lanjutkan Pembayaran
+      </button>
+
+      <p className="mt-2.5 text-center text-[10px] leading-relaxed text-gray-400">
+        {DISCLAIMER}
+      </p>
+    </div>
+  );
+}

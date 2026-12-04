@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CAMPAIGNS, CATEGORIES, FEATURED_IDS } from '@/features/landing/data/campaigns'
-import type { Campaign, CategoryFilter } from '@/features/landing/types'
-import { CampaignCard } from '@/features/landing/components/shared/CampaignCard'
-import { CampaignCarousel } from '@/features/landing/components/shared/CampaignCarousel'
-import { Blob } from '@/features/landing/components/shared/Blob'
-import { Icon } from '@/features/landing/components/shared/Icon'
-import { ScrollReveal } from '@/components/ui/ScrollReveal'
+import { CAMPAIGNS, CATEGORIES, FEATURED_IDS } from '@/shared/constants/campaigns'
+import type { Campaign, CategoryFilter } from '@/shared/types'
+import { CampaignCard } from '@/shared/components/ui/CampaignCard'
+import { CampaignCarousel } from '@/features/landing/components/CampaignCarousel'
+import { Icon } from '@/shared/components/ui/Icon'
+import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
 
 interface CampaignSectionProps {
   query: string
@@ -43,9 +42,6 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
 
   return (
     <section id="kampanye" className="relative scroll-mt-24 pt-14 pb-10 sm:pt-20 sm:pb-12">
-      <Blob tone="strong" edge="left" className="bottom-[-7rem] left-[-14rem] size-[34rem]" />
-      <Blob tone="soft" edge="right" className="right-[-16rem] bottom-[-2rem] size-[36rem]" />
-
       <div className="container-x">
         <ScrollReveal direction="up">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -71,7 +67,7 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
         </ScrollReveal>
 
         <div
-          className="no-scrollbar mt-5 flex gap-2.5 overflow-x-auto pb-1"
+          className="no-scrollbar -mx-1 mt-3 flex gap-2.5 overflow-x-auto overflow-y-visible px-1 py-2"
           role="group"
           aria-label="Filter kategori campaign"
         >
@@ -85,7 +81,7 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
                 aria-pressed={isActive}
                 onClick={() => setFilter(item.id)}
                 className={[
-                  'shrink-0 cursor-pointer rounded-full border px-4 py-2 text-[11.5px] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95',
+                  'inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border px-4 py-2 text-[11.5px] leading-none transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95',
                   isActive
                     ? 'border-brand-500 bg-brand-500 font-medium text-white shadow-xs'
                     : 'border-line bg-white text-ink/70 hover:border-brand-300 hover:text-brand-600',
@@ -98,7 +94,7 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
         </div>
 
         {campaigns.length > 0 ? (
-          <div className="mt-7 grid gap-5 lg:grid-cols-2 lg:gap-6">
+          <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:gap-6">
             {campaigns.map((campaign, index) => (
               <ScrollReveal
                 key={campaign.id}

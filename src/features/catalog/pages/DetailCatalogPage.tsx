@@ -2,16 +2,16 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 
-import "@/features/landing/styles/landing.css";
+import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
 
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { SiteNavbar } from "@/components/layout/SiteNavbar";
-import { SiteFooter } from "@/components/layout/SiteFooter";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
+import { SiteNavbar } from "@/app/layouts/SiteNavbar";
+import { SiteFooter } from "@/app/layouts/SiteFooter";
 
-import { Icon } from "@/features/landing/components/shared/Icon";
-import { CAMPAIGNS, CATEGORIES } from "@/features/landing/data/campaigns";
-import type { Campaign } from "@/features/landing/types";
+import { Icon } from "@/shared/components/ui/Icon";
+import { CAMPAIGNS, CATEGORIES } from "@/shared/constants/campaigns";
+import type { Campaign } from "@/shared/types";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import type { CatalogItem } from "@/features/catalog/types";
 
@@ -31,8 +31,8 @@ import { CommentSection } from "@/features/catalog/components/detail/CommentSect
 import { HistoryListCard } from "@/features/catalog/components/detail/HistoryListCard";
 import { RelatedCampaignsSection } from "@/features/catalog/components/detail/RelatedCampaignsSection";
 
-import DonationModal from "@/features/catalog/components/DonationModal";
-import { DonasiUangModal } from "@/features/catalog/components/detail/DonasiUangModal";
+import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
+import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
 
 const DETAIL_GRID =
   "grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)] lg:gap-8";
@@ -53,8 +53,7 @@ export default function DetailCatalogPage() {
   const { id } = useParams<{ id: string }>();
 
   const [query, setQuery] = useState("");
-  const [showDonationModal, setShowDonationModal] = useState(false);
-  const [showMoneyModal, setShowMoneyModal] = useState(false);
+  const donation = useDonationFlow();
 
   const landingCampaign = CAMPAIGNS.find((item) => item.id === id);
 
@@ -76,7 +75,7 @@ export default function DetailCatalogPage() {
         .map(toCatalogItem)
     : CATALOG_ITEMS.filter((item) => item.id !== campaign.id).slice(0, 3);
 
-  const handleDonate = () => setShowDonationModal(true);
+  const handleDonate = () => donation.start(campaign);
 
   return (
     <div className="landing-root catalog-root">
@@ -251,26 +250,13 @@ export default function DetailCatalogPage() {
 
       <SiteFooter containerClassName="container-x" />
 
-      {/* Modal pilihan jenis donasi */}
-      {showDonationModal && (
-        <DonationModal
-          onClose={() => setShowDonationModal(false)}
-          onSelect={(type) => {
-            setShowDonationModal(false);
-
-            if (String(type).toLowerCase().includes("uang")) {
-              setShowMoneyModal(true);
-            }
-          }}
-        />
-      )}
-
-      {/* Modal Donasi Uang */}
-      <DonasiUangModal
-        open={showMoneyModal}
-        onClose={() => setShowMoneyModal(false)}
-        campaignTitle={campaign.title}
+      {/* Belum login → modal "Login diperlukan"; sudah login → pilihan jenis donasi */}
+      <LoginRequiredModal
+        isOpen={donation.isLoginRequiredOpen}
+        onClose={donation.closeLoginRequired}
+        action="berdonasi"
       />
+      {donation.modals}
     </div>
   );
 }

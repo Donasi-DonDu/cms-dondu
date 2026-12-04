@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Icon } from "@/features/landing/components/shared/Icon";
-import { STORAGE_KEYS } from "@/lib/constants";
-import { LoginRequiredModal } from "@/components/ui/LoginRequiredModal";
+import { Icon } from "@/shared/components/ui/Icon";
+import { STORAGE_KEYS } from "@/shared/constants/storage";
+import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
 
 export function CommentSection() {
   const [value, setValue] = useState("");

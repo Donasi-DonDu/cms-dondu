@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "@/shared/components/ui/Modal";
 import type { LegalSection } from "@/features/auth/data/terms";
 
 interface LegalModalProps {

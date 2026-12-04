@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 
-import "@/features/landing/styles/landing.css";
+import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
 
-import type { AuthMode, LandingPageProps } from "@/features/landing/types";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteNavbar } from "@/components/layout/SiteNavbar";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
+import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
+import { SiteFooter } from "@/app/layouts/SiteFooter";
+import { SiteNavbar } from "@/app/layouts/SiteNavbar";
+import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
 import { CatalogHero } from "@/features/catalog/components/CatalogHero";
 import { CatalogFilters } from "@/features/catalog/components/CatalogFilters";
-import { CampaignCard } from "@/features/landing/components/shared/CampaignCard";
+import { CampaignCard } from "@/shared/components/ui/CampaignCard";
 import { Pagination } from "@/features/catalog/components/Pagination";
 import { DistributionSection } from "@/features/catalog/components/DistributionSection";
 import { EndingSoonSection } from "@/features/catalog/components/EndingSoonSection";
@@ -23,36 +24,21 @@ import {
 } from "@/features/catalog/data/catalog";
 import type { CatalogItem } from "@/features/catalog/types";
 
-interface AuthState {
-  isOpen: boolean;
-  mode: AuthMode;
-}
-
-export default function CatalogPage({ onOpenAuth, AuthModal }: LandingPageProps) {
+export default function CatalogPage() {
   const location = useLocation();
 
-  const [auth, setAuth] = useState<AuthState>({ isOpen: false, mode: "login" });
+  const {
+    start: startDonation,
+    modals,
+    isLoginRequiredOpen,
+    closeLoginRequired,
+  } = useDonationFlow();
+
   const [query, setQuery] = useState("");
   const [categoryIndex, setCategoryIndex] = useState(0);
   const [city, setCity] = useState<string>(LOCATION_OPTIONS[0]);
   const [sort, setSort] = useState<string>(SORT_OPTIONS[0]);
   const [page, setPage] = useState(1);
-
-  const openAuth = useCallback(
-    (mode: AuthMode) => {
-      setAuth({ isOpen: true, mode });
-      onOpenAuth?.(mode);
-    },
-    [onOpenAuth],
-  );
-
-  const closeAuth = useCallback(() => {
-    setAuth((current) => ({ ...current, isOpen: false }));
-  }, []);
-
-  const switchAuthMode = useCallback((mode: AuthMode) => {
-    setAuth({ isOpen: true, mode });
-  }, []);
 
   // Landing -> "Lihat Lainnya" membuka katalog langsung pada daftar campaign.
   useEffect(() => {
@@ -99,8 +85,6 @@ export default function CatalogPage({ onOpenAuth, AuthModal }: LandingPageProps)
     currentPage * ITEMS_PER_PAGE,
   );
 
-  const handleDonate = useCallback(() => openAuth("login"), [openAuth]);
-
   return (
     <div className="landing-root catalog-root">
       <a
@@ -120,7 +104,10 @@ export default function CatalogPage({ onOpenAuth, AuthModal }: LandingPageProps)
       />
 
       <main id="konten-utama">
-        <CatalogHero campaign={CATALOG_ITEMS[0]} onDonate={handleDonate} />
+        <CatalogHero
+          campaign={CATALOG_ITEMS[0]}
+          onDonate={() => startDonation(CATALOG_ITEMS[0])}
+        />
 
         <section id="katalog-donasi" className="scroll-mt-[68px] pt-14 pb-12 sm:pt-20">
           <div className="container-x">
@@ -139,7 +126,7 @@ export default function CatalogPage({ onOpenAuth, AuthModal }: LandingPageProps)
               </div>
             </ScrollReveal>
 
-            <ScrollReveal direction="up" delayMs={80}>
+            <ScrollReveal direction="up" delayMs={80} className="relative z-20">
               <CatalogFilters
                 activeCategory={categoryIndex}
                 onCategoryChange={(index) => {
@@ -167,7 +154,7 @@ export default function CatalogPage({ onOpenAuth, AuthModal }: LandingPageProps)
                     direction="up"
                     delayMs={(index % 4) * 75}
                   >
-                    <CampaignCard campaign={campaign} onDonate={handleDonate} />
+                    <CampaignCard campaign={campaign} />
                   </ScrollReveal>
                 ))}
               </div>
@@ -203,19 +190,17 @@ export default function CatalogPage({ onOpenAuth, AuthModal }: LandingPageProps)
 
         <DistributionSection />
 
-        <EndingSoonSection onDonate={handleDonate} />
+        <EndingSoonSection />
       </main>
 
       <SiteFooter containerClassName="container-x" />
 
-      {AuthModal ? (
-        <AuthModal
-          isOpen={auth.isOpen}
-          mode={auth.mode}
-          onClose={closeAuth}
-          onSwitchMode={switchAuthMode}
-        />
-      ) : null}
+      <LoginRequiredModal
+        isOpen={isLoginRequiredOpen}
+        onClose={closeLoginRequired}
+        action="berdonasi"
+      />
+      {modals}
     </div>
   );
 }

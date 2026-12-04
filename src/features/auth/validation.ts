@@ -1,4 +1,4 @@
-import { ApiError, formatError } from "@/lib/api-client";
+import { ApiError, formatError } from "@/shared/lib/api-client";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_PATTERN = /^(\+62|62|0)8\d{7,12}$/;
@@ -159,6 +159,21 @@ export function formatAuthError(
 
     if (context === "forgot-password" && error.status === 404) {
       return "Email tersebut belum terdaftar di akun Dondu.";
+    }
+
+    if (context === "register-profile") {
+      if (error.status === 409) {
+        return "Email atau nomor telepon sudah terdaftar. Silakan gunakan data lain atau masuk ke akun yang ada.";
+      }
+      if (error.status === 400 || error.status === 401) {
+        return "Sesi pendaftaran tidak valid atau sudah kedaluwarsa. Silakan daftar ulang dari awal.";
+      }
+      if (error.status === 422) {
+        return "Data yang dimasukkan tidak valid. Periksa kembali isian formulir.";
+      }
+      if (error.status && error.status >= 500) {
+        return "Terjadi gangguan pada server. Silakan coba beberapa saat lagi.";
+      }
     }
 
     return error.message;

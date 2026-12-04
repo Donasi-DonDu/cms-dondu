@@ -1,5 +1,5 @@
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
+import { Icon } from "@/shared/components/ui/Icon";
 import { DISTRIBUTIONS } from "@/features/catalog/data/catalog";
 
 /**
@@ -27,7 +27,7 @@ export function DistributionSection() {
             {DISTRIBUTIONS.map((item) => (
               <article
                 key={item.id}
-                className="group flex h-[248px] w-[430px] shrink-0 flex-col rounded-2xl bg-white p-4 text-ink shadow-card transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-lg"
+                className="group flex h-[248px] w-[min(85vw,430px)] shrink-0 flex-col rounded-2xl bg-white p-4 text-ink shadow-card transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-lg sm:w-[430px]"
               >
                 <div className="flex gap-3.5">
                   <div className="h-[76px] w-[86px] shrink-0 overflow-hidden rounded-xl">

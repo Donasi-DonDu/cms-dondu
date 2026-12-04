@@ -1,9 +1,9 @@
 import { GOODS_STEPS, MONEY_STEPS } from "@/features/landing/data/donation";
 import type { DonationStep } from "@/features/landing/types";
-import { Blob } from "@/features/landing/components/shared/Blob";
-import { Icon } from "@/features/landing/components/shared/Icon";
-import { SectionHeading } from "@/features/landing/components/shared/SectionHeading";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { Blob } from "@/shared/components/ui/Blob";
+import { Icon } from "@/shared/components/ui/Icon";
+import { SectionHeading } from "@/features/landing/components/SectionHeading";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 
 interface StepCardProps {
   step: DonationStep;
@@ -93,7 +93,7 @@ function StepperRow({ steps, direction }: StepperRowProps) {
     <div
       className={[
         "no-scrollbar -mx-5 mt-5 flex snap-x snap-mandatory scroll-pl-5 items-stretch overflow-x-auto px-5 pb-2 sm:-mx-8 sm:scroll-pl-8 sm:px-8 lg:-mx-8 lg:px-8 xl:-mx-10 xl:scroll-pl-10 xl:px-10",
-        direction === "left" ? "justify-end" : "justify-start",
+        direction === "left" ? "justify-start lg:justify-end" : "justify-start",
       ].join(" ")}
       role="list"
       aria-label={

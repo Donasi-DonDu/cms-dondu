@@ -1,12 +1,12 @@
-import { Icon } from "@/features/landing/components/shared/Icon";
-import { Button } from "@/features/landing/components/shared/Button";
-import { Progress } from "@/features/landing/components/shared/Progress";
+import { Icon } from "@/shared/components/ui/Icon";
+import { Button } from "@/shared/components/ui/Button";
+import { Progress } from "@/shared/components/ui/Progress";
 import {
   formatNumber,
   formatRupiah,
   progressPercent,
-} from "@/features/landing/components/shared/format";
-import { useSavedCampaigns } from "@/lib/hooks/useSavedCampaigns";
+} from "@/shared/utils/format";
+import { useSavedCampaigns } from "@/shared/hooks/useSavedCampaigns";
 import type { CatalogItem } from "@/features/catalog/types";
 
 interface DonationProgressCardProps {
@@ -32,7 +32,9 @@ export function DonationProgressCard({
       />
 
       <div className="p-4 sm:p-5">
-        <p className="text-[12px] font-medium text-ink">Perkembangan Donasi</p>
+        <p className="text-[12px] font-medium text-ink">
+          Perkembangan Donasi
+        </p>
 
         <Progress
           value={percent}
@@ -44,13 +46,18 @@ export function DonationProgressCard({
           <span className="text-[17px] font-bold text-brand-500">
             {formatRupiah(campaign.raised)}
           </span>
+
           <span className="text-[11.5px] text-muted">
             {percent} % dari {formatRupiah(campaign.target)}
           </span>
         </div>
 
         <Button size="md" className="mt-4 w-full" onClick={onDonate}>
-          <Icon name="heart-hand" size={15} />
+          <img
+            src="/images/donduu-icon.svg"
+            alt=""
+            className="size-4 object-contain"
+          />
           Donasi Sekarang
         </Button>
 

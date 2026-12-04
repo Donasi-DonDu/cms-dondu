@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
 
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { Icon } from "@/features/landing/components/shared/Icon";
-import { CampaignCard } from "@/features/landing/components/shared/CampaignCard";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
+import { Icon } from "@/shared/components/ui/Icon";
+import { CampaignCard } from "@/shared/components/ui/CampaignCard";
 import { ENDING_SOON } from "@/features/catalog/data/catalog";
-import type { Campaign } from "@/features/landing/types";
+import type { Campaign } from "@/shared/types";
 
 interface EndingSoonSectionProps {
   onDonate?: (campaign: Campaign) => void;
@@ -58,7 +58,7 @@ export function EndingSoonSection({ onDonate }: EndingSoonSectionProps) {
         </div>
       </div>
 
-      <div className="footer-fade h-[90px]" aria-hidden="true" />
+      <div className="footer-fade mt-10 h-[84px] sm:mt-12 sm:h-[96px]" aria-hidden="true" />
     </section>
   );
 }

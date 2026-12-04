@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { Icon } from "@/shared/components/ui/Icon";
 import type { CatalogItem } from "@/features/catalog/types";
 
 interface RelatedCampaignsSectionProps {
@@ -41,7 +41,7 @@ export function RelatedCampaignsSection({
           <Link
             key={item.id}
             to={`/katalog/${item.id}`}
-            className="group relative flex h-[190px] w-[300px] shrink-0 items-end overflow-hidden rounded-2xl bg-brand-900 sm:h-[220px] sm:w-[368px]"
+            className="group relative flex h-[190px] w-[min(82vw,300px)] shrink-0 items-end overflow-hidden rounded-2xl bg-brand-900 sm:h-[220px] sm:w-[368px]"
           >
             <img
               src={item.image}

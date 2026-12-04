@@ -1,14 +1,11 @@
 import { TESTIMONIALS } from '@/features/landing/data/testimonials'
-import { Blob } from '@/features/landing/components/shared/Blob'
-import { Icon } from '@/features/landing/components/shared/Icon'
-import { SectionHeading } from '@/features/landing/components/shared/SectionHeading'
-import { ScrollReveal } from '@/components/ui/ScrollReveal'
+import { Icon } from '@/shared/components/ui/Icon'
+import { SectionHeading } from '@/features/landing/components/SectionHeading'
+import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
 
 export function TestimonialSection() {
   return (
     <section id="testimoni" className="relative scroll-mt-24 py-16 sm:py-20">
-      <Blob tone="strong" edge="left" className="top-[18rem] left-[-17rem] size-[40rem]" />
-      <Blob tone="soft" edge="right" className="top-[14rem] right-[-12rem] size-[36rem]" />
       <div className="container-x">
         <ScrollReveal direction="up">
           <SectionHeading

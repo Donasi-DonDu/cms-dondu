@@ -1,6 +1,6 @@
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { Icon } from "@/features/landing/components/shared/Icon";
-import { SOCIAL_LINKS } from "@/features/landing/data/site";
+
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
+import { SOCIAL_LINKS } from "@/shared/constants/site";
 
 const WHATSAPP_HELP =
   SOCIAL_LINKS.find((social) => social.icon === "whatsapp")?.href ?? "#";
@@ -36,10 +36,10 @@ export function HelpCtaSection() {
               rel="noreferrer noopener"
               className="group inline-flex h-[52px] shrink-0 items-center gap-2.5 rounded-full bg-white px-8 text-[14px] font-semibold text-brand-600 shadow-card transition-[transform,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:bg-brand-50 hover:shadow-lift active:translate-y-0 active:scale-[0.98]"
             >
-              <Icon
-                name="heart-hand"
-                size={20}
-                className="text-brand-500 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-115 group-hover:-rotate-12"
+              <img
+                src="/images/dondu-icon.svg"
+                alt=""
+                className="size-4 object-contain transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-115 group-hover:-rotate-12"
               />
               Hubungi Bantuan
             </a>

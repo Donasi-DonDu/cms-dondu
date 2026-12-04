@@ -8,7 +8,7 @@
 /*
  * Base halaman auth (login & register).
  *
- * src/index.css masih memakai style bawaan template Vite
+ * src/styles/index.css masih memakai style bawaan template Vite
  * (#root dibatasi 1126px, text-align center, font system-ui).
  * Supaya halaman auth tampil full-bleed sesuai desain tanpa
  * mengubah style landing page, halaman auth dirender sebagai
@@ -42,7 +42,7 @@
       rgba(22, 143, 114, 0.65),
       rgba(212, 217, 197, 0.45)
     ),
-    url('../../../assets/hero.png');
+    url('../../../assets/images/hero.png');
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -158,4 +158,9 @@
   background-image: none !important;
   transition: background-color 99999s ease-out 0s !important;
   caret-color: #171717 !important;
+}
+
+/* Sembunyikan tombol reveal bawaan browser (Edge/IE) agar tidak ganda dengan toggle mata kustom. */
+input::-ms-reveal {
+  display: none;
 }

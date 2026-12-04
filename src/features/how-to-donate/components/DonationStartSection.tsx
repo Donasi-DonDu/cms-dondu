@@ -1,16 +1,26 @@
 import { CurvedFlowArrow } from "@/features/how-to-donate/components/CurvedFlowArrow";
 import { Frame148Mockup } from "@/features/how-to-donate/components/Frame148Mockup";
-import { ScrollReveal } from "@/features/how-to-donate/components/ScrollReveal";
+import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { START_GUIDE_STEPS } from "@/features/how-to-donate/data/howToDonate";
 import type { StartGuideStep } from "@/features/how-to-donate/types";
-import { Blob } from "@/features/landing/components/shared/Blob";
-import { Icon } from "@/features/landing/components/shared/Icon";
+import { Blob } from "@/shared/components/ui/Blob";
+import { Icon } from "@/shared/components/ui/Icon";
 
 function StartGuideCard({ step }: { step: StartGuideStep }) {
+  const isHelpStep = step.id === "pilih-bentuk";
+
   return (
     <article className="group how-start-card flex w-full flex-col items-center rounded-[22px] border border-brand-100/80 px-5 py-6 text-center sm:w-[235px]">
       <span className="grid size-12 place-items-center rounded-full bg-brand-500 text-white shadow-xs transition duration-300 group-hover:scale-110 group-hover:bg-brand-600">
-        <Icon name={step.icon} size={23} />
+        {isHelpStep ? (
+          <img
+            src="/images/donduu-icon.svg"
+            alt=""
+            className="size-5 object-contain"
+          />
+        ) : (
+          <Icon name={step.icon} size={23} />
+        )}
       </span>
 
       <h3 className="mt-4 text-[16px] leading-snug font-bold text-brand-500">
@@ -29,15 +39,15 @@ function CatalogMockupPreview() {
     <ScrollReveal
       direction="right"
       delayMs={180}
-      className="pointer-events-none relative mx-auto hidden w-full max-w-[640px] select-none lg:block"
+      className="pointer-events-none relative mx-auto hidden w-full max-w-[520px] select-none lg:block"
     >
-      <div aria-hidden="true">
-        <div className="how-float-slow">
-          <Frame148Mockup className="w-[620px] origin-center -rotate-[11.86deg] xl:w-[680px] xl:translate-x-8" />
+      <div aria-hidden="true" className="-translate-y-12 xl:-translate-y-16">
+        <div className="how-float-slow flex justify-center">
+          <Frame148Mockup className="w-[450px] origin-center -rotate-[11.86deg] xl:w-[500px] xl:translate-x-4" />
         </div>
 
         {/* Bayangan lembut di bawah mockup (Ellipse 41) */}
-        <div className="how-shadow-breathe mx-auto mt-12 h-6 w-[76%] rounded-full bg-black/22 blur-xl" />
+        <div className="how-shadow-breathe mx-auto mt-14 h-7 w-[78%] translate-x-4 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(15,23,20,0.34)_0%,rgba(15,23,20,0.16)_48%,transparent_76%)] blur-[5px] xl:mt-16 xl:translate-x-6" />
       </div>
     </ScrollReveal>
   );
@@ -47,9 +57,17 @@ export function DonationStartSection() {
   const [stepOne, stepTwo, stepThree] = START_GUIDE_STEPS;
 
   return (
-    <section className="relative overflow-hidden py-16 sm:py-20 lg:py-24">
-      <Blob tone="soft" edge="left" className="top-12 -left-48 size-[30rem]" />
-      <Blob tone="mint" edge="right" className="-right-52 -bottom-24 size-[38rem]" />
+    <section className="relative py-14 sm:py-16 lg:py-20">
+      <Blob
+        tone="soft"
+        edge="left"
+        className="top-[16rem] -left-48 size-[24rem] sm:top-[17rem] sm:-left-44 sm:size-[30rem]"
+      />
+      <Blob
+        tone="mint"
+        edge="right"
+        className="top-[20rem] -right-48 size-[28rem] sm:top-[20rem] sm:-right-52 sm:size-[44rem]"
+      />
 
       <div className="container-x relative">
         <ScrollReveal direction="up">
@@ -57,13 +75,14 @@ export function DonationStartSection() {
             <h2 className="text-[24px] leading-tight font-semibold text-brand-500 sm:text-[28px] lg:text-[32px]">
               Donasimu Dimulai dari Sini
             </h2>
+
             <p className="mt-2.5 text-[13px] text-ink/85 italic sm:text-[14.5px]">
               Ikuti langkah sederhana berikut untuk berbagi kebaikan.
             </p>
           </div>
         </ScrollReveal>
 
-        <div className="mt-10 grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
+        <div className="mt-10 grid items-start gap-10 lg:grid-cols-12 lg:gap-8">
           {/* Kolom Kiri: 3 Kartu dalam formasi segitiga */}
           <div className="lg:col-span-6">
             <div className="mx-auto max-w-[540px] lg:mx-0">
@@ -105,13 +124,15 @@ export function DonationStartSection() {
 
         {/* Section 3: Pilih Cara Kamu Membantu */}
         <ScrollReveal direction="up" delayMs={100}>
-          <div className="mx-auto mt-20 max-w-3xl text-center sm:mt-24">
+          <div className="mx-auto mt-16 max-w-3xl text-center sm:mt-20">
             <h2 className="text-[26px] leading-tight font-semibold text-brand-500 sm:text-[32px] lg:text-[36px]">
               Pilih Cara Kamu Membantu
             </h2>
+
             <p className="mt-3.5 text-[13px] leading-relaxed text-ink/85 italic sm:text-[14.5px]">
-              Setiap kebutuhan memiliki bentuk bantuan yang berbeda. Pilih untuk memberikan
-              donasi uang atau barang sesuai dengan kebutuhan campaign yang ingin kamu dukung.
+              Setiap kebutuhan memiliki bentuk bantuan yang berbeda. Pilih untuk
+              memberikan donasi uang atau barang sesuai dengan kebutuhan campaign
+              yang ingin kamu dukung.
             </p>
           </div>
         </ScrollReveal>
