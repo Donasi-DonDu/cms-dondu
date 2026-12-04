@@ -285,15 +285,25 @@
 
 /* Overlay hijau dengan gradasi khas halaman Bantuan tanpa pola titik-titik. */
 .landing-home-hero-overlay {
-  background:
-    radial-gradient(circle at 86% 12%, rgba(1, 202, 138, 0.38), transparent 55%),
-    linear-gradient(
+  background: linear-gradient(
+    90deg,
+    rgba(5, 114, 79, 0.94) 0%,
+    rgba(6, 134, 93, 0.72) 34%,
+    rgba(6, 134, 93, 0.34) 58%,
+    rgba(1, 202, 138, 0.06) 78%,
+    rgba(1, 202, 138, 0) 92%
+  );
+}
+
+@media (max-width: 767px) {
+  .landing-home-hero-overlay {
+    background: linear-gradient(
       90deg,
       rgba(5, 114, 79, 0.96) 0%,
-      rgba(6, 134, 93, 0.86) 36%,
-      rgba(6, 134, 93, 0.52) 66%,
-      rgba(1, 202, 138, 0.24) 100%
+      rgba(6, 134, 93, 0.84) 58%,
+      rgba(6, 134, 93, 0.52) 100%
     );
+  }
 }
 
 /* Ornamen lingkaran transparan. */
