@@ -26,7 +26,6 @@ export function DonasiBarangModal({
   open,
   onClose,
   onViewHistory,
-  campaignTitle = "Kampanye Donasi",
 }: DonasiBarangModalProps) {
   const [step, setStep] = useState<Step>(1);
   const [categoryId, setCategoryId] = useState<CategoryId | null>(null);
