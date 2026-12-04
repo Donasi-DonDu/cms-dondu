@@ -12,6 +12,7 @@ import { SiteFooter } from "@/app/layouts/SiteFooter";
 import { Icon } from "@/shared/components/ui/Icon";
 import { CAMPAIGNS, CATEGORIES } from "@/shared/constants/campaigns";
 import type { Campaign } from "@/shared/types";
+import { fetchCampaignById } from "@/features/catalog/api/campaignsApi";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import type { CatalogItem } from "@/features/catalog/types";
 
@@ -57,13 +58,55 @@ export default function DetailCatalogPage() {
 
   const landingCampaign = CAMPAIGNS.find((item) => item.id === id);
 
-  const campaign =
+  const localCampaign =
     CATALOG_ITEMS.find((item) => item.id === id) ??
     (landingCampaign ? toCatalogItem(landingCampaign) : undefined);
+
+  const [remoteCampaign, setRemoteCampaign] = useState<CatalogItem | null>(null);
+  const [loadingRemote, setLoadingRemote] = useState(
+    Boolean(id && /^\d+$/.test(id) && !localCampaign),
+  );
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [id]);
+
+  useEffect(() => {
+    if (!id || !/^\d+$/.test(id)) return;
+    const controller = new AbortController();
+
+    void fetchCampaignById(id, controller.signal)
+      .then((item) => {
+        if (!controller.signal.aborted && item) {
+          setRemoteCampaign(item);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoadingRemote(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [id]);
+
+  const campaign = remoteCampaign ?? localCampaign;
+
+  if (!campaign && loadingRemote) {
+    return (
+      <div className="landing-root catalog-root">
+        <SiteNavbar
+          query={query}
+          onQueryChange={setQuery}
+          containerClassName="container-x"
+        />
+        <main className="container-x py-20 text-center text-sm text-muted">
+          Memuat detail campaign...
+        </main>
+        <SiteFooter containerClassName="container-x" />
+      </div>
+    );
+  }
 
   if (!campaign) {
     return <Navigate to="/katalog" replace />;

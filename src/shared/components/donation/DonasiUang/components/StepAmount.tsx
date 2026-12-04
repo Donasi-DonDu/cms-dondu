@@ -16,6 +16,8 @@ interface StepAmountProps {
   isCreditCardValid: boolean;
   filteredProviders: ProviderOption[];
   card: CardFields;
+  submitting?: boolean;
+  error?: string | null;
   onNominalChange: (value: number) => void;
   onSelectMethod: (id: PaymentMethodId) => void;
   onSelectProvider: (id: string) => void;
@@ -35,6 +37,8 @@ export function StepAmount({
   isCreditCardValid,
   filteredProviders,
   card,
+  submitting = false,
+  error = null,
   onNominalChange,
   onSelectMethod,
   onSelectProvider,
@@ -141,13 +145,20 @@ export function StepAmount({
         </div>
       </div>
 
+      {error ? (
+        <p role="alert" className="mt-3 text-xs font-medium text-red-600">
+          {error}
+        </p>
+      ) : null}
+
       {/* CTA Button */}
       <button
         type="button"
+        disabled={submitting}
         onClick={onContinue}
-        className="mt-4 flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-[#07875e] text-xs font-semibold text-white transition hover:bg-[#06734f] sm:text-sm"
+        className="mt-4 flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-[#07875e] text-xs font-semibold text-white transition hover:bg-[#06734f] disabled:cursor-not-allowed disabled:bg-gray-300 sm:text-sm"
       >
-        Lanjutkan Pembayaran
+        {submitting ? "Memproses..." : "Lanjutkan Pembayaran"}
       </button>
 
       <p className="mt-2.5 text-center text-[10px] leading-relaxed text-gray-400">

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { createMoneyDonation } from "@/shared/api/donationsApi";
 import "../donation-illustration.css";
 import {
   EMPTY_CARD_FIELDS,
@@ -23,6 +24,8 @@ export function DonasiUangModal({
   open,
   onClose,
   onViewHistory,
+  campaignId,
+  campaignTitle = "Kampanye Donasi",
 }: DonasiUangModalProps) {
   const [step, setStep] = useState<Step>(1);
   const [nominal, setNominal] = useState(0);
@@ -31,6 +34,9 @@ export function DonasiUangModal({
   const [searchQuery, setSearchQuery] = useState("");
   const [isMethodExpanded, setIsMethodExpanded] = useState(false);
   const [card, setCard] = useState<CardFields>(EMPTY_CARD_FIELDS);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [paymentCode, setPaymentCode] = useState<string | undefined>(undefined);
 
   const resetAll = () => {
     setStep(1);
@@ -40,6 +46,9 @@ export function DonasiUangModal({
     setSearchQuery("");
     setIsMethodExpanded(false);
     setCard(EMPTY_CARD_FIELDS);
+    setSubmitting(false);
+    setSubmitError(null);
+    setPaymentCode(undefined);
   };
 
   useEffect(() => {
@@ -139,14 +148,45 @@ export function DonasiUangModal({
     setCard((prev) => ({ ...prev, [key]: value }));
   };
 
-  const handleContinuePayment = () => {
+  const handleContinuePayment = async () => {
+    if (submitting) return;
+    const effectiveNominal = nominal <= 0 ? 10000 : nominal;
     if (nominal <= 0) {
-      setNominal(10000);
+      setNominal(effectiveNominal);
     }
-    if (!provider && payment !== "qris" && payment !== "credit-card") {
-      setProvider(PAYMENT_PROVIDERS[payment][0]?.id ?? "");
+    const resolvedProvider =
+      !provider && payment !== "qris" && payment !== "credit-card"
+        ? (PAYMENT_PROVIDERS[payment][0]?.id ?? "")
+        : provider;
+    if (resolvedProvider && resolvedProvider !== provider) {
+      setProvider(resolvedProvider);
     }
-    setStep(2);
+
+    const methodLabel =
+      payment === "qris"
+        ? "qris"
+        : resolvedProvider || selectedPayment?.name || payment;
+
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const result = await createMoneyDonation({
+        campaignId,
+        amount: effectiveNominal,
+        paymentMethod: methodLabel,
+        provider: resolvedProvider || undefined,
+      });
+      setPaymentCode(result.paymentCode);
+      setStep(2);
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error
+          ? error.message
+          : "Gagal mengirim transaksi donasi. Silakan coba lagi.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const isCreditCardValid =
@@ -168,7 +208,7 @@ export function DonasiUangModal({
       onClick={handleClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Modal Donasi Uang"
+      aria-label={`Modal Donasi Uang - ${campaignTitle}`}
     >
       {/* Modal Container */}
       <div
@@ -249,6 +289,8 @@ export function DonasiUangModal({
                   isCreditCardValid={isCreditCardValid}
                   filteredProviders={filteredProviders}
                   card={card}
+                  submitting={submitting}
+                  error={submitError}
                   onNominalChange={setNominal}
                   onSelectMethod={handleSelectMethodRow}
                   onSelectProvider={handleSelectProvider}
@@ -264,6 +306,7 @@ export function DonasiUangModal({
                   payment={payment}
                   summaryBankLabel={summaryBankLabel}
                   nominal={nominal}
+                  paymentCode={paymentCode}
                   onPaid={() => setStep(3)}
                 />
               )}
