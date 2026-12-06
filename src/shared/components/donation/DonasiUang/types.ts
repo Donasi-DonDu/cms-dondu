@@ -2,6 +2,7 @@ export interface DonasiUangModalProps {
   open: boolean;
   onClose: () => void;
   onViewHistory?: () => void;
+  campaignId?: string;
   campaignTitle?: string;
 }
 

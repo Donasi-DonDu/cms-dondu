@@ -86,21 +86,26 @@ export function HowToFundraiseHero() {
       className="fundraise-hero-surface relative overflow-hidden"
       aria-labelledby="cara-galang-title"
     >
+      {/* Titik-titik halus di atas gradasi, mengikuti halaman Bantuan */}
       <div
         aria-hidden="true"
-        className="fundraise-float-slow pointer-events-none absolute -top-28 -left-24 size-[26rem] rounded-full bg-white/8"
+        className="fundraise-hero-dots pointer-events-none absolute inset-0"
       />
+
+      {/* Buletan kiri — mundur makin ke tepi */}
       <div
         aria-hidden="true"
-        className="fundraise-float-reverse pointer-events-none absolute top-14 left-[22%] size-[10rem] rounded-full bg-white/8"
+        className="fundraise-float-slow pointer-events-none absolute -top-28 -left-40 size-[26rem] rounded-full bg-white/8"
       />
+      {/* Buletan tengah — dikecilin & ditempel ke kartu mockup */}
       <div
         aria-hidden="true"
-        className="fundraise-float-reverse pointer-events-none absolute -bottom-36 left-[34%] size-[22rem] rounded-full bg-white/6"
+        className="fundraise-float-reverse pointer-events-none absolute -bottom-36 left-[50%] size-[16rem] rounded-full bg-white/6"
       />
+      {/* Buletan kanan — digeser ke bawah */}
       <div
         aria-hidden="true"
-        className="fundraise-float-slow pointer-events-none absolute -right-24 -bottom-24 size-[24rem] rounded-full bg-white/8"
+        className="fundraise-float-slow pointer-events-none absolute -right-24 -bottom-36 size-[24rem] rounded-full bg-white/8"
       />
 
       <div className="container-x relative flex min-h-[17rem] items-center justify-between gap-8 py-6 sm:min-h-[18.5rem] sm:py-7 lg:min-h-[20rem] lg:py-8">

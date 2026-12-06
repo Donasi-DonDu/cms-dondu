@@ -13,6 +13,7 @@ interface StepPaymentCodeProps {
   payment: PaymentMethodId;
   summaryBankLabel: string;
   nominal: number;
+  paymentCode?: string;
   onPaid: () => void;
 }
 
@@ -67,6 +68,7 @@ export function StepPaymentCode({
   payment,
   summaryBankLabel,
   nominal,
+  paymentCode,
   onPaid,
 }: StepPaymentCodeProps) {
   const [secondsLeft, setSecondsLeft] = useState(PAYMENT_EXPIRY_SECONDS);
@@ -152,7 +154,7 @@ export function StepPaymentCode({
             <div className="mt-2 flex items-center justify-between text-gray-500">
               <span>Virtual Account</span>
               <span className="font-semibold text-gray-800">
-                {VIRTUAL_ACCOUNT_CODE}
+                {paymentCode || VIRTUAL_ACCOUNT_CODE}
               </span>
             </div>
           )}

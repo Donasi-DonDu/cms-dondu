@@ -1,7 +1,7 @@
 /*
- * Styles khusus Landing Page DONDU.
- * Diimpor oleh LandingPage.tsx supaya tim landing bisa memakai Tailwind CSS v4
- * + design token tanpa mengubah src/styles/index.css (milik tim lain).
+- Styles khusus Landing Page DONDU.
+- Diimpor oleh LandingPage.tsx supaya tim landing bisa memakai Tailwind CSS v4
+- + design token tanpa mengubah src/styles/index.css (milik tim lain).
  */
 
 @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600&display=swap');
@@ -149,6 +149,7 @@
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -156,6 +157,7 @@
 .line-clamp-3 {
   display: -webkit-box;
   -webkit-line-clamp: 3;
+  line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -267,5 +269,90 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* =========================================
+   HERO BERANDA - GRADASI BANTUAN TANPA DOT
+========================================= */
+
+.landing-home-hero {
+  background-color: #05724f;
+  background-image:
+    radial-gradient(circle at 86% 12%, rgba(1, 202, 138, 0.45), transparent 55%),
+    linear-gradient(135deg, #05724f 0%, #06865d 52%, #01ca8a 100%);
+}
+
+/* Overlay hijau dengan gradasi khas halaman Bantuan tanpa pola titik-titik. */
+.landing-home-hero-overlay {
+  background: linear-gradient(
+    90deg,
+    rgba(5, 114, 79, 0.94) 0%,
+    rgba(6, 134, 93, 0.72) 34%,
+    rgba(6, 134, 93, 0.34) 58%,
+    rgba(1, 202, 138, 0.06) 78%,
+    rgba(1, 202, 138, 0) 92%
+  );
+}
+
+@media (max-width: 767px) {
+  .landing-home-hero-overlay {
+    background: linear-gradient(
+      90deg,
+      rgba(5, 114, 79, 0.96) 0%,
+      rgba(6, 134, 93, 0.84) 58%,
+      rgba(6, 134, 93, 0.52) 100%
+    );
+  }
+}
+
+/* Ornamen lingkaran transparan. */
+.landing-home-orb {
+  z-index: 1;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.landing-home-orb-one {
+  top: -9rem;
+  right: -7rem;
+  width: 26rem;
+  height: 26rem;
+  animation: landing-home-orb-float 11s ease-in-out infinite;
+}
+
+.landing-home-orb-two {
+  bottom: -14rem;
+  left: -9rem;
+  width: 30rem;
+  height: 30rem;
+  background: rgba(255, 255, 255, 0.05);
+  animation: landing-home-orb-float-reverse 14s ease-in-out infinite;
+}
+
+@keyframes landing-home-orb-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(10px, -14px, 0) scale(1.04);
+  }
+}
+
+@keyframes landing-home-orb-float-reverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-12px, 10px, 0) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-home-orb {
+    animation: none !important;
   }
 }

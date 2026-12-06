@@ -1,5 +1,9 @@
+/* Gradasi hero mengikuti halaman Bantuan: gelap di kiri-atas → mint di
+   kanan-bawah plus glow mint di kanan-atas. */
 .how-hero-surface {
-  background-image: linear-gradient(112deg, #068682 0%, #06865d 56%, #02593d 100%);
+  background-image:
+    radial-gradient(circle at 86% 12%, rgba(1, 202, 138, 0.9), transparent 55%),
+    linear-gradient(135deg, #05724f 0%, #06865d 48%, #01ca8a 100%);
 }
 
 /* Titik-titik halus di atas gradasi hero, mengikuti pola halaman Bantuan. */

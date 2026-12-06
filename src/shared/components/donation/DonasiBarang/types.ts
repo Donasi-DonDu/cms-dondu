@@ -2,6 +2,7 @@ export interface DonasiBarangModalProps {
   open: boolean;
   onClose: () => void;
   onViewHistory?: () => void;
+  campaignId?: string;
   campaignTitle?: string;
 }
 

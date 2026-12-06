@@ -4,6 +4,8 @@ import { useLocation } from "react-router-dom";
 import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
 
+import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
+
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
 import { SiteFooter } from "@/app/layouts/SiteFooter";
@@ -18,7 +20,12 @@ import { EndingSoonSection } from "@/features/catalog/components/EndingSoonSecti
 import { getCampaigns, type RawCategory } from "@/features/catalog/api/campaigns";
 import { getAuthToken } from "@/shared/lib/api-client";
 import type { CatalogItem } from "@/features/catalog/types";
-import { LOCATION_OPTIONS, SORT_OPTIONS, ITEMS_PER_PAGE } from "@/features/catalog/data/catalog";
+import {
+  CATALOG_ITEMS,
+  LOCATION_OPTIONS,
+  SORT_OPTIONS,
+  ITEMS_PER_PAGE,
+} from "@/features/catalog/data/catalog";
 
 export default function CatalogPage() {
   const location = useLocation();
@@ -48,6 +55,23 @@ export default function CatalogPage() {
   const [city, setCity] = useState<string>(LOCATION_OPTIONS[0]);
   const [sort, setSort] = useState<string>(SORT_OPTIONS[0]);
   const [page, setPage] = useState(1);
+  const [sourceItems, setSourceItems] = useState<CatalogItem[]>(CATALOG_ITEMS);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    void searchCampaigns({ perPage: 32, signal: controller.signal })
+      .then((res) => {
+        if (!controller.signal.aborted && !res.fromFallback && res.items.length > 0) {
+          setSourceItems(res.items);
+        }
+      })
+      .catch(() => {
+        // Pertahankan CATALOG_ITEMS lokal saat offline atau dibatalkan.
+      });
+
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const fetchCampaigns = async () => {
@@ -55,13 +79,7 @@ export default function CatalogPage() {
         setLoading(true);
         setError(null);
         const token = getAuthToken() ?? "";
-        
-        const params: { page?: number; search?: string; category?: string } = {
-          page,
-        };
-        
-        if (query.trim()) params.search = query.trim();
-        
+
         // Ambil kategori aktif dari API (bukan dari list statis)
         const result = await getCampaigns(token, {
           page,
@@ -78,7 +96,7 @@ export default function CatalogPage() {
           { id: 0, name: "Semua", slug: "", icon: "" },
           ...uniqueNames.map((name, i) => ({ id: i + 1, name, slug: "", icon: "" })),
         ]);
-      } catch (err) {
+      } catch {
         setError("Gagal memuat campaign.");
       } finally {
         setLoading(false);
@@ -95,24 +113,61 @@ export default function CatalogPage() {
     target?.scrollIntoView({ behavior: "auto", block: "start" });
   }, [location.hash]);
 
-  // Note: Backend API handles search, category, and pagination. 
+  // Data utama dari API. Bila API belum mengembalikan data, gunakan
+  // sourceItems (hasil searchCampaigns) yang difilter secara lokal.
+  const usingApiData = campaigns.length > 0;
+
+  const localFiltered = useMemo<CatalogItem[]>(() => {
+    const keyword = query.trim().toLowerCase();
+    const categoryName =
+      selectedCategoryId === null
+        ? "Semua"
+        : categoryList.find((c) => c.id === selectedCategoryId)?.name ?? "Semua";
+
+    return sourceItems.filter((campaign) => {
+      const matchesCategory =
+        categoryName === "Semua" || campaign.category === categoryName;
+      const matchesLocation =
+        city === LOCATION_OPTIONS[0] ||
+        city === "Semua Lokasi" ||
+        campaign.location === city;
+      const matchesQuery =
+        !keyword ||
+        `${campaign.title} ${campaign.excerpt} ${campaign.organizer} ${campaign.tags.join(" ")}`
+          .toLowerCase()
+          .includes(keyword);
+
+      return matchesCategory && matchesLocation && matchesQuery;
+    });
+  }, [sourceItems, selectedCategoryId, categoryList, city, query]);
+
+  // Note: Backend API handles search, category, and pagination.
   // Sorting is done locally here for simplicity until backend supports it.
   const sortedCampaigns = useMemo<CatalogItem[]>(() => {
+    const base = usingApiData ? campaigns : localFiltered;
+
     if (sort === "Hampir Tercapai") {
-      return [...campaigns].sort(
-        (a, b) => b.raised / b.target - a.raised / a.target,
-      );
+      return [...base].sort((a, b) => b.raised / b.target - a.raised / b.target);
     }
     if (sort === "Terpopuler") {
-      return [...campaigns].sort((a, b) => b.donors - a.donors);
+      return [...base].sort((a, b) => b.donors - a.donors);
     }
-    return campaigns;
-  }, [campaigns, sort]);
+    return base;
+  }, [usingApiData, campaigns, localFiltered, sort]);
 
-  // Use total from pagination response
-  const totalPages = Math.max(1, pagination.last_page);
-  const currentPage = pagination.current_page;
-  const visibleCampaigns = sortedCampaigns; // Already paginated/filtered by backend request
+  // Paginasi dari backend saat memakai API; lokal untuk data fallback.
+  const totalPages = usingApiData
+    ? Math.max(1, pagination.last_page)
+    : Math.max(1, Math.ceil(sortedCampaigns.length / ITEMS_PER_PAGE));
+  const currentPage = usingApiData
+    ? pagination.current_page
+    : Math.min(page, totalPages);
+  const visibleCampaigns = usingApiData
+    ? sortedCampaigns
+    : sortedCampaigns.slice(
+        (currentPage - 1) * ITEMS_PER_PAGE,
+        currentPage * ITEMS_PER_PAGE,
+      );
 
   return (
     <div className="landing-root catalog-root">
@@ -133,12 +188,12 @@ export default function CatalogPage() {
       />
 
       <main id="konten-utama">
-        {campaigns.length > 0 && (
-          <CatalogHero
-            campaign={campaigns[0]}
-            onDonate={() => startDonation(campaigns[0])}
-          />
-        )}
+        <CatalogHero
+          campaign={campaigns[0] ?? sourceItems[0] ?? CATALOG_ITEMS[0]}
+          onDonate={() =>
+            startDonation(campaigns[0] ?? sourceItems[0] ?? CATALOG_ITEMS[0])
+          }
+        />
 
         <section id="katalog-donasi" className="scroll-mt-[68px] pt-14 pb-12 sm:pt-20">
           <div className="container-x">

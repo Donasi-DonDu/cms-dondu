@@ -1,14 +1,10 @@
 import { TRACKING_FEATURES, TRACKING_INTRO } from '@/features/landing/data/donation'
-import { Blob } from '@/shared/components/ui/Blob'
 import { Icon } from '@/shared/components/ui/Icon'
 import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
 
 export function DonationTrackingSection() {
   return (
     <section className="relative py-16 sm:py-20">
-      <Blob tone="strong" edge="right" className="top-[-6rem] right-[-12rem] size-[44rem]" />
-      <Blob tone="soft" edge="left" className="bottom-[-12rem] left-[-14rem] size-[30rem]" />
-
       <div className="container-x relative">
         <ScrollReveal direction="up" className="mx-auto max-w-2xl text-center">
           <h2 className="text-[24px] leading-tight font-semibold text-brand-500 sm:text-[28px] lg:text-[32px]">

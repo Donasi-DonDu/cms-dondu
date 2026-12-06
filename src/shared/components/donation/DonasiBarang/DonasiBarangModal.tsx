@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 
+import {
+  createItemDonation,
+  fetchCampaignDonationMeta,
+  type CampaignRequirementOption,
+} from "@/shared/api/donationsApi";
 import "../donation-illustration.css";
 import {
   CATEGORIES,
@@ -14,6 +19,7 @@ import type {
   CategoryId,
   DonationPhoto,
   DonasiBarangModalProps,
+  HandoverLocation,
   Step,
 } from "./types";
 import { Stepper } from "./components/Stepper";
@@ -26,15 +32,21 @@ export function DonasiBarangModal({
   open,
   onClose,
   onViewHistory,
+  campaignId,
+  campaignTitle = "Kampanye Donasi",
 }: DonasiBarangModalProps) {
   const [step, setStep] = useState<Step>(1);
   const [categoryId, setCategoryId] = useState<CategoryId | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [fieldError, setFieldError] = useState("");
   const [photo, setPhoto] = useState<DonationPhoto | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoError, setPhotoError] = useState("");
   const [locationId, setLocationId] = useState("");
   const [locationError, setLocationError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [remoteLocations, setRemoteLocations] = useState<HandoverLocation[]>([]);
+  const [remoteRequirements, setRemoteRequirements] = useState<CampaignRequirementOption[]>([]);
   const [donationCode, setDonationCode] = useState("DND-26-581742");
   const [submittedAt, setSubmittedAt] = useState("");
   const [successView, setSuccessView] = useState<"qr" | "detail">("qr");
@@ -44,9 +56,12 @@ export function DonasiBarangModal({
   const photoUrlRef = useRef<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
+  const availableLocations =
+    remoteLocations.length > 0 ? remoteLocations : HANDOVER_LOCATIONS;
+
   const selectedCategory = CATEGORIES.find((item) => item.id === categoryId);
   const fields = categoryId ? CATEGORY_FIELDS[categoryId] : [];
-  const selectedLocation = HANDOVER_LOCATIONS.find(
+  const selectedLocation = availableLocations.find(
     (item) => item.id === locationId,
   );
 
@@ -64,9 +79,11 @@ export function DonasiBarangModal({
     setFieldError("");
     revokePhoto();
     setPhoto(null);
+    setPhotoFile(null);
     setPhotoError("");
     setLocationId("");
     setLocationError("");
+    setSubmitting(false);
     setDonationCode("DND-26-581742");
     setSubmittedAt("");
     setSuccessView("qr");
@@ -93,6 +110,19 @@ export function DonasiBarangModal({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleClose, open]);
+
+  useEffect(() => {
+    if (!open || !campaignId) return;
+    const controller = new AbortController();
+
+    void fetchCampaignDonationMeta(campaignId, controller.signal).then((meta) => {
+      if (controller.signal.aborted) return;
+      setRemoteLocations(meta.locations);
+      setRemoteRequirements(meta.requirements);
+    });
+
+    return () => controller.abort();
+  }, [open, campaignId]);
 
   useEffect(
     () => () => {
@@ -133,12 +163,14 @@ export function DonasiBarangModal({
     const url = URL.createObjectURL(file);
     photoUrlRef.current = url;
     setPhoto({ name: file.name, url });
+    setPhotoFile(file);
     setPhotoError("");
   };
 
   const handleRemovePhoto = () => {
     revokePhoto();
     setPhoto(null);
+    setPhotoFile(null);
     setPhotoError("");
   };
 
@@ -170,19 +202,54 @@ export function DonasiBarangModal({
     setLocationError("");
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (submitting) return;
     if (!locationId) {
       setLocationError("Pilih salah satu lokasi penyerahan.");
       return;
     }
 
-    const sequence = Math.floor(100000 + Math.random() * 900000);
-    setDonationCode(`DND-26-${sequence}`);
-    setSubmittedAt(formatSubmittedAt(new Date()));
-    setSuccessView("qr");
-    setShowQr(true);
-    setCopied(false);
-    setStep(4);
+    const matchedRequirement =
+      remoteRequirements.find((req) => {
+        const label = selectedCategory?.label.toLowerCase() ?? "";
+        return (
+          req.categoryName?.toLowerCase().includes(label) ||
+          req.itemName.toLowerCase().includes(label)
+        );
+      }) ?? remoteRequirements[0];
+
+    setSubmitting(true);
+    setLocationError("");
+    try {
+      const result = await createItemDonation({
+        campaignId,
+        requirementId: matchedRequirement?.id,
+        locationId,
+        categoryId: categoryId ?? "lainnya",
+        categoryLabel: selectedCategory?.label ?? "Barang Donasi",
+        values,
+        photoFile,
+      });
+
+      setDonationCode(result.donationCode);
+      setSubmittedAt(
+        result.submittedAt
+          ? formatSubmittedAt(new Date(result.submittedAt))
+          : formatSubmittedAt(new Date()),
+      );
+      setSuccessView("qr");
+      setShowQr(true);
+      setCopied(false);
+      setStep(4);
+    } catch (error) {
+      setLocationError(
+        error instanceof Error
+          ? error.message
+          : "Gagal mengajukan donasi barang. Silakan coba lagi.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleCopyCode = () => {
@@ -218,7 +285,7 @@ export function DonasiBarangModal({
       onClick={handleClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Modal Donasi Barang"
+      aria-label={`Modal Donasi Barang - ${campaignTitle}`}
     >
       {/* Modal Container */}
       <div
@@ -320,8 +387,10 @@ export function DonasiBarangModal({
 
               {step === 3 && (
                 <StepLocation
+                  locations={availableLocations}
                   locationId={locationId}
                   error={locationError}
+                  submitting={submitting}
                   onSelect={handleSelectLocation}
                   onSubmit={handleSubmit}
                 />
