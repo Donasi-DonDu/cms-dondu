@@ -2,15 +2,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { Icon } from "@/shared/components/ui/Icon";
-import {
-  CATALOG_CATEGORIES,
-  LOCATION_OPTIONS,
-  SORT_OPTIONS,
-} from "@/features/catalog/data/catalog";
+import { LOCATION_OPTIONS, SORT_OPTIONS } from "@/features/catalog/data/catalog";
 
 interface CatalogFiltersProps {
-  activeCategory: number;
-  onCategoryChange: (index: number) => void;
+  activeCategory: string;
+  onCategoryChange: (name: string) => void;
+  categories: readonly string[];
   location: string;
   onLocationChange: (value: string) => void;
   sort: string;
@@ -209,6 +206,7 @@ function PillSelect({
 export function CatalogFilters({
   activeCategory,
   onCategoryChange,
+  categories,
   location,
   onLocationChange,
   sort,
@@ -245,15 +243,15 @@ export function CatalogFilters({
         <p className="text-[12.5px] font-medium text-ink">Kategori</p>
 
         <div className="mt-3 flex flex-wrap gap-2.5" role="group" aria-label="Filter kategori">
-          {CATALOG_CATEGORIES.map((category, index) => {
-            const isActive = activeCategory === index;
+          {categories.map((category) => {
+            const isActive = activeCategory === category;
 
             return (
               <button
-                key={`${category}-${index}`}
+                key={category}
                 type="button"
                 aria-pressed={isActive}
-                onClick={() => onCategoryChange(index)}
+                onClick={() => onCategoryChange(category)}
                 className={[
                   "inline-flex items-center rounded-full px-4 py-2 text-[11.5px] transition-all duration-200 active:scale-[0.96]",
                   isActive

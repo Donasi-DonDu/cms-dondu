@@ -1,8 +1,20 @@
 import { Icon } from "@/shared/components/ui/Icon";
 import { DetailSectionTitle } from "./DetailSectionTitle";
-import { DONATION_ITEMS } from "@/features/catalog/data/detail";
+import type { DonationItem, PickupLocation } from "@/features/catalog/types";
 
-export function DonationItemsSection() {
+interface DonationItemsSectionProps {
+  items?: DonationItem[];
+  locations?: PickupLocation[];
+}
+
+export function DonationItemsSection({ items }: DonationItemsSectionProps) {
+  const donationItems = items ?? [
+    { name: "Makanan Instan", description: "Contoh: mi instan, makanan kemasan", note: "Diprioritaskan untuk kebutuhan konsumsi di posko.", tags: ["Min. 1 kardus", "Kemasan utuh", "Belum kedaluwarsa"] },
+    { name: "Minuman", description: "Contoh: air mineral, minuman kemasan", note: "Barang harus mudah disimpan dan siap digunakan.", tags: ["Min. 1 kardus", "Kemasan utuh", "Belum kedaluwarsa"] },
+    { name: "Pakaian", description: "Contoh: baju dan pakaian layak pakai", note: "Diprioritaskan untuk kebutuhan penerima di posko.", tags: ["Min. 1 pcs", "Bersih", "Layak pakai"] },
+    { name: "Kebutuhan Kebersihan", description: "Contoh: sabun, sampo, pasta gigi", note: "Diprioritaskan untuk kebutuhan konsumsi di posko.", tags: ["Min. 1 kardus", "Kemasan utuh", "Belum kedaluwarsa"] },
+  ];
+
   return (
     <section>
       <DetailSectionTitle
@@ -11,7 +23,7 @@ export function DonationItemsSection() {
       />
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {DONATION_ITEMS.map((item) => (
+        {donationItems.map((item) => (
           <article
             key={item.name}
             className="rounded-2xl border border-line bg-white p-4"
@@ -59,3 +71,4 @@ export function DonationItemsSection() {
     </section>
   );
 }
+

@@ -23,7 +23,6 @@ export function DonasiUangModal({
   open,
   onClose,
   onViewHistory,
-  campaignTitle = "Kampanye Donasi",
 }: DonasiUangModalProps) {
   const [step, setStep] = useState<Step>(1);
   const [nominal, setNominal] = useState(0);
