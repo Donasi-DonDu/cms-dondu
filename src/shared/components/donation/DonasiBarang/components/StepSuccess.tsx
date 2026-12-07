@@ -6,10 +6,13 @@ type SuccessView = "qr" | "detail";
 
 interface StepSuccessProps {
   donationCode: string;
+  donationStatus?: string;
   submittedAt: string;
   successView: SuccessView;
   showQr: boolean;
   copied: boolean;
+  loadingDetail?: boolean;
+  detailError?: string;
   summary: DonationSummary;
   onCopyCode: () => void;
   onShowDetail: () => void;
@@ -17,22 +20,50 @@ interface StepSuccessProps {
   onViewHistory: () => void;
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  scheduled: "Dijadwalkan",
+  waiting_delivery: "Menunggu Penyerahan",
+  received: "Barang Diterima",
+  in_distribution: "Sedang Disalurkan",
+  distributed: "Telah Disalurkan",
+  cancelled: "Dibatalkan",
+};
+
+const STATUS_STEP_INDEX: Record<string, number> = {
+  scheduled: 0,
+  waiting_delivery: 1,
+  received: 2,
+  in_distribution: 3,
+  distributed: 3,
+};
+
 export function StepSuccess({
   donationCode,
+  donationStatus = "scheduled",
   submittedAt,
   successView,
   showQr,
   copied,
+  loadingDetail = false,
+  detailError = "",
   summary,
   onCopyCode,
   onShowDetail,
   onToggleQr,
   onViewHistory,
 }: StepSuccessProps) {
+  const statusLabel = STATUS_LABELS[donationStatus] ?? "Menunggu Penyerahan";
+  const activeStepIndex = STATUS_STEP_INDEX[donationStatus] ?? 0;
+
   const timeline = TIMELINE_STEPS.map((item, index) => ({
     ...item,
-    time: index === 0 ? submittedAt || "-" : "Belum diterima",
-    active: index === 0,
+    time:
+      index === 0
+        ? submittedAt || "-"
+        : index <= activeStepIndex
+          ? "Selesai"
+          : "Menunggu proses",
+    active: index === activeStepIndex,
   }));
 
   const ringkasanBox = (
@@ -57,7 +88,7 @@ export function StepSuccess({
       <div className="mt-2 flex items-center justify-between text-gray-500">
         <span>Status</span>
         <span className="font-semibold text-[#b45309]">
-          Menunggu Penyerahan
+          {statusLabel}
         </span>
       </div>
     </div>
@@ -150,11 +181,19 @@ export function StepSuccess({
           <>
             {/* STATE B: STATUS PENYERAHAN */}
             <div className="mt-5 rounded-xl border border-gray-200 bg-white px-4 py-4">
+              {loadingDetail && (
+                <p className="mb-2 text-[11px] text-gray-500">
+                  Memuat status terbaru dari server...
+                </p>
+              )}
+              {detailError && (
+                <p className="mb-2 text-[11px] text-red-600">{detailError}</p>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-[11px] text-gray-500">Status saat ini</p>
                   <p className="mt-0.5 text-xs font-semibold text-[#b45309] sm:text-[13px]">
-                    Menunggu Penyerahan
+                    {statusLabel}
                   </p>
                 </div>
 

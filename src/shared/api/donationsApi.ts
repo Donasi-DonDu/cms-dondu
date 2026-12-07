@@ -1,12 +1,27 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
 import { apiPost, buildUrl, type ApiResponse } from "@/shared/lib/api-client";
 
+export interface MasterItemCategory {
+  id: number;
+  name: string;
+  type: "food" | "goods" | string;
+  unit: string;
+  icon?: string;
+}
+
 export interface CampaignRequirementOption {
   id: number | string;
+  itemCategoryId?: number;
   itemName: string;
   specification?: string;
+  acceptedConditions?: string[];
   unit?: string;
+  targetQuantity?: number;
+  collectedQuantity?: number;
+  progressPercentage?: number;
   categoryName?: string;
+  categoryType?: string;
+  categoryIcon?: string;
 }
 
 export interface CampaignLocationOption {
@@ -26,15 +41,22 @@ export interface CreateMoneyDonationPayload {
   campaignId?: string;
   amount: number;
   paymentMethod: string;
-  provider?: string;
+  isAnonymous?: boolean;
+  message?: string;
 }
 
 export interface CreateMoneyDonationResult {
+  id: number | string;
   transactionCode: string;
   paymentCode: string;
+  paymentUrl?: string;
   paymentMethod: string;
+  paymentStatus: string;
   amount: number;
+  serviceFee: number;
+  totalAmount: number;
   expiresAt?: string;
+  paidAt?: string;
   fromFallback: boolean;
 }
 
@@ -49,9 +71,29 @@ export interface CreateItemDonationPayload {
 }
 
 export interface CreateItemDonationResult {
+  id?: number | string;
   donationCode: string;
+  status?: string;
   submittedAt?: string;
   fromFallback: boolean;
+}
+
+export interface ItemDonationDetail {
+  id: number | string;
+  donationCode: string;
+  itemName: string;
+  unit: string;
+  totalQuantity: number;
+  condition: string;
+  status: string;
+  notes?: string;
+  createdAt?: string;
+  allocation?: {
+    id: number | string;
+    receiveStatus?: string;
+    receivedAt?: string;
+    locationName?: string;
+  } | null;
 }
 
 function getAuthToken(): string | null {
@@ -79,7 +121,46 @@ function unwrapData<T>(payload: ApiResponse<T> | T): T {
 }
 
 /**
- * Mengambil kebutuhan barang (`item_requirements`) dan lokasi penyerahan (`locations`)
+ * Mengambil daftar kategori barang dari endpoint publik `GET /api/master-data`.
+ */
+export async function fetchMasterItemCategories(
+  signal?: AbortSignal,
+): Promise<MasterItemCategory[]> {
+  const res = await fetch(buildUrl("/master-data"), {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+      "ngrok-skip-browser-warning": "true",
+    },
+    signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(`Gagal memuat kategori barang (${res.status}).`);
+  }
+
+  const response = (await res.json()) as
+    | ApiResponse<Record<string, unknown>>
+    | Record<string, unknown>;
+  const data = unwrapData(response);
+  const rawCategories =
+    data && typeof data === "object" && Array.isArray(data.item_categories)
+      ? data.item_categories
+      : [];
+
+  return rawCategories
+    .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object"))
+    .map((entry, idx) => ({
+      id: typeof entry.id === "number" ? entry.id : Number(entry.id) || idx + 1,
+      name: toStringValue(entry.name, "Kategori Barang"),
+      type: toStringValue(entry.type, "goods"),
+      unit: toStringValue(entry.unit, "pcs"),
+      icon: toStringValue(entry.icon) || undefined,
+    }));
+}
+
+/**
+ * Mengambil kebutuhan barang (`item_requirements`) dan lokasi penyerahan (`dropoff_locations`)
  * dari endpoint publik `GET /api/campaigns/{id}`.
  */
 export async function fetchCampaignDonationMeta(
@@ -87,138 +168,192 @@ export async function fetchCampaignDonationMeta(
   signal?: AbortSignal,
 ): Promise<CampaignDonationMeta> {
   if (!isNumericId(campaignId)) {
+    throw new Error(
+      "ID campaign bukan ID numeric dari API, sehingga kebutuhan barang dan lokasi posko tidak dapat diambil dari server.",
+    );
+  }
+
+  const res = await fetch(buildUrl(`/campaigns/${campaignId}`), {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+      "ngrok-skip-browser-warning": "true",
+    },
+    signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(`Gagal memuat detail campaign (${res.status}).`);
+  }
+
+  const response = (await res.json()) as
+    | ApiResponse<Record<string, unknown>>
+    | Record<string, unknown>;
+  const data = unwrapData(response);
+  if (!data || typeof data !== "object") {
     return { requirements: [], locations: [] };
   }
 
-  try {
-    const res = await fetch(buildUrl(`/campaigns/${campaignId}`), {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "ngrok-skip-browser-warning": "true",
-      },
-      signal,
+  const rawRequirements = Array.isArray(data.item_requirements)
+    ? data.item_requirements
+    : Array.isArray(data.requirements)
+      ? data.requirements
+      : [];
+
+  const requirements: CampaignRequirementOption[] = rawRequirements
+    .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object"))
+    .map((entry, idx) => {
+      const categoryObj =
+        entry.item_category && typeof entry.item_category === "object"
+          ? (entry.item_category as Record<string, unknown>)
+          : null;
+      return {
+        id: (entry.id as number | string | undefined) ?? idx + 1,
+        itemCategoryId:
+          typeof entry.item_category_id === "number"
+            ? entry.item_category_id
+            : typeof categoryObj?.id === "number"
+              ? categoryObj.id
+              : undefined,
+        itemName: toStringValue(entry.item_name ?? entry.name, "Barang Donasi"),
+        specification: toStringValue(entry.specification),
+        acceptedConditions: Array.isArray(entry.accepted_conditions)
+          ? entry.accepted_conditions.filter((c): c is string => typeof c === "string")
+          : undefined,
+        unit: toStringValue(entry.unit ?? categoryObj?.unit, "pcs"),
+        targetQuantity: typeof entry.target_quantity === "number" ? entry.target_quantity : undefined,
+        collectedQuantity:
+          typeof entry.collected_quantity === "number" ? entry.collected_quantity : undefined,
+        progressPercentage:
+          typeof entry.progress_percentage === "number" ? entry.progress_percentage : undefined,
+        categoryName: toStringValue(categoryObj?.name ?? entry.category_name),
+        categoryType: toStringValue(categoryObj?.type),
+        categoryIcon: toStringValue(categoryObj?.icon) || undefined,
+      };
     });
-    if (!res.ok) {
-      return { requirements: [], locations: [] };
-    }
-    const response = (await res.json()) as
-      | ApiResponse<Record<string, unknown>>
-      | Record<string, unknown>;
-    const data = unwrapData(response);
-    if (!data || typeof data !== "object") {
-      return { requirements: [], locations: [] };
-    }
 
-    const rawRequirements = Array.isArray(data.item_requirements)
-      ? data.item_requirements
-      : Array.isArray(data.requirements)
-        ? data.requirements
-        : [];
-
-    const requirements: CampaignRequirementOption[] = rawRequirements
-      .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object"))
-      .map((entry, idx) => {
-        const categoryObj =
-          entry.item_category && typeof entry.item_category === "object"
-            ? (entry.item_category as Record<string, unknown>)
-            : null;
-        return {
-          id: (entry.id as number | string | undefined) ?? idx + 1,
-          itemName: toStringValue(entry.item_name ?? entry.name, "Barang Donasi"),
-          specification: toStringValue(entry.specification),
-          unit: toStringValue(entry.unit, "pcs"),
-          categoryName: toStringValue(categoryObj?.name ?? entry.category_name),
-        };
-      });
-
-    const rawLocations = Array.isArray(data.locations)
+  const rawLocations = Array.isArray(data.dropoff_locations)
+    ? data.dropoff_locations
+    : Array.isArray(data.locations)
       ? data.locations
       : Array.isArray(data.campaign_locations)
         ? data.campaign_locations
         : [];
 
-    const locations: CampaignLocationOption[] = rawLocations
-      .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object"))
-      .map((entry, idx) => ({
-        id: String(entry.id ?? entry.location_id ?? idx + 1),
-        name: toStringValue(entry.name, "Posko Penyerahan"),
-        address: toStringValue(entry.address ?? entry.city, "Alamat posko tersedia"),
-        time: toStringValue(entry.operational_hours, "Setiap hari, 08:00 - 17:00"),
-        distance: toStringValue(entry.city, "Posko Resmi"),
-      }));
+  const locations: CampaignLocationOption[] = rawLocations
+    .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object"))
+    .map((entry, idx) => {
+      const pivot =
+        entry.pivot && typeof entry.pivot === "object"
+          ? (entry.pivot as Record<string, unknown>)
+          : null;
+      return {
+        id: String(entry.id ?? pivot?.location_id ?? entry.location_id ?? idx + 1),
+        name: toStringValue(entry.name ?? pivot?.name, "Posko Penyerahan"),
+        address: toStringValue(entry.address ?? pivot?.address ?? entry.city ?? pivot?.city, "Alamat posko tersedia"),
+        time: toStringValue(entry.operational_hours ?? pivot?.operational_hours, "Setiap hari, 08:00 - 17:00"),
+        distance: toStringValue(entry.city ?? pivot?.city, "Posko Resmi"),
+      };
+    });
 
-    return { requirements, locations };
-  } catch {
-    return { requirements: [], locations: [] };
-  }
+  return { requirements, locations };
+}
+
+function mapMoneyDonationData(
+  data: Record<string, unknown> | undefined,
+  fallbackMethod: string,
+  fallbackAmount: number,
+): CreateMoneyDonationResult {
+  const amount = typeof data?.amount === "number" ? data.amount : fallbackAmount;
+  const serviceFee = typeof data?.service_fee === "number" ? data.service_fee : 0;
+  const totalAmount =
+    typeof data?.total_amount === "number" ? data.total_amount : amount + serviceFee;
+
+  return {
+    id: (data?.id as number | string | undefined) ?? "",
+    transactionCode: toStringValue(data?.transaction_code ?? data?.code ?? data?.id),
+    paymentCode: toStringValue(
+      data?.payment_code ?? data?.va_number ?? data?.virtual_account ?? data?.reference_code,
+    ),
+    paymentUrl: toStringValue(data?.payment_url) || undefined,
+    paymentMethod: toStringValue(data?.payment_method, fallbackMethod),
+    paymentStatus: toStringValue(data?.payment_status, "pending"),
+    amount,
+    serviceFee,
+    totalAmount,
+    expiresAt: toStringValue(data?.expired_at ?? data?.expires_at) || undefined,
+    paidAt: toStringValue(data?.paid_at) || undefined,
+    fromFallback: false,
+  };
 }
 
 /**
  * Mengirim transaksi donasi uang ke `POST /api/money-donations`.
- * Menggunakan fallback lokal bila offline atau ID campaign merupakan data demo lokal.
  */
 export async function createMoneyDonation(
   payload: CreateMoneyDonationPayload,
 ): Promise<CreateMoneyDonationResult> {
   const token = getAuthToken();
-  const normalizedMethod = payload.paymentMethod.trim().toLowerCase();
-  const fallbackCode = `8808${String(Math.floor(1000000000 + Math.random() * 9000000000))}`;
-
-  if (!token || !isNumericId(payload.campaignId)) {
-    return {
-      transactionCode: `TRX-${Math.floor(100000 + Math.random() * 900000)}`,
-      paymentCode: fallbackCode,
-      paymentMethod: normalizedMethod,
-      amount: payload.amount,
-      fromFallback: true,
-    };
+  if (!token) {
+    throw new Error("Silakan login terlebih dahulu untuk mengajukan donasi uang.");
   }
-
-  try {
-    const response = await apiPost<ApiResponse<Record<string, unknown>> | Record<string, unknown>>(
-      "/money-donations",
-      {
-        campaign_id: Number(payload.campaignId),
-        amount: payload.amount,
-        payment_method: normalizedMethod,
-        ...(payload.provider ? { payment_channel: payload.provider } : {}),
-      },
-      { token },
+  if (!isNumericId(payload.campaignId)) {
+    throw new Error(
+      "Campaign ini belum memiliki ID numeric dari server sehingga donasi uang tidak dapat dikirim ke API.",
     );
-
-    const data = unwrapData(response);
-    return {
-      transactionCode: toStringValue(
-        data?.transaction_code ?? data?.code ?? data?.id,
-        `TRX-${Math.floor(100000 + Math.random() * 900000)}`,
-      ),
-      paymentCode: toStringValue(
-        data?.va_number ?? data?.payment_code ?? data?.virtual_account ?? data?.reference_code,
-        fallbackCode,
-      ),
-      paymentMethod: toStringValue(data?.payment_method, normalizedMethod),
-      amount: typeof data?.amount === "number" ? data.amount : payload.amount,
-      expiresAt: toStringValue(data?.expires_at) || undefined,
-      fromFallback: false,
-    };
-  } catch (error) {
-    // Jika error berasal dari validasi server (422) atau auth (401), teruskan pesan error.
-    if (error instanceof Error && /\((401|403|422)\)/.test(error.message)) {
-      throw error;
-    }
-
-    return {
-      transactionCode: `TRX-${Math.floor(100000 + Math.random() * 900000)}`,
-      paymentCode: fallbackCode,
-      paymentMethod: normalizedMethod,
-      amount: payload.amount,
-      fromFallback: true,
-    };
   }
+
+  const normalizedMethod = payload.paymentMethod.trim().toLowerCase();
+  const response = await apiPost<ApiResponse<Record<string, unknown>> | Record<string, unknown>>(
+    "/money-donations",
+    {
+      campaign_id: Number(payload.campaignId),
+      amount: payload.amount,
+      payment_method: normalizedMethod,
+      ...(payload.isAnonymous !== undefined ? { is_anonymous: payload.isAnonymous } : {}),
+      ...(payload.message?.trim() ? { message: payload.message.trim() } : {}),
+    },
+    { token },
+  );
+
+  const data = unwrapData(response);
+  return mapMoneyDonationData(data, normalizedMethod, payload.amount);
 }
 
-async function uploadDonationItemImage(file: File, token: string): Promise<string | undefined> {
+/**
+ * Mengambil status & detail transaksi donasi uang dari `GET /api/money-donations/{id}`.
+ */
+export async function fetchMoneyDonationDetail(
+  donationId: number | string,
+  signal?: AbortSignal,
+): Promise<CreateMoneyDonationResult> {
+  const token = getAuthToken();
+  if (!token) {
+    throw new Error("Token autentikasi tidak ditemukan.");
+  }
+
+  const res = await fetch(buildUrl(`/money-donations/${donationId}`), {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+      "ngrok-skip-browser-warning": "true",
+      Authorization: `Bearer ${token}`,
+    },
+    signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(`Gagal memeriksa status pembayaran (${res.status}).`);
+  }
+
+  const response = (await res.json()) as
+    | ApiResponse<Record<string, unknown>>
+    | Record<string, unknown>;
+  const data = unwrapData(response);
+  return mapMoneyDonationData(data, "", 0);
+}
+
+async function uploadDonationItemImage(file: File, token: string): Promise<string> {
   const formData = new FormData();
   formData.append("file", file);
   formData.append("type", "item_image");
@@ -233,7 +368,9 @@ async function uploadDonationItemImage(file: File, token: string): Promise<strin
     body: formData,
   });
 
-  if (!response.ok) return undefined;
+  if (!response.ok) {
+    throw new Error(`Gagal mengunggah foto barang (${response.status}).`);
+  }
 
   const payload = (await response.json().catch(() => null)) as {
     data?: { url?: string | null; path?: string };
@@ -241,13 +378,38 @@ async function uploadDonationItemImage(file: File, token: string): Promise<strin
     path?: string;
   } | null;
 
-  return (
-    payload?.data?.url ??
-    payload?.url ??
-    payload?.data?.path ??
-    payload?.path ??
-    undefined
-  );
+  const path = payload?.data?.path ?? payload?.path ?? payload?.data?.url ?? payload?.url;
+  if (!path) {
+    throw new Error("Server tidak mengembalikan path foto barang.");
+  }
+  return path;
+}
+
+function mapConditionToApiEnum(rawCondition?: string): "new" | "good_used" | "sealed" {
+  const val = (rawCondition ?? "").trim().toLowerCase();
+  if (val === "sealed" || val.includes("tersegel")) return "sealed";
+  if (val === "good_used" || val.includes("tanpa segel") || val.includes("layak")) {
+    return "good_used";
+  }
+  if (val === "new" || val.includes("baru")) return "new";
+  return "new";
+}
+
+function formatExpiredAt(rawDate?: string): string | undefined {
+  if (!rawDate || !rawDate.trim()) return undefined;
+  const trimmed = rawDate.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return `${trimmed}T23:59:59Z`;
+  }
+  const parsed = Date.parse(trimmed);
+  if (Number.isNaN(parsed)) return undefined;
+  return new Date(parsed).toISOString();
+}
+
+function formatDropoffSchedule(rawDateTime?: string): string | undefined {
+  if (!rawDateTime || !rawDateTime.trim()) return undefined;
+  // HTML datetime-local produces "YYYY-MM-DDTHH:mm"; API expects "YYYY-MM-DD HH:mm"
+  return rawDateTime.trim().replace("T", " ").slice(0, 16);
 }
 
 /**
@@ -258,70 +420,128 @@ export async function createItemDonation(
   payload: CreateItemDonationPayload,
 ): Promise<CreateItemDonationResult> {
   const token = getAuthToken();
-  const fallbackCode = `DND-26-${Math.floor(100000 + Math.random() * 900000)}`;
-
-  if (!token || !isNumericId(payload.campaignId)) {
-    return {
-      donationCode: fallbackCode,
-      fromFallback: true,
-    };
+  if (!token) {
+    throw new Error("Silakan login terlebih dahulu untuk mengajukan donasi barang.");
   }
 
-  let imageUrl: string | undefined;
+  if (payload.requirementId === undefined || !isNumericId(String(payload.requirementId))) {
+    throw new Error(
+      "Campaign ini belum memiliki requirement_id dari server sehingga donasi barang tidak dapat dikirim ke API.",
+    );
+  }
+
+  if (!isNumericId(payload.locationId)) {
+    throw new Error("Lokasi penyerahan tidak valid (bukan ID lokasi dari server).");
+  }
+
+  let imagePath: string | undefined;
   if (payload.photoFile) {
-    try {
-      imageUrl = await uploadDonationItemImage(payload.photoFile, token);
-    } catch {
-      // Lanjutkan pengajuan tanpa gambar bila upload gagal.
-    }
+    imagePath = await uploadDonationItemImage(payload.photoFile, token);
   }
 
   const parsedQty = Number(String(payload.values.jumlah ?? "1").replace(/[^\d]/g, "")) || 1;
-  const parsedLocationId = isNumericId(payload.locationId)
-    ? Number(payload.locationId)
-    : payload.locationId;
-  const parsedRequirementId =
-    payload.requirementId !== undefined && isNumericId(String(payload.requirementId))
-      ? Number(payload.requirementId)
-      : payload.requirementId;
+  const condition = mapConditionToApiEnum(payload.values.kemasan);
+  const expiredAt = formatExpiredAt(payload.values.kadaluwarsa);
+  const dropoffSchedule = formatDropoffSchedule(payload.values.dropoff_schedule);
+  const notes =
+    payload.values.catatan?.trim() ||
+    payload.values.keterangan?.trim() ||
+    payload.values.fisik?.trim() ||
+    undefined;
 
-  try {
-    const response = await apiPost<ApiResponse<Record<string, unknown>> | Record<string, unknown>>(
-      "/item-donations",
-      {
-        campaign_id: Number(payload.campaignId),
-        ...(parsedRequirementId !== undefined ? { requirement_id: parsedRequirementId } : {}),
-        location_id: parsedLocationId,
-        category: payload.categoryId,
-        category_label: payload.categoryLabel,
-        item_name: payload.values.nama?.trim() || payload.categoryLabel,
-        quantity: parsedQty,
-        unit: payload.values.satuan?.trim() || "pcs",
-        condition: payload.values.kondisi?.trim() || "Layak pakai",
-        notes: payload.values.catatan?.trim() || undefined,
-        ...(imageUrl ? { image_url: imageUrl } : {}),
-        details: payload.values,
-      },
-      { token },
-    );
+  const metadata: Record<string, string> = {};
+  if (payload.values.nama?.trim()) metadata.nama = payload.values.nama.trim();
+  if (payload.values.merek?.trim()) metadata.merk = payload.values.merek.trim();
+  if (payload.values.satuan?.trim()) metadata.satuan = payload.values.satuan.trim();
+  if (payload.values.ukuran?.trim()) metadata.ukuran = payload.values.ukuran.trim();
+  if (payload.values.gender?.trim()) metadata.gender = payload.values.gender.trim();
+  if (payload.values.fisik?.trim()) metadata.kondisi_fisik = payload.values.fisik.trim();
 
-    const data = unwrapData(response);
-    return {
-      donationCode: toStringValue(
-        data?.donation_code ?? data?.tracking_code ?? data?.code ?? data?.id,
-        fallbackCode,
-      ),
-      submittedAt: toStringValue(data?.created_at ?? data?.submitted_at) || undefined,
-      fromFallback: false,
-    };
-  } catch (error) {
-    if (error instanceof Error && /\((401|403|422)\)/.test(error.message)) {
-      throw error;
-    }
+  const response = await apiPost<ApiResponse<Record<string, unknown>> | Record<string, unknown>>(
+    "/item-donations",
+    {
+      requirement_id: Number(payload.requirementId),
+      quantity: parsedQty,
+      condition,
+      ...(imagePath ? { image_path: imagePath } : {}),
+      ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
+      ...(expiredAt ? { expired_at: expiredAt } : {}),
+      ...(notes ? { notes } : {}),
+      location_id: Number(payload.locationId),
+      ...(dropoffSchedule ? { dropoff_schedule: dropoffSchedule } : {}),
+    },
+    { token },
+  );
 
-    return {
-      donationCode: fallbackCode,
-      fromFallback: true,
-    };
+  const data = unwrapData(response);
+  return {
+    id: data?.id as number | string | undefined,
+    donationCode: toStringValue(
+      data?.donation_code ?? data?.tracking_code ?? data?.code ?? data?.id,
+      "",
+    ),
+    status: toStringValue(data?.status, "scheduled"),
+    submittedAt: toStringValue(data?.created_at ?? data?.submitted_at) || undefined,
+    fromFallback: false,
+  };
+}
+
+/**
+ * Mengambil detail donasi barang terbaru dari `GET /api/item-donations/{id}` (Tahap 4).
+ */
+export async function fetchItemDonationDetail(
+  donationId: number | string,
+  signal?: AbortSignal,
+): Promise<ItemDonationDetail> {
+  const token = getAuthToken();
+  if (!token) {
+    throw new Error("Token autentikasi tidak ditemukan.");
   }
+
+  const res = await fetch(buildUrl(`/item-donations/${donationId}`), {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+      "ngrok-skip-browser-warning": "true",
+      Authorization: `Bearer ${token}`,
+    },
+    signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(`Gagal memuat detail donasi barang (${res.status}).`);
+  }
+
+  const response = (await res.json()) as
+    | ApiResponse<Record<string, unknown>>
+    | Record<string, unknown>;
+  const data = unwrapData(response);
+  const allocationObj =
+    data?.allocation && typeof data.allocation === "object"
+      ? (data.allocation as Record<string, unknown>)
+      : null;
+  const locationObj =
+    allocationObj?.location && typeof allocationObj.location === "object"
+      ? (allocationObj.location as Record<string, unknown>)
+      : null;
+
+  return {
+    id: (data?.id as number | string | undefined) ?? donationId,
+    donationCode: toStringValue(data?.donation_code, String(donationId)),
+    itemName: toStringValue(data?.item_name, "Barang Donasi"),
+    unit: toStringValue(data?.unit, "pcs"),
+    totalQuantity: typeof data?.total_quantity === "number" ? data.total_quantity : 0,
+    condition: toStringValue(data?.condition, "new"),
+    status: toStringValue(data?.status, "scheduled"),
+    notes: toStringValue(data?.notes) || undefined,
+    createdAt: toStringValue(data?.created_at) || undefined,
+    allocation: allocationObj
+      ? {
+          id: (allocationObj.id as number | string | undefined) ?? "",
+          receiveStatus: toStringValue(allocationObj.receive_status) || undefined,
+          receivedAt: toStringValue(allocationObj.received_at) || undefined,
+          locationName: toStringValue(locationObj?.name) || undefined,
+        }
+      : null,
+  };
 }

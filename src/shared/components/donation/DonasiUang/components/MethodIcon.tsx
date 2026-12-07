@@ -17,22 +17,6 @@ export function MethodIcon({ type }: { type: PaymentMethodId }) {
     );
   }
 
-  if (type === "credit-card") {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        className="size-5 text-gray-700"
-      >
-        <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
-        <path d="M2.5 9.5h19" />
-        <path d="M6.5 14.5h3.5" />
-      </svg>
-    );
-  }
-
   if (type === "ewallet") {
     return (
       <svg

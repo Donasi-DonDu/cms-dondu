@@ -1,6 +1,5 @@
 import { PAYMENT_METHODS } from "../data";
-import type { CardFields, PaymentMethodId, ProviderOption } from "../types";
-import { CreditCardForm } from "./CreditCardForm";
+import type { PaymentMethodId, ProviderOption } from "../types";
 import { MethodIcon } from "./MethodIcon";
 import { ProviderPicker } from "./ProviderPicker";
 
@@ -11,31 +10,25 @@ interface PaymentMethodListProps {
   selectedProvider: ProviderOption | null;
   searchQuery: string;
   isExpanded: boolean;
-  isCreditCardValid: boolean;
   filteredProviders: ProviderOption[];
-  card: CardFields;
   onSelectMethod: (id: PaymentMethodId) => void;
   onSelectProvider: (id: string) => void;
   onSearchChange: (value: string) => void;
   onExpand: () => void;
-  onCardChange: (key: keyof CardFields, value: string) => void;
 }
 
-/** Daftar metode pembayaran — tiap baris bisa terbuka jadi pilih provider / isi kartu. */
+/** Daftar metode pembayaran — tiap baris bisa terbuka jadi pilih provider. */
 export function PaymentMethodList({
   payment,
   providerId,
   selectedProvider,
   searchQuery,
   isExpanded,
-  isCreditCardValid,
   filteredProviders,
-  card,
   onSelectMethod,
   onSelectProvider,
   onSearchChange,
   onExpand,
-  onCardChange,
 }: PaymentMethodListProps) {
   return (
     <div className="mt-2.5 space-y-2.5 rounded-xl border border-gray-200 bg-white p-3">
@@ -48,9 +41,7 @@ export function PaymentMethodList({
           isCurrentMethod &&
           !isExpanded &&
           method.id !== "qris" &&
-          (method.id === "credit-card"
-            ? isCreditCardValid
-            : Boolean(selectedProvider));
+          Boolean(selectedProvider);
 
         return (
           <div
@@ -162,17 +153,13 @@ export function PaymentMethodList({
             {/* EXPANDED STATE */}
             {showExpanded && (
               <div className="border-t border-gray-100 px-3.5 pb-3.5 pt-2.5">
-                {payment === "credit-card" ? (
-                  <CreditCardForm card={card} onChange={onCardChange} />
-                ) : (
-                  <ProviderPicker
-                    providers={filteredProviders}
-                    selectedId={providerId}
-                    query={searchQuery}
-                    onSelect={onSelectProvider}
-                    onQueryChange={onSearchChange}
-                  />
-                )}
+                <ProviderPicker
+                  providers={filteredProviders}
+                  selectedId={providerId}
+                  query={searchQuery}
+                  onSelect={onSelectProvider}
+                  onQueryChange={onSearchChange}
+                />
               </div>
             )}
           </div>
