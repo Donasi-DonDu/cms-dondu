@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import "@/styles/landing.css";
@@ -18,6 +18,7 @@ import { Pagination } from "@/features/catalog/components/Pagination";
 import { DistributionSection } from "@/features/catalog/components/DistributionSection";
 import { EndingSoonSection } from "@/features/catalog/components/EndingSoonSection";
 import { getCampaigns, type RawCategory } from "@/features/catalog/api/campaigns";
+import { getMasterData } from "@/features/catalog/api/masterDataApi";
 import { getAuthToken } from "@/shared/lib/api-client";
 import type { CatalogItem } from "@/features/catalog/types";
 import {
@@ -56,6 +57,7 @@ export default function CatalogPage() {
   const [sort, setSort] = useState<string>(SORT_OPTIONS[0]);
   const [page, setPage] = useState(1);
   const [sourceItems, setSourceItems] = useState<CatalogItem[]>(CATALOG_ITEMS);
+  const masterCategoriesLoadedRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -68,6 +70,33 @@ export default function CatalogPage() {
       })
       .catch(() => {
         // Pertahankan CATALOG_ITEMS lokal saat offline atau dibatalkan.
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  // Kategori dari master data (id asli untuk filter category_id) — fallback ke daftar statis.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    void getMasterData()
+      .then((master) => {
+        if (controller.signal.aborted) return;
+        const remote = master.campaign_categories;
+        if (remote.length === 0) return;
+        masterCategoriesLoadedRef.current = true;
+        setCategoryList([
+          { id: 0, name: "Semua", slug: "", icon: "" },
+          ...remote.map((category) => ({
+            id: category.id,
+            name: category.name,
+            slug: category.slug,
+            icon: category.icon,
+          })),
+        ]);
+      })
+      .catch(() => {
+        // Pertahankan daftar statis saat offline.
       });
 
     return () => controller.abort();
@@ -90,12 +119,15 @@ export default function CatalogPage() {
         if (result.pagination) {
           setPagination(result.pagination);
         }
-        // Simpan daftar kategori unik dari hasil API untuk dropdown
-        const uniqueNames = [...new Set(result.items.map((c) => c.category).filter(Boolean))] as string[];
-        setCategoryList([
-          { id: 0, name: "Semua", slug: "", icon: "" },
-          ...uniqueNames.map((name, i) => ({ id: i + 1, name, slug: "", icon: "" })),
-        ]);
+        // Daftar kategori cadangan dari hasil API (id hasil iterasi) hanya
+        // dipakai bila master data belum berhasil dimuat.
+        if (!masterCategoriesLoadedRef.current) {
+          const uniqueNames = [...new Set(result.items.map((c) => c.category).filter(Boolean))] as string[];
+          setCategoryList([
+            { id: 0, name: "Semua", slug: "", icon: "" },
+            ...uniqueNames.map((name, i) => ({ id: i + 1, name, slug: "", icon: "" })),
+          ]);
+        }
       } catch {
         setError("Gagal memuat campaign.");
       } finally {
