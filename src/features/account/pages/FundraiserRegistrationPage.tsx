@@ -15,6 +15,7 @@ import type {
   FundraiserWizardState,
 } from "@/features/account/types/fundraiser";
 import { STORAGE_KEYS } from "@/shared/constants/storage";
+import { formatError } from "@/shared/lib/api-client";
 
 function readPrefilledUser(): { email: string; fullName: string } {
   try {
@@ -95,10 +96,9 @@ export function FundraiserRegistrationPage() {
     try {
       await submitFundraiserVerification(state);
       setCurrentStep(7);
-    } catch {
-      setSubmitError(
-        "Terjadi kesalahan saat mengirim pengajuan. Silakan coba lagi.",
-      );
+    } catch (err) {
+      // 422 KYC membawa pesan per-field (wajah tidak terdeteksi/tidak cocok, dll.).
+      setSubmitError(formatError(err));
     } finally {
       setSubmitting(false);
     }
