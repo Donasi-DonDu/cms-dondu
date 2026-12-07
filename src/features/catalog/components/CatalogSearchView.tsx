@@ -164,9 +164,11 @@ export function CatalogSearchView() {
             </div>
 
             <CatalogFilters
-              activeCategory={categoryIndex}
-              onCategoryChange={(next) => {
-                setCategoryIndex(next);
+              activeCategory={CATALOG_CATEGORIES[categoryIndex] ?? "Semua"}
+              categories={CATALOG_CATEGORIES}
+              onCategoryChange={(name: string) => {
+                const idx = CATALOG_CATEGORIES.indexOf(name as typeof CATALOG_CATEGORIES[number]);
+                if (idx !== -1) setCategoryIndex(idx);
                 setPage(1);
               }}
               location={city}

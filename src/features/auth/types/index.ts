@@ -57,6 +57,9 @@ export interface RegisteredUser {
 // ---- Bentuk respons tiap endpoint (dokumentasi AUTH API DonDu) ----
 
 export type LoginResponse = ApiResponse<AuthUser & { token: string }>;
+
+/** Respons POST /api/auth/google/exchange — kode sekali pakai ditukar menjadi token. */
+export type GoogleExchangeResponse = ApiResponse<AuthUser & { token: string }>;
 export type LogoutResponse = ApiResponse<null>;
 export type RegisterResponse = ApiResponse<RegisteredUser>;
 

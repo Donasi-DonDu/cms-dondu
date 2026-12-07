@@ -6,6 +6,7 @@ import {
   fetchCampaignDonationMeta,
   type CampaignRequirementOption,
 } from "@/shared/api/donationsApi";
+import { getMasterData } from "@/features/catalog/api/masterDataApi";
 import "../donation-illustration.css";
 import {
   CATEGORIES,
@@ -46,6 +47,7 @@ export function DonasiBarangModal({
   const [locationError, setLocationError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [remoteLocations, setRemoteLocations] = useState<HandoverLocation[]>([]);
+  const [masterLocations, setMasterLocations] = useState<HandoverLocation[]>([]);
   const [remoteRequirements, setRemoteRequirements] = useState<CampaignRequirementOption[]>([]);
   const [donationCode, setDonationCode] = useState("DND-26-581742");
   const [submittedAt, setSubmittedAt] = useState("");
@@ -57,7 +59,11 @@ export function DonasiBarangModal({
   const copyTimerRef = useRef<number | null>(null);
 
   const availableLocations =
-    remoteLocations.length > 0 ? remoteLocations : HANDOVER_LOCATIONS;
+    remoteLocations.length > 0
+      ? remoteLocations
+      : masterLocations.length > 0
+        ? masterLocations
+        : HANDOVER_LOCATIONS;
 
   const selectedCategory = CATEGORIES.find((item) => item.id === categoryId);
   const fields = categoryId ? CATEGORY_FIELDS[categoryId] : [];
@@ -110,6 +116,30 @@ export function DonasiBarangModal({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleClose, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+
+    void getMasterData()
+      .then((master) => {
+        if (controller.signal.aborted) return;
+        setMasterLocations(
+          master.locations.map((location) => ({
+            id: String(location.id),
+            name: location.name || "Posko Resmi",
+            address: location.address || location.city || "Alamat posko tersedia",
+            time: location.operational_hours || "Setiap hari, 08:00 - 17:00",
+            distance: location.city || "Posko Resmi",
+          })),
+        );
+      })
+      .catch(() => {
+        // Pertahankan HANDOVER_LOCATIONS lokal saat offline.
+      });
+
+    return () => controller.abort();
+  }, [open]);
 
   useEffect(() => {
     if (!open || !campaignId) return;

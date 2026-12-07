@@ -3,6 +3,7 @@ import type {
   ForgotPasswordResendOtpResponse,
   ForgotPasswordResponse,
   ForgotVerifyOtpResponse,
+  GoogleExchangeResponse,
   LoginData,
   LoginResponse,
   LogoutResponse,
@@ -68,6 +69,15 @@ export function getGoogleRedirectUrl(): string {
  */
 export function redirectToGoogle(): void {
   window.location.href = getGoogleRedirectUrl();
+}
+
+/**
+ * POST /api/auth/google/exchange
+ * Menukar kode sekali pakai dari callback Google menjadi token.
+ * Kode hanya berlaku 60 detik dan sekali pakai.
+ */
+export function exchangeGoogleCode(code: string): Promise<GoogleExchangeResponse> {
+  return apiPost<GoogleExchangeResponse>("auth/google/exchange", { code });
 }
 
 /** POST /api/forgot-password — kirim OTP awal */

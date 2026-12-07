@@ -11,6 +11,15 @@ import {
 import { createPortal } from "react-dom";
 
 import { Icon } from "@/shared/components/ui/Icon";
+import {
+  ApiError,
+  formatError,
+} from "@/shared/lib/api-client";
+import {
+  resendFundraiserOtp,
+  sendFundraiserOtp,
+  verifyFundraiserOtp,
+} from "@/features/account/api/fundraiserApi";
 
 export interface FundraiserEmailOtpStepProps {
   email: string;
@@ -47,9 +56,12 @@ export function FundraiserEmailOtpStep({
   const [otp, setOtp] = useState<string[]>(() => Array(OTP_LENGTH).fill(""));
   const [seconds, setSeconds] = useState(INITIAL_COUNTDOWN);
   const [verifying, setVerifying] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
   const autoVerifyTimerRef = useRef<number | null>(null);
+  const verifyingRef = useRef(false);
 
   const maskedEmail = useMemo(() => maskEmail(email), [email]);
 
@@ -62,19 +74,50 @@ export function FundraiserEmailOtpStep({
 
   const closeModal = useCallback(() => {
     clearAutoVerifyTimer();
+    verifyingRef.current = false;
     setModalOpen(false);
     setVerifying(false);
+    setModalError(null);
   }, [clearAutoVerifyTimer]);
 
-  const completeVerification = useCallback(() => {
-    clearAutoVerifyTimer();
-    setVerifying(true);
-    autoVerifyTimerRef.current = window.setTimeout(() => {
-      setModalOpen(false);
-      setVerifying(false);
-      onVerified();
-    }, 350);
-  }, [clearAutoVerifyTimer, onVerified]);
+  /**
+   * Verifikasi 6 digit ke `POST /fundraiser-verification/verify-otp`.
+   * Offline (status 0) → tetap lanjut seperti mode lokal agar pengguna
+   * tidak terkunci; galat lain → tampilkan pesan & minta ulangi.
+   */
+  const verifyOtp = useCallback(
+    async (code: string) => {
+      if (verifyingRef.current) return;
+      verifyingRef.current = true;
+      setVerifying(true);
+      setModalError(null);
+
+      try {
+        await verifyFundraiserOtp(email, code);
+      } catch (err) {
+        verifyingRef.current = false;
+        setVerifying(false);
+
+        if (err instanceof ApiError && err.status === 0) {
+          // Offline — lanjutkan verifikasi lokal.
+        } else {
+          setModalError(formatError(err));
+          setOtp(Array(OTP_LENGTH).fill(""));
+          otpRefs.current[0]?.focus();
+          return;
+        }
+      }
+
+      clearAutoVerifyTimer();
+      autoVerifyTimerRef.current = window.setTimeout(() => {
+        verifyingRef.current = false;
+        setModalOpen(false);
+        setVerifying(false);
+        onVerified();
+      }, 350);
+    },
+    [clearAutoVerifyTimer, email, onVerified],
+  );
 
   useEffect(() => {
     if (!modalOpen) return;
@@ -113,7 +156,7 @@ export function FundraiserEmailOtpStep({
     return () => clearAutoVerifyTimer();
   }, [clearAutoVerifyTimer]);
 
-  const handleOpenOtpModal = (event: FormEvent) => {
+  const handleOpenOtpModal = async (event: FormEvent) => {
     event.preventDefault();
     const trimmed = email.trim();
     if (!trimmed) {
@@ -126,9 +169,24 @@ export function FundraiserEmailOtpStep({
     }
 
     setError(null);
+    setSending(true);
+    setModalError(null);
+
+    try {
+      await sendFundraiserOtp(trimmed);
+    } catch (err) {
+      // Offline (status 0) → tetap buka modal (mode lokal); galat server → tampilkan.
+      if (!(err instanceof ApiError && err.status === 0)) {
+        setError(formatError(err));
+        setSending(false);
+        return;
+      }
+    }
+
     setOtp(Array(OTP_LENGTH).fill(""));
     setSeconds(INITIAL_COUNTDOWN);
     setVerifying(false);
+    setSending(false);
     setModalOpen(true);
   };
 
@@ -151,7 +209,7 @@ export function FundraiserEmailOtpStep({
       otpRefs.current[nextFocus]?.focus();
 
       if (nextOtp.join("").length === OTP_LENGTH) {
-        completeVerification();
+        void verifyOtp(nextOtp.join(""));
       }
       return;
     }
@@ -165,7 +223,7 @@ export function FundraiserEmailOtpStep({
     }
 
     if (nextOtp.join("").length === OTP_LENGTH) {
-      completeVerification();
+      void verifyOtp(nextOtp.join(""));
     }
   };
 
@@ -214,17 +272,27 @@ export function FundraiserEmailOtpStep({
     otpRefs.current[Math.max(0, focusIdx)]?.focus();
 
     if (pastedDigits.length === OTP_LENGTH) {
-      completeVerification();
+      void verifyOtp(nextOtp.join(""));
     }
   };
 
-  const handleResend = () => {
+  const handleResend = async () => {
     if (seconds > 0) return;
     clearAutoVerifyTimer();
     setOtp(Array(OTP_LENGTH).fill(""));
     setSeconds(INITIAL_COUNTDOWN);
     setVerifying(false);
+    setModalError(null);
     otpRefs.current[0]?.focus();
+
+    try {
+      await resendFundraiserOtp(email);
+    } catch (err) {
+      // Offline (status 0) diabaikan; galat server ditampilkan di modal.
+      if (!(err instanceof ApiError && err.status === 0)) {
+        setModalError(formatError(err));
+      }
+    }
   };
 
   return (
@@ -288,9 +356,15 @@ export function FundraiserEmailOtpStep({
 
         <button
           type="submit"
-          className="mt-5 inline-flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-[#06865D] px-6 text-[14px] font-semibold text-white shadow-sm transition-all duration-200 ease-out hover:bg-brand-600 active:scale-[0.99] motion-reduce:transition-none"
+          disabled={sending}
+          className={[
+            "mt-5 inline-flex h-[48px] w-full items-center justify-center rounded-[10px] px-6 text-[14px] font-semibold text-white shadow-sm transition-all duration-200 ease-out active:scale-[0.99] motion-reduce:transition-none",
+            sending
+              ? "cursor-not-allowed bg-[#06865D]/75"
+              : "cursor-pointer bg-[#06865D] hover:bg-brand-600",
+          ].join(" ")}
         >
-          Verifikasi
+          {sending ? "Mengirim kode..." : "Verifikasi"}
         </button>
 
         <div className="mt-4 flex justify-center">
@@ -373,6 +447,15 @@ export function FundraiserEmailOtpStep({
                   <span className="text-black/65">Tidak Menerima OTP?</span>
                   <span className="font-medium text-red-600">({seconds})</span>
                 </div>
+
+                {modalError ? (
+                  <p
+                    role="alert"
+                    className="mt-2 text-[13px] text-red-600"
+                  >
+                    {modalError}
+                  </p>
+                ) : null}
 
                 <button
                   type="button"

@@ -1,7 +1,18 @@
 import { DetailSectionTitle } from "./DetailSectionTitle";
-import { DONATION_ACTIVITIES } from "@/features/catalog/data/detail";
+import type { DonationActivity } from "@/features/catalog/types";
 
-export function DonationActivitiesCard() {
+interface DonationActivitiesCardProps {
+  activities?: DonationActivity[];
+}
+
+export function DonationActivitiesCard({ activities }: DonationActivitiesCardProps) {
+  const donationActivities = activities ?? [
+    { name: "Ari Rahmawati", text: "telah mendonasikan uang sebesar Rp 250.000 untuk campaign ini.", date: "24 Nov 2026 · 15.30 WIB" },
+    { name: "Dimas Pratama", text: "telah mendonasikan 2 kardus mi instan ke Posko Arktula — Probolinggo.", date: "24 Nov 2026 · 14.15 WIB" },
+    { name: "Ari Rahmawati", text: "telah mendonasikan uang sebesar Rp 250.000 untuk campaign ini.", date: "24 Nov 2026 · 12.30 WIB" },
+    { name: "Dimas Pratama", text: "telah mendonasikan 2 kardus mi instan ke Posko Arktula — Probolinggo.", date: "24 Nov 2026 · 10.15 WIB" },
+  ];
+
   return (
     <section>
       <DetailSectionTitle
@@ -11,7 +22,7 @@ export function DonationActivitiesCard() {
 
       <div className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
         <div className="grid gap-4">
-          {DONATION_ACTIVITIES.map((activity, index) => (
+          {donationActivities.map((activity, index) => (
             <div
               key={`${activity.name}-${index}`}
               className="flex items-start gap-3"

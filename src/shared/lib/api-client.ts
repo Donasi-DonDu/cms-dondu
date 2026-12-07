@@ -1,3 +1,5 @@
+import { STORAGE_KEYS } from "@/shared/constants/storage";
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api/";
 
 export class ApiError extends Error {
@@ -16,12 +18,21 @@ export class ApiError extends Error {
   }
 }
 
-/** Bentuk sukses semua endpoint AUTH: { meta, data, success }. */
+/** Konten paginasi pada `meta.pagination` (halaman berjalan berbasis server). */
+export interface ApiPagination {
+  current_page: number;
+  per_page: number;
+  total: number;
+  last_page: number;
+}
+
+/** Bentuk sukses semua endpoint API: { meta, data, success }. */
 export interface ApiResponse<T> {
   meta: {
     code: number;
     status: string;
     message: string;
+    pagination?: ApiPagination;
   };
   data: T;
   success: boolean;
@@ -59,7 +70,16 @@ function extractPayloadMessage(payload: unknown): string | null {
 function extractPayloadFields(payload: unknown): Record<string, string[]> {
   if (!payload || typeof payload !== "object") return {};
 
-  const errors = (payload as Record<string, unknown>).errors;
+  const record = payload as Record<string, unknown>;
+  const meta =
+    record.meta && typeof record.meta === "object"
+      ? (record.meta as Record<string, unknown>)
+      : null;
+
+  // Backend menaruh `errors` di dalam `meta` (terverifikasi via response 422 asli);
+  // bentuk top-level tetap dibaca untuk berjaga.
+  const errors = meta?.errors ?? record.errors;
+
   if (!errors || typeof errors !== "object") return {};
 
   const normalized: Record<string, string[]> = {};
@@ -157,8 +177,17 @@ export interface ApiRequestOptions {
   headers?: Record<string, string>;
 }
 
+export type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+/** Method yang selalu membawa body JSON. */
+const BODY_METHODS: ReadonlySet<ApiMethod> = new Set([
+  "POST",
+  "PUT",
+  "PATCH",
+]);
+
 async function apiRequest<T>(
-  method: "GET" | "POST",
+  method: ApiMethod,
   path: string,
   body?: unknown,
   options: ApiRequestOptions = {},
@@ -170,7 +199,9 @@ async function apiRequest<T>(
     ...options.headers,
   };
 
-  if (method === "POST") {
+  const hasBody = BODY_METHODS.has(method) && body !== undefined;
+
+  if (hasBody) {
     headers["Content-Type"] = "application/json";
   }
 
@@ -183,7 +214,7 @@ async function apiRequest<T>(
     response = await fetch(buildUrl(path), {
       method,
       headers,
-      body: method === "POST" ? JSON.stringify(body) : undefined,
+      body: hasBody ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new ApiError(
@@ -204,6 +235,18 @@ async function apiRequest<T>(
   return payload as T;
 }
 
+/**
+ * Bearer token sesi berjalan, dibaca dari localStorage.
+ * Mengembalikan null bila pengguna belum masuk.
+ */
+export function getAuthToken(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.token);
+  } catch {
+    return null;
+  }
+}
+
 export function apiGet<T>(
   path: string,
   options: ApiRequestOptions = {},
@@ -217,4 +260,27 @@ export function apiPost<T>(
   options: ApiRequestOptions = {},
 ): Promise<T> {
   return apiRequest<T>("POST", path, body, options);
+}
+
+export function apiPut<T>(
+  path: string,
+  body: unknown,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  return apiRequest<T>("PUT", path, body, options);
+}
+
+export function apiPatch<T>(
+  path: string,
+  body: unknown,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  return apiRequest<T>("PATCH", path, body, options);
+}
+
+export function apiDelete<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  return apiRequest<T>("DELETE", path, undefined, options);
 }
