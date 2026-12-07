@@ -1,6 +1,7 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
 
 export interface StoredAuthUser {
+  id?: number;
   name: string;
   email?: string;
   phone?: string;
@@ -19,6 +20,7 @@ export function getStoredAuthUser(): StoredAuthUser | null {
 
     if (raw) {
       const parsed = JSON.parse(raw) as {
+        id?: number;
         name?: string;
         username?: string;
         email?: string;
@@ -33,6 +35,7 @@ export function getStoredAuthUser(): StoredAuthUser | null {
 
       if (name) {
         return {
+          id: typeof parsed?.id === "number" ? parsed.id : undefined,
           name,
           email: parsed?.email,
           phone: parsed?.phone,

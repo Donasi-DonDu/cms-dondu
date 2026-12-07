@@ -381,6 +381,14 @@ export async function postComment(
   return payload.data;
 }
 
+/** Soft-delete komentar milik sendiri (atau admin) via `DELETE /api/comments/{id}`. */
+export async function deleteComment(
+  commentId: string | number,
+  token: string,
+): Promise<void> {
+  await apiDelete(`comments/${commentId}`, { token });
+}
+
 /* ── Bookmark API ── */
 
 /** Status bookmark saat ini untuk satu campaign (dipakai di CampaignCard / DonationProgressCard). */
