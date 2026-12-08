@@ -180,6 +180,21 @@ export function FundraiserStatusView({
         </span>
       </div>
 
+      {/* Catatan revisi dari server (status rejected) */}
+      {summary.status === "rejected" && summary.rejectionReason ? (
+        <div
+          role="alert"
+          className="mt-3 rounded-[12px] border border-[#d94a4a]/40 bg-[#fef2f2] px-5 py-4"
+        >
+          <p className="text-[13.5px] font-semibold text-[#b91c1c]">
+            Alasan perlu perbaikan
+          </p>
+          <p className="mt-1 text-[13px] leading-relaxed text-[#b91c1c]/85">
+            {summary.rejectionReason}
+          </p>
+        </div>
+      ) : null}
+
       {/* Linimasa Progres Verifikasi 4 Langkah */}
       <section aria-label="Progres Verifikasi Pengajuan" className="mt-6">
         <ol className="space-y-5">

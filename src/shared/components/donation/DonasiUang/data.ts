@@ -1,5 +1,4 @@
 import type {
-  CardFields,
   PaymentMethod,
   PaymentMethodId,
   ProviderOption,
@@ -28,22 +27,9 @@ export const PAYMENT_METHODS: PaymentMethod[] = [
     ],
   },
   {
-    id: "credit-card",
-    name: "Kartu Kredit",
-    logos: [
-      { alt: "VISA", src: "/images/payments/visa.svg" },
-      { alt: "JCB", src: "/images/payments/jcb.svg" },
-      { alt: "American Express", src: "/images/payments/ae.svg" },
-    ],
-  },
-  {
     id: "ewallet",
     name: "E - Wallet",
-    logos: [
-      { alt: "GoPay", src: "/images/payments/gopay.svg" },
-      { alt: "OVO", src: "/images/payments/ovo.svg" },
-      { alt: "DANA", src: "/images/payments/dana.svg" },
-    ],
+    logos: [{ alt: "GoPay", src: "/images/payments/gopay.svg" }],
   },
   {
     id: "qris",
@@ -53,53 +39,53 @@ export const PAYMENT_METHODS: PaymentMethod[] = [
 ];
 
 export const PAYMENT_PROVIDERS: Record<
-  Exclude<PaymentMethodId, "qris" | "credit-card">,
+  Exclude<PaymentMethodId, "qris">,
   ProviderOption[]
 > = {
   "virtual-account": [
     {
-      id: "BRI (BRIVA)",
+      id: "briva",
       label: "BRIVA",
       sublabel: "BRI Virtual Account",
       logoSrc: "/images/payments/briva.svg",
       actionText: "Pilih",
     },
     {
-      id: "Livin Mandiri",
+      id: "mandiriva",
       label: "Livin' by Mandiri",
-      sublabel: "Bank Mandiri Virtual Account",
+      sublabel: "Mandiri Bill Payment",
       logoSrc: "/images/payments/livin.svg",
       actionText: "Pilih",
     },
     {
-      id: "BCA VA",
+      id: "bcava",
       label: "BCA Virtual Account",
       sublabel: "Bank Central Asia",
       logoSrc: "/images/payments/bca.svg",
       actionText: "Pilih",
     },
+    {
+      id: "bniva",
+      label: "BNI Virtual Account",
+      sublabel: "Bank Negara Indonesia",
+      logoSrc: "/images/payments/bca.svg",
+      actionText: "Pilih",
+    },
+    {
+      id: "permatava",
+      label: "Permata Virtual Account",
+      sublabel: "Bank Permata",
+      logoSrc: "/images/payments/briva.svg",
+      actionText: "Pilih",
+    },
   ],
   ewallet: [
     {
-      id: "GoPay",
+      id: "gopay",
       label: "GoPay",
       sublabel: "Dompet Digital GoPay",
       logoSrc: "/images/payments/gopay.svg",
-      actionText: "Sambungkan",
-    },
-    {
-      id: "OVO",
-      label: "OVO",
-      sublabel: "Dompet Digital OVO",
-      logoSrc: "/images/payments/ovo.svg",
-      actionText: "Sambungkan",
-    },
-    {
-      id: "DANA",
-      label: "DANA",
-      sublabel: "Dompet Digital DANA",
-      logoSrc: "/images/payments/dana.svg",
-      actionText: "Sambungkan",
+      actionText: "Pilih",
     },
   ],
 };
@@ -122,18 +108,8 @@ export const STEP_TITLES: Record<Step, { title: string; desc: string }> = {
 export const DISCLAIMER =
   "Dengan melakukan pembayaran, kamu menyetujui ketentuan layanan dan kebijakan privasi Dondu.";
 
-/** Data mock pembayaran — nantinya diganti respons dari payment gateway. */
-export const VIRTUAL_ACCOUNT_CODE = "8808 1260 4591";
-/** Durasi kadaluwarsa pembayaran dalam detik (23 jam 59 menit). */
-export const PAYMENT_EXPIRY_SECONDS = 23 * 3600 + 59 * 60;
-export const PAYMENT_DEADLINE = "23:59 WIB";
-
-export const EMPTY_CARD_FIELDS: CardFields = {
-  number: "",
-  expiry: "",
-  cvv: "",
-  holder: "",
-};
+/** Durasi default kadaluwarsa pembayaran jika API tidak mengembalikan `expired_at` (15 menit). */
+export const PAYMENT_EXPIRY_SECONDS = 15 * 60;
 
 /**
  * Versi rupiah penuh ("Rp 10.000") untuk nominal donasi.

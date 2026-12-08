@@ -2,6 +2,7 @@ export interface DonasiBarangModalProps {
   open: boolean;
   onClose: () => void;
   onViewHistory?: () => void;
+  campaignId?: string;
   campaignTitle?: string;
 }
 
@@ -32,9 +33,17 @@ export interface FieldDef {
 
 export interface CategoryDef {
   id: CategoryId;
+  /** Key unik pilihan di Tahap 1 (mis. `req-1` atau `cat-2`). */
+  optionKey?: string;
+  /** ID requirement dari `GET /campaigns/{id}` jika tersedia. */
+  requirementId?: number | string;
+  /** ID kategori barang dari `GET /master-data`. */
+  itemCategoryId?: number;
   label: string;
   description: string;
   example: string;
+  unit?: string;
+  icon?: string;
   rules: string[];
 }
 

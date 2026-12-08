@@ -4,7 +4,7 @@ export interface DonationHistoryEntry {
   type: "Donasi Uang" | "Donasi Barang";
   date: string;
   summary: string;
-  status: "Berhasil";
+  status: string;
 }
 
 export const DONATION_HISTORY_ITEMS: DonationHistoryEntry[] = [

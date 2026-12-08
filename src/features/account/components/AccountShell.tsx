@@ -16,6 +16,7 @@ export interface AccountNavItem {
     | "profile"
     | "history"
     | "saved"
+    | "campaigns"
     | "fundraiser"
     | "notifications"
     | "settings";
@@ -42,6 +43,12 @@ const ACCOUNT_SIDEBAR_ITEMS: AccountNavItem[] = [
     label: "Donasi Tersimpan",
     to: "/donasi-tersimpan",
     icon: "bookmark",
+  },
+  {
+    id: "campaigns",
+    label: "Campaign Saya",
+    to: "/campaign-saya",
+    icon: "chart",
   },
   {
     id: "fundraiser",

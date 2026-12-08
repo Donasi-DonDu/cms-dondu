@@ -2,16 +2,13 @@ export interface DonasiUangModalProps {
   open: boolean;
   onClose: () => void;
   onViewHistory?: () => void;
+  campaignId?: string;
   campaignTitle?: string;
 }
 
 export type Step = 1 | 2 | 3;
 
-export type PaymentMethodId =
-  | "virtual-account"
-  | "credit-card"
-  | "ewallet"
-  | "qris";
+export type PaymentMethodId = "virtual-account" | "ewallet" | "qris";
 
 export interface PaymentLogo {
   alt: string;

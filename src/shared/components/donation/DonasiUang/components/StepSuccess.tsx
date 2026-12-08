@@ -1,16 +1,36 @@
-import { DISCLAIMER, PAYMENT_DEADLINE, STEP_TITLES, formatRupiah } from "../data";
+import { DISCLAIMER, STEP_TITLES, formatRupiah } from "../data";
 
 interface StepSuccessProps {
   summaryBankLabel: string;
   nominal: number;
+  totalAmount?: number;
+  transactionCode?: string;
+  paidAt?: string;
   onViewHistory: () => void;
+}
+
+function formatPaidAt(raw?: string): string {
+  if (!raw) return "-";
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(parsed) + " WIB";
 }
 
 export function StepSuccess({
   summaryBankLabel,
   nominal,
+  totalAmount,
+  transactionCode,
+  paidAt,
   onViewHistory,
 }: StepSuccessProps) {
+  const resolvedTotal = totalAmount ?? nominal;
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 pb-8 pt-4 text-center sm:px-12">
       <div className="w-full max-w-[440px]">
@@ -27,8 +47,17 @@ export function StepSuccess({
         </p>
 
         <div className="mt-2 rounded-xl border border-dashed border-gray-300 bg-white px-4 py-3.5 text-xs">
+          {transactionCode && (
+            <div className="mb-2 flex items-center justify-between text-gray-500">
+              <span>Kode Transaksi</span>
+              <span className="font-semibold text-gray-800">
+                {transactionCode}
+              </span>
+            </div>
+          )}
+
           <div className="flex items-center justify-between text-gray-500">
-            <span>Bank</span>
+            <span>Metode</span>
             <span className="font-semibold text-gray-800">
               {summaryBankLabel}
             </span>
@@ -44,13 +73,13 @@ export function StepSuccess({
           <div className="mt-2 flex items-center justify-between text-gray-500">
             <span>Pembayaran Berhasil pada</span>
             <span className="font-semibold text-gray-800">
-              {PAYMENT_DEADLINE}
+              {formatPaidAt(paidAt)}
             </span>
           </div>
 
           <div className="mt-3 flex items-center justify-between border-t border-gray-200 pt-3 text-sm font-bold text-gray-900">
             <span>Total</span>
-            <span>{formatRupiah(nominal)}</span>
+            <span>{formatRupiah(resolvedTotal)}</span>
           </div>
         </div>
 

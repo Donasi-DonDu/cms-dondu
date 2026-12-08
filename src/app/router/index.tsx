@@ -1,6 +1,8 @@
 import { lazy, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
+import { FundraiserGate } from "@/features/my-campaigns/components/FundraiserGate";
+
 const LandingPage = lazy(() => import("@/features/landing/pages/LandingPage"));
 const TermsPage = lazy(() => import("@/features/landing/pages/TermsPage"));
 const PrivacyPage = lazy(() => import("@/features/landing/pages/PrivacyPage"));
@@ -32,6 +34,19 @@ const NotificationSettingsPage = lazy(
 );
 const AccountSettingsPage = lazy(
   () => import("@/features/account/pages/AccountSettingsPage"),
+);
+
+const MyCampaignsPage = lazy(
+  () => import("@/features/my-campaigns/pages/MyCampaignsPage"),
+);
+const MyCampaignFormPage = lazy(
+  () => import("@/features/my-campaigns/pages/MyCampaignFormPage"),
+);
+const MyCampaignDetailPage = lazy(
+  () => import("@/features/my-campaigns/pages/MyCampaignDetailPage"),
+);
+const MyCampaignMonitoringPage = lazy(
+  () => import("@/features/my-campaigns/pages/MyCampaignMonitoringPage"),
 );
 
 const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage"));
@@ -74,6 +89,46 @@ export function AppRoutes() {
       />
       <Route path="/pengaturan-notifikasi" element={<NotificationSettingsPage />} />
       <Route path="/pengaturan-akun" element={<AccountSettingsPage />} />
+      <Route
+        path="/campaign-saya"
+        element={
+          <FundraiserGate>
+            <MyCampaignsPage />
+          </FundraiserGate>
+        }
+      />
+      <Route
+        path="/campaign-saya/baru"
+        element={
+          <FundraiserGate>
+            <MyCampaignFormPage />
+          </FundraiserGate>
+        }
+      />
+      <Route
+        path="/campaign-saya/:id"
+        element={
+          <FundraiserGate>
+            <MyCampaignDetailPage />
+          </FundraiserGate>
+        }
+      />
+      <Route
+        path="/campaign-saya/:id/edit"
+        element={
+          <FundraiserGate>
+            <MyCampaignFormPage />
+          </FundraiserGate>
+        }
+      />
+      <Route
+        path="/campaign-saya/:id/monitoring"
+        element={
+          <FundraiserGate>
+            <MyCampaignMonitoringPage />
+          </FundraiserGate>
+        }
+      />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />

@@ -1,27 +1,134 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, useEffect } from "react";
 import { Icon } from "@/shared/components/ui/Icon";
-import { STORAGE_KEYS } from "@/shared/constants/storage";
 import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
+import {
+  deleteComment,
+  getComments,
+  postComment,
+} from "@/features/catalog/api/campaigns";
+import { getAuthToken } from "@/shared/lib/api-client";
+import { getStoredAuthUser } from "@/shared/lib/auth";
 
-export function CommentSection() {
+interface CommentSectionProps {
+  campaignId: string;
+  initialComments: { id: string; userName: string; message: string; createdAt: string }[];
+}
+
+interface DisplayComment {
+  id: string;
+  userName: string;
+  message: string;
+  createdAt: string;
+  userId?: number;
+}
+
+export function CommentSection({ campaignId, initialComments }: CommentSectionProps) {
   const [value, setValue] = useState("");
-  const [comments, setComments] = useState<string[]>([]);
+  const [comments, setComments] = useState<DisplayComment[]>(() =>
+    initialComments.map((comment) => ({ ...comment })),
+  );
   const [isLoginRequiredOpen, setIsLoginRequiredOpen] = useState(false);
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [commentError, setCommentError] = useState("");
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  // Id pengguna login — dipakai untuk menampilkan tombol hapus komentar sendiri.
+  const currentUserId = getStoredAuthUser()?.id;
+
+  useEffect(() => {
+    setComments(sortNewestFirst(initialComments.map((c) => ({ ...c }))));
+  }, [initialComments]);
+
+  // ── Sort descending (terbaru di atas) ──
+  const sortNewestFirst = (list: DisplayComment[]) =>
+    [...list].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  const fetchComments = async () => {
+    try {
+      setLoadingComments(true);
+      const data = await getComments(campaignId);
+      setComments(
+        sortNewestFirst(
+          data.map((c) => ({
+            id: String(c.id),
+            userName: c.user_name,
+            message: c.content,
+            createdAt: c.created_at,
+            userId: c.user_id,
+          })),
+        ),
+      );
+    } catch (e) {
+      console.error("Failed to fetch comments", e);
+    } finally {
+      setLoadingComments(false);
+    }
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const text = value.trim();
     if (!text) return;
 
-    // Komentar hanya untuk pengguna yang sudah masuk ke akun DonDu.
-    if (!localStorage.getItem(STORAGE_KEYS.token)) {
+    const token = getAuthToken();
+    if (!token) {
       setIsLoginRequiredOpen(true);
       return;
     }
 
-    setComments((current) => [...current, text]);
+    // ── Optimistic update: tampilkan langsung tanpa menunggu API ──
+    const now = new Date().toISOString();
+    const tempId = `temp-${Date.now()}`;
+    const currentUser = getStoredAuthUser();
+    const optimisticComment: DisplayComment = {
+      id: tempId,
+      userName: currentUser?.name ?? "Anonim",
+      message: text,
+      createdAt: now,
+      userId: currentUser?.id,
+    };
+
+    setComments((prev) => sortNewestFirst([...prev, optimisticComment]));
     setValue("");
+
+    try {
+      await postComment(campaignId, text, token);
+      // Berhasil → refresh dari server agar state sinkron
+      fetchComments();
+    } catch (e) {
+      console.error("Failed to post comment", e);
+      // Gagal → kembalikan komentar yang baru ditambahkan
+      setComments((prev) => prev.filter((c) => c.id !== tempId));
+    }
+  };
+
+  const handleDelete = async (comment: DisplayComment) => {
+    const token = getAuthToken();
+    if (!token || deletingId) return;
+
+    const confirmed = window.confirm(
+      "Hapus komentar ini? Tindakan ini tidak bisa dibatalkan.",
+    );
+    if (!confirmed) return;
+
+    const previous = comments;
+    setDeletingId(comment.id);
+    setCommentError("");
+    // Optimistic hapus dari daftar.
+    setComments((prev) => prev.filter((c) => c.id !== comment.id));
+
+    try {
+      await deleteComment(comment.id, token);
+      // Sinkronkan dengan server.
+      await fetchComments();
+    } catch (e) {
+      console.error("Failed to delete comment", e);
+      setComments(previous);
+      setCommentError("Komentar gagal dihapus. Coba lagi.");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -55,19 +162,45 @@ export function CommentSection() {
         </div>
       </form>
 
-      <div className="mt-3 min-h-[220px] rounded-xl border border-line bg-white p-4">
-        {comments.length > 0 ? (
+      <div className="mt-3 h-[260px] overflow-y-auto rounded-xl border border-line bg-white p-4">
+        {loadingComments ? (
+          <p className="text-[12px] text-muted">Memuat komentar…</p>
+        ) : comments.length > 0 ? (
           <ul className="grid gap-3">
-            {comments.map((item, index) => (
-              <li key={`${item}-${index}`} className="flex items-start gap-2.5">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-500">
-                  <Icon name="user-round" size={13} />
-                </span>
-                <p className="pt-1 text-[12px] leading-relaxed text-muted">
-                  {item}
-                </p>
-              </li>
-            ))}
+            {comments.map((item) => {
+              const isOwner =
+                currentUserId !== undefined && item.userId === currentUserId;
+
+              return (
+                <li key={item.id} className="flex items-start gap-2.5">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-500">
+                    <Icon name="user-round" size={13} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-[11px] font-medium text-ink">
+                        {item.userName}
+                      </p>
+
+                      {isOwner && (
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(item)}
+                          disabled={deletingId === item.id}
+                          aria-label={`Hapus komentar ${item.userName}`}
+                          className="shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-[10.5px] font-medium text-muted transition-colors hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {deletingId === item.id ? "Menghapus…" : "Hapus"}
+                        </button>
+                      )}
+                    </div>
+                    <p className="pt-0.5 text-[12px] leading-relaxed text-muted">
+                      {item.message}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="text-[12px] leading-relaxed text-muted">
@@ -75,6 +208,12 @@ export function CommentSection() {
           </p>
         )}
       </div>
+
+      {commentError && (
+        <p role="alert" className="mt-2 text-[12px] text-red-600">
+          {commentError}
+        </p>
+      )}
 
       <LoginRequiredModal
         isOpen={isLoginRequiredOpen}

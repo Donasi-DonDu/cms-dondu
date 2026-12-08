@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import {
   DISCLAIMER,
   PAYMENT_EXPIRY_SECONDS,
-  VIRTUAL_ACCOUNT_CODE,
   formatRupiah,
 } from "../data";
 import type { PaymentMethodId } from "../types";
@@ -13,6 +12,14 @@ interface StepPaymentCodeProps {
   payment: PaymentMethodId;
   summaryBankLabel: string;
   nominal: number;
+  serviceFee?: number;
+  totalAmount?: number;
+  transactionCode?: string;
+  paymentCode?: string;
+  paymentUrl?: string;
+  expiresAt?: string;
+  checkingStatus?: boolean;
+  statusError?: string | null;
   onPaid: () => void;
 }
 
@@ -67,12 +74,30 @@ export function StepPaymentCode({
   payment,
   summaryBankLabel,
   nominal,
+  serviceFee = 0,
+  totalAmount,
+  transactionCode,
+  paymentCode,
+  paymentUrl,
+  expiresAt,
+  checkingStatus = false,
+  statusError = null,
   onPaid,
 }: StepPaymentCodeProps) {
-  const [secondsLeft, setSecondsLeft] = useState(PAYMENT_EXPIRY_SECONDS);
-  const [dueDate] = useState(
-    () => new Date(Date.now() + PAYMENT_EXPIRY_SECONDS * 1000),
-  );
+  const [dueDate] = useState(() => {
+    if (expiresAt) {
+      const parsed = Date.parse(expiresAt);
+      if (!Number.isNaN(parsed)) return new Date(parsed);
+    }
+    return new Date(Date.now() + PAYMENT_EXPIRY_SECONDS * 1000);
+  });
+
+  const [secondsLeft, setSecondsLeft] = useState(() => {
+    const diff = Math.floor((dueDate.getTime() - Date.now()) / 1000);
+    return Math.max(0, diff);
+  });
+
+  const resolvedTotal = totalAmount ?? nominal + serviceFee;
 
   useEffect(() => {
     const intervalId = window.setInterval(() => {
@@ -118,15 +143,37 @@ export function StepPaymentCode({
 
         <div className="mt-3.5">
           {payment === "qris" ? (
-            <QrisCodeBox />
+            <>
+              <QrisCodeBox />
+              {paymentUrl && (
+                <a
+                  href={paymentUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 block text-center text-[11px] font-semibold text-[#07875e] underline"
+                >
+                  Buka Halaman Pembayaran QRIS
+                </a>
+              )}
+            </>
           ) : (
             <div className="rounded-xl bg-[#eaf8f3] px-4 py-6 text-center">
               <p className="text-xl font-bold tracking-wider text-gray-900 sm:text-2xl">
-                {VIRTUAL_ACCOUNT_CODE}
+                {paymentCode || "-"}
               </p>
               <p className="mt-1.5 text-[11px] font-medium text-[#07875e]">
                 Silakan selesaikan pembayaran pada kanal yang dipilih.
               </p>
+              {paymentUrl && (
+                <a
+                  href={paymentUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-block text-[11px] font-semibold text-[#07875e] underline"
+                >
+                  Buka Tautan Pembayaran
+                </a>
+              )}
             </div>
           )}
         </div>
@@ -134,8 +181,17 @@ export function StepPaymentCode({
         <p className="mt-4 text-xs font-medium text-gray-700">Ringkasan</p>
 
         <div className="mt-2 rounded-xl border border-dashed border-gray-300 bg-white px-4 py-3 text-xs">
+          {transactionCode && (
+            <div className="mb-2 flex items-center justify-between text-gray-500">
+              <span>Kode Transaksi</span>
+              <span className="font-semibold text-gray-800">
+                {transactionCode}
+              </span>
+            </div>
+          )}
+
           <div className="flex items-center justify-between text-gray-500">
-            <span>Bank</span>
+            <span>Metode</span>
             <span className="font-semibold text-gray-800">
               {summaryBankLabel}
             </span>
@@ -148,11 +204,20 @@ export function StepPaymentCode({
             </span>
           </div>
 
+          {serviceFee > 0 && (
+            <div className="mt-2 flex items-center justify-between text-gray-500">
+              <span>Biaya Layanan</span>
+              <span className="font-medium text-gray-800">
+                {formatRupiah(serviceFee)}
+              </span>
+            </div>
+          )}
+
           {payment !== "qris" && (
             <div className="mt-2 flex items-center justify-between text-gray-500">
-              <span>Virtual Account</span>
+              <span>Kode Pembayaran</span>
               <span className="font-semibold text-gray-800">
-                {VIRTUAL_ACCOUNT_CODE}
+                {paymentCode || "-"}
               </span>
             </div>
           )}
@@ -166,19 +231,25 @@ export function StepPaymentCode({
 
           <div className="mt-3 flex items-center justify-between border-t border-gray-200 pt-2.5 text-sm font-bold text-gray-900">
             <span>Total</span>
-            <span>{formatRupiah(nominal)}</span>
+            <span>{formatRupiah(resolvedTotal)}</span>
           </div>
         </div>
       </div>
 
       <div className="mt-4">
+        {statusError && (
+          <p role="alert" className="mb-2.5 text-xs font-medium text-red-600">
+            {statusError}
+          </p>
+        )}
+
         <button
           type="button"
           onClick={onPaid}
-          disabled={isExpired}
+          disabled={isExpired || checkingStatus}
           className="flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-[#07875e] text-xs font-semibold text-white transition hover:bg-[#06734f] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:hover:bg-gray-300 sm:text-sm"
         >
-          Saya Sudah Membayar
+          {checkingStatus ? "Memeriksa Status..." : "Saya Sudah Membayar"}
         </button>
 
         <p className="mt-2.5 text-center text-[10px] leading-relaxed text-gray-400">

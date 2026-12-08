@@ -1,5 +1,6 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
 import {
+  ApiError,
   apiGet,
   apiPost,
   buildUrl,
@@ -125,6 +126,12 @@ function normalizeRemoteStatus(
   return null;
 }
 
+/** Ambil string non-kosong dari nilai server, atau `undefined`. */
+function toStringValue(value: unknown): string | undefined {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  return undefined;
+}
+
 /**
  * Mengambil status verifikasi penggalang dana dari localStorage dan/atau backend.
  * Jatuh kembali secara aman ke localStorage atau status `"none"` saat offline/401/404.
@@ -138,66 +145,97 @@ export async function getFundraiserVerificationStatus(): Promise<FundraiserSubmi
   }
 
   try {
-    const response = await apiGet<
-      | ApiResponse<
-          Partial<FundraiserSubmissionSummary> & {
-            id?: string | number;
-            registration_number?: string;
-            submitted_at?: string;
-            created_at?: string;
-          }
-        >
-      | (Partial<FundraiserSubmissionSummary> & {
-          id?: string | number;
-          registration_number?: string;
-          submitted_at?: string;
-          created_at?: string;
-        })
-    >("/fundraiser-verification/status", { token });
+    // Utamakan endpoint automated KYC; fallback ke endpoint status legacy.
+    let payload: Record<string, unknown> | null = null;
+    try {
+      const me = await apiGet<ApiResponse<unknown> | unknown>(
+        "/fundraiser-verifications/me",
+        { token },
+      );
+      const meData =
+        me && typeof me === "object" && "data" in me
+          ? (me as ApiResponse<unknown>).data
+          : me;
+      if (meData && typeof meData === "object") {
+        payload = meData as Record<string, unknown>;
+      }
+    } catch {
+      payload = null;
+    }
 
-    const payload =
-      response && typeof response === "object" && "data" in response
-        ? response.data
-        : response;
+    if (!payload) {
+      const response = await apiGet<
+        | ApiResponse<Record<string, unknown>>
+        | Record<string, unknown>
+      >("/fundraiser-verification/status", { token });
+      const data =
+        response && typeof response === "object" && "data" in response
+          ? response.data
+          : response;
+      if (data && typeof data === "object") {
+        payload = data as Record<string, unknown>;
+      }
+    }
 
-    if (payload && typeof payload === "object") {
+    if (payload) {
+      // Bentuk /me: { fundraiser_status, application: {...} } — gabung jadi satu.
+      const application =
+        payload.application && typeof payload.application === "object"
+          ? (payload.application as Record<string, unknown>)
+          : {};
+      const merged: Record<string, unknown> = {
+        ...application,
+        ...payload,
+        status:
+          payload.status ??
+          application.status ??
+          payload.fundraiser_status ??
+          application.fundraiser_status,
+      };
+
       const remoteStatus =
-        normalizeRemoteStatus(payload.status) ??
+        normalizeRemoteStatus(merged.status) ??
         localSummary?.status ??
         "none";
 
-      const remoteTimestamp = payload.submitted_at ?? payload.created_at;
+      const remoteTimestamp =
+        merged.submitted_at ?? merged.created_at ?? payload.submitted_at;
       const formattedRemoteDate = remoteTimestamp
-        ? formatIndonesianTimestamp(new Date(remoteTimestamp))
+        ? formatIndonesianTimestamp(new Date(String(remoteTimestamp)))
         : undefined;
 
-      const merged: FundraiserSubmissionSummary = {
+      const remoteSummary: FundraiserSubmissionSummary = {
         status: remoteStatus,
         registrationNumber:
-          payload.registrationNumber ??
-          payload.registration_number ??
-          (payload.id !== undefined ? `PG-${payload.id}` : undefined) ??
+          toStringValue(merged.registrationNumber) ??
+          toStringValue(merged.registration_number) ??
+          (merged.id !== undefined ? `PG-${merged.id}` : undefined) ??
           localSummary?.registrationNumber ??
           "",
         submittedAtLabel:
-          payload.submittedAtLabel ??
+          toStringValue(merged.submittedAtLabel) ??
           formattedRemoteDate ??
           localSummary?.submittedAtLabel ??
           "",
+        rejectionReason: toStringValue(
+          merged.rejection_reason ??
+            merged.kyc_notes ??
+            merged.revision_notes ??
+            merged.notes,
+        ),
         steps: {
           ...DEFAULT_SUBMISSION_SUMMARY.steps,
           ...(localSummary?.steps ?? {}),
-          ...(payload.steps ?? {}),
         },
-        personalData: payload.personalData ?? localSummary?.personalData,
-        bankData: payload.bankData ?? localSummary?.bankData,
+        personalData: localSummary?.personalData,
+        bankData: localSummary?.bankData,
       };
 
-      if (merged.status !== "none") {
-        writeStoredSubmission(merged);
+      if (remoteSummary.status !== "none") {
+        writeStoredSubmission(remoteSummary);
       }
 
-      return merged;
+      return remoteSummary;
     }
   } catch {
     // Fallback ke penyimpanan lokal bila backend belum tersedia / 401 / 404.
@@ -209,48 +247,15 @@ export async function getFundraiserVerificationStatus(): Promise<FundraiserSubmi
 /**
  * Mengirim pengajuan verifikasi penggalang dana ke backend (jika token tersedia)
  * dan selalu menyimpan ringkasan status `pending` ke localStorage.
+ *
+ * Urutan: KYC otomatis multipart (`/fundraiser-verifications`) dulu;
+ * bila jaringan gagal, jatuh ke jalur legacy (`/uploads` + `/fundraiser-verification`).
+ * Galat 422 KYC diteruskan ke pemanggil agar pesan per-field tampil.
  */
 export async function submitFundraiserVerification(
   state: FundraiserWizardState,
 ): Promise<FundraiserSubmissionSummary> {
   const token = getAuthToken();
-  let ktpImagePath: string | undefined;
-
-  if (token && state.ktpFile) {
-    try {
-      const formData = new FormData();
-      formData.append("file", state.ktpFile);
-      formData.append("type", "ktp");
-
-      const uploadResponse = await fetch(buildUrl("/uploads"), {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "ngrok-skip-browser-warning": "true",
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      });
-
-      if (uploadResponse.ok) {
-        const uploadPayload = (await uploadResponse
-          .json()
-          .catch(() => null)) as {
-          data?: { path?: string; url?: string | null };
-          path?: string;
-          url?: string | null;
-        } | null;
-        ktpImagePath =
-          uploadPayload?.data?.path ??
-          uploadPayload?.path ??
-          uploadPayload?.data?.url ??
-          uploadPayload?.url ??
-          undefined;
-      }
-    } catch {
-      // Abaikan kegagalan unggah saat mode demo/offline.
-    }
-  }
 
   const summary: FundraiserSubmissionSummary = {
     status: "pending",
@@ -273,6 +278,74 @@ export async function submitFundraiserVerification(
   };
 
   if (token) {
+    // Siapkan berkas KTP & selfie (kamera menghasilkan data URL, unggahan file langsung File).
+    const ktpFile =
+      state.ktpFile ??
+      (state.ktpPreviewUrl
+        ? await dataUrlToFile(state.ktpPreviewUrl, "ktp.jpg")
+        : null);
+    const selfieFile = state.facePreviewUrl
+      ? await dataUrlToFile(state.facePreviewUrl, "selfie.jpg")
+      : null;
+
+    if (ktpFile && selfieFile) {
+      try {
+        await submitAutomatedKyc({
+          fullName: state.personalData.fullName,
+          nik: state.personalData.nik,
+          ktpFile,
+          selfieFile,
+        });
+
+        writeStoredSubmission(summary);
+        return summary;
+      } catch (error) {
+        // 422 (wajah tidak terdeteksi/tidak cocok, NIK salah, dll.) → tampilkan, jangan fallback.
+        if (error instanceof ApiError && error.status === 422) {
+          throw error;
+        }
+        // Gangguan jaringan/server → lanjut ke jalur legacy di bawah.
+      }
+    }
+
+    // ── Fallback legacy: unggah KTP lalu submit biasa ──
+    let ktpImagePath: string | undefined;
+    if (state.ktpFile) {
+      try {
+        const formData = new FormData();
+        formData.append("file", state.ktpFile);
+        formData.append("type", "ktp");
+
+        const uploadResponse = await fetch(buildUrl("/uploads"), {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "ngrok-skip-browser-warning": "true",
+            Authorization: `Bearer ${token}`,
+          },
+          body: formData,
+        });
+
+        if (uploadResponse.ok) {
+          const uploadPayload = (await uploadResponse
+            .json()
+            .catch(() => null)) as {
+            data?: { path?: string; url?: string | null };
+            path?: string;
+            url?: string | null;
+          } | null;
+          ktpImagePath =
+            uploadPayload?.data?.path ??
+            uploadPayload?.path ??
+            uploadPayload?.data?.url ??
+            uploadPayload?.url ??
+            undefined;
+        }
+      } catch {
+        // Abaikan kegagalan unggah saat mode demo/offline.
+      }
+    }
+
     try {
       await apiPost<ApiResponse<unknown> | unknown>(
         "/fundraiser-verification",
@@ -298,4 +371,138 @@ export function resetLocalFundraiserSubmission(): void {
   } catch {
     // Abaikan error localStorage.
   }
+}
+
+// ── OTP email penggalang dana ──
+
+/** Mengirim kode OTP verifikasi email ke alamat yang dituju. */
+export async function sendFundraiserOtp(email: string): Promise<void> {
+  await apiPost<ApiResponse<unknown> | unknown>(
+    "/fundraiser-verification/send-otp",
+    { email: email.trim() },
+    { token: getAuthToken() ?? undefined },
+  );
+}
+
+/** Mengirim ulang kode OTP (dipanggil setelah cooldown). */
+export async function resendFundraiserOtp(email: string): Promise<void> {
+  await apiPost<ApiResponse<unknown> | unknown>(
+    "/fundraiser-verification/resend-otp",
+    { email: email.trim() },
+    { token: getAuthToken() ?? undefined },
+  );
+}
+
+/**
+ * Memverifikasi kode OTP 6 digit. Mengembalikan `verification_token`
+ * bila backend memberikannya; melempar `ApiError` (termasuk 422) saat gagal.
+ */
+export async function verifyFundraiserOtp(
+  email: string,
+  otp: string,
+): Promise<string | null> {
+  const payload = await apiPost<
+    ApiResponse<Record<string, unknown>> | Record<string, unknown>
+  >(
+    "/fundraiser-verification/verify-otp",
+    { email: email.trim(), otp: otp.trim() },
+    { token: getAuthToken() ?? undefined },
+  );
+
+  const data =
+    payload && typeof payload === "object" && "data" in payload
+      ? (payload as ApiResponse<Record<string, unknown>>).data
+      : payload;
+
+  if (data && typeof data === "object") {
+    const token =
+      (data as Record<string, unknown>).verification_token ??
+      (data as Record<string, unknown>).token;
+    if (typeof token === "string" && token) return token;
+  }
+
+  return null;
+}
+
+// ── Submit KYC automated (multipart) ──
+
+/** Mengubah data URL (hasil kamera) menjadi `File` untuk unggahan multipart. */
+export async function dataUrlToFile(
+  dataUrl: string,
+  fileName: string,
+): Promise<File | null> {
+  try {
+    const response = await fetch(dataUrl);
+    const blob = await response.blob();
+    return new File([blob], fileName, {
+      type: blob.type || "image/jpeg",
+    });
+  } catch {
+    return null;
+  }
+}
+
+export interface AutomatedKycPayload {
+  fullName: string;
+  nik: string;
+  ktpFile: File;
+  selfieFile: File;
+}
+
+/**
+ * Mengirim verifikasi KYC otomatis ke `POST /fundraiser-verifications`
+ * (multipart: `full_name`, `nik`, `ktp_image`, `selfie_image`).
+ * 422 dilempar sebagai `ApiError` berisi pesan per-field dari `meta.errors`.
+ */
+export async function submitAutomatedKyc(
+  payload: AutomatedKycPayload,
+): Promise<void> {
+  const formData = new FormData();
+  formData.append("full_name", payload.fullName.trim());
+  formData.append("nik", payload.nik.trim());
+  formData.append("ktp_image", payload.ktpFile);
+  formData.append("selfie_image", payload.selfieFile);
+
+  const response = await fetch(buildUrl("/fundraiser-verifications"), {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "ngrok-skip-browser-warning": "true",
+      ...(getAuthToken()
+        ? { Authorization: `Bearer ${getAuthToken()}` }
+        : {}),
+    },
+    body: formData,
+  });
+
+  if (response.ok) return;
+
+  const payloadJson = (await response.json().catch(() => null)) as {
+    message?: string;
+    meta?: { errors?: Record<string, string[]> };
+  } | null;
+
+  const fields: Record<string, string[]> = {};
+  const serverErrors = payloadJson?.meta?.errors;
+  if (serverErrors && typeof serverErrors === "object") {
+    for (const [key, messages] of Object.entries(serverErrors)) {
+      if (Array.isArray(messages) && messages.length > 0) {
+        fields[key] = messages.map(String);
+      } else if (typeof messages === "string" && messages) {
+        fields[key] = [messages];
+      }
+    }
+  }
+
+  const fallbackMessage =
+    payloadJson?.message ||
+    (response.status === 422
+      ? "Data verifikasi tidak valid. Periksa kembali isianmu."
+      : "Gagal mengirim verifikasi otomatis. Silakan coba lagi.");
+
+  throw new ApiError(
+    fallbackMessage,
+    response.status,
+    Object.keys(fields).length > 0 ? fields : undefined,
+  );
 }

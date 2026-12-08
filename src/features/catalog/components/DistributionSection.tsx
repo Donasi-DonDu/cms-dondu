@@ -1,12 +1,42 @@
+import { useEffect, useState } from "react";
+
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { Icon } from "@/shared/components/ui/Icon";
 import { DISTRIBUTIONS } from "@/features/catalog/data/catalog";
+import { getDisbursements } from "@/features/catalog/api/disbursementsApi";
+import type { DistributionItem } from "@/features/catalog/types";
 
 /**
  * Seksi "Penyaluran Donasi" — latar hijau dengan carousel kartu penyaluran
  * yang melebar sampai tepi layar (mengikuti desain).
+ * Data diambil dari `GET /api/disbursements`; bila gagal, memakai data lokal.
  */
 export function DistributionSection() {
+  const [items, setItems] = useState<DistributionItem[]>(DISTRIBUTIONS);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void getDisbursements({ perPage: 8 })
+      .then((result) => {
+        if (cancelled) return;
+        if (!result.fromFallback && result.items.length > 0) {
+          setItems(result.items);
+        }
+      })
+      .catch(() => {
+        // Pertahankan DISTRIBUTIONS lokal saat offline.
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <section className="distribution-surface relative mt-6 overflow-hidden py-12">
       <div className="container-x relative">
@@ -23,8 +53,12 @@ export function DistributionSection() {
 
       <div className="container-x relative mt-7">
         <ScrollReveal direction="up" delayMs={100}>
-          <div className="catalog-scroll-x flex gap-4 overflow-x-auto pt-1.5 pb-2">
-            {DISTRIBUTIONS.map((item) => (
+          <div
+            className="catalog-scroll-x flex gap-4 overflow-x-auto pt-1.5 pb-2"
+            role="status"
+            aria-busy={loading}
+          >
+            {items.map((item) => (
               <article
                 key={item.id}
                 className="group flex h-[248px] w-[min(85vw,430px)] shrink-0 flex-col rounded-2xl bg-white p-4 text-ink shadow-card transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-lg sm:w-[430px]"
@@ -55,7 +89,11 @@ export function DistributionSection() {
 
                 <div className="mt-auto flex items-end justify-between gap-3 pt-2">
                   <div>
-                    <p className="text-[10px] text-muted">Dana Dicairkan</p>
+                    <p className="text-[10px] text-muted">
+                      {item.amount.includes("barang disalurkan")
+                        ? "Barang Disalurkan"
+                        : "Dana Dicairkan"}
+                    </p>
                     <p className="mt-1 text-[11.5px] font-semibold text-brand-500">{item.amount}</p>
                   </div>
 

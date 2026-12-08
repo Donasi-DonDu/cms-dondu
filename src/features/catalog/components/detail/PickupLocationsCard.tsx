@@ -1,7 +1,17 @@
 import { DetailSectionTitle } from "./DetailSectionTitle";
-import { PICKUP_LOCATIONS } from "@/features/catalog/data/detail";
+import type { PickupLocation } from "@/features/catalog/types";
 
-export function PickupLocationsCard() {
+interface PickupLocationsCardProps {
+  locations?: PickupLocation[];
+}
+
+export function PickupLocationsCard({ locations }: PickupLocationsCardProps) {
+  const pickupLocations = locations ?? [
+    { name: "Posko Arktula — Probolinggo", address: "Jl. Contoh No. 12, RT 01 RW 02", time: "Senin–Minggu · 08.00–17.00 WIB", isNearest: true },
+    { name: "Posko Arktula — Probolinggo", address: "Jl. Contoh No. 24, RT 02 RW 03", time: "Senin–Minggu · 08.00–17.00 WIB", isNearest: true },
+    { name: "Posko Arktula — Probolinggo", address: "Jl. Contoh No. 35, RT 03 RW 04", time: "Senin–Minggu · 08.00–17.00 WIB", isNearest: true },
+  ];
+
   return (
     <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
       <DetailSectionTitle
@@ -10,7 +20,7 @@ export function PickupLocationsCard() {
       />
 
       <div className="grid gap-3">
-        {PICKUP_LOCATIONS.map((location, index) => (
+        {pickupLocations.map((location, index) => (
           <article
             key={`${location.address}-${index}`}
             className="rounded-xl border border-line px-3.5 py-3"
@@ -38,3 +48,4 @@ export function PickupLocationsCard() {
     </section>
   );
 }
+

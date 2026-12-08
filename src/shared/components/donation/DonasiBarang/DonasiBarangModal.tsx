@@ -1,19 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 
+import {
+  createItemDonation,
+  fetchCampaignDonationMeta,
+  fetchItemDonationDetail,
+  fetchMasterItemCategories,
+  type CampaignRequirementOption,
+  type MasterItemCategory,
+} from "@/shared/api/donationsApi";
 import "../donation-illustration.css";
 import {
-  CATEGORIES,
   CATEGORY_FIELDS,
-  HANDOVER_LOCATIONS,
   MAX_PHOTO_BYTES,
   STEP_TITLES,
   formatSubmittedAt,
 } from "./data";
 import type {
+  CategoryDef,
   CategoryId,
   DonationPhoto,
   DonasiBarangModalProps,
+  HandoverLocation,
   Step,
 } from "./types";
 import { Stepper } from "./components/Stepper";
@@ -22,34 +30,116 @@ import { StepDetail } from "./components/StepDetail";
 import { StepLocation } from "./components/StepLocation";
 import { StepSuccess } from "./components/StepSuccess";
 
+function inferCategoryId(name?: string, type?: string): CategoryId {
+  const text = (name ?? "").toLowerCase();
+  if (text.includes("makan") || text.includes("beras") || text.includes("sembako") || text.includes("mie")) {
+    return "makanan";
+  }
+  if (text.includes("minum") || text.includes("air")) return "minuman";
+  if (text.includes("pakaian") || text.includes("baju") || text.includes("celana")) return "pakaian";
+  if (text.includes("bersih") || text.includes("sabun") || text.includes("mandi")) return "kebersihan";
+  if (text.includes("sekolah") || text.includes("buku") || text.includes("tulis")) return "sekolah";
+  if (text.includes("bayi") || text.includes("popok") || text.includes("susu")) return "bayi";
+  if (text.includes("sehat") || text.includes("obat") || text.includes("masker")) return "kesehatan";
+  if (text.includes("elektronik") || text.includes("senter")) return "elektronik";
+  if ((type ?? "").toLowerCase() === "food") return "makanan";
+  return "lainnya";
+}
+
+function buildRequirementOptions(
+  requirements: CampaignRequirementOption[],
+  masterCategories: MasterItemCategory[],
+): CategoryDef[] {
+  if (requirements.length > 0) {
+    return requirements.map((req) => {
+      const inferredId = inferCategoryId(req.categoryName || req.itemName, req.categoryType);
+      const remaining =
+        req.targetQuantity !== undefined && req.collectedQuantity !== undefined
+          ? Math.max(0, req.targetQuantity - req.collectedQuantity)
+          : undefined;
+      const rules: string[] = [];
+      if (req.targetQuantity !== undefined) {
+        rules.push(
+          `Target kebutuhan: ${req.targetQuantity} ${req.unit ?? "pcs"}${
+            remaining !== undefined ? ` (sisa ${remaining} ${req.unit ?? "pcs"})` : ""
+          }`,
+        );
+      }
+      if (req.acceptedConditions && req.acceptedConditions.length > 0) {
+        rules.push(`Kondisi diterima: ${req.acceptedConditions.join(", ")}`);
+      }
+      if (req.specification) {
+        rules.push(`Spesifikasi: ${req.specification}`);
+      }
+
+      return {
+        id: inferredId,
+        optionKey: `req-${req.id}`,
+        requirementId: req.id,
+        itemCategoryId: req.itemCategoryId,
+        label: req.itemName,
+        description: req.specification || req.categoryName || "Kebutuhan barang campaign",
+        example: req.unit ? `Satuan: ${req.unit}` : "",
+        unit: req.unit,
+        icon: req.categoryIcon,
+        rules,
+      };
+    });
+  }
+
+  return masterCategories.map((cat) => ({
+    id: inferCategoryId(cat.name, cat.type),
+    optionKey: `cat-${cat.id}`,
+    itemCategoryId: cat.id,
+    label: cat.name,
+    description: cat.type === "food" ? "Kategori kebutuhan pangan" : "Kategori kebutuhan barang",
+    example: cat.unit ? `Satuan dasar: ${cat.unit}` : "",
+    unit: cat.unit,
+    icon: cat.icon,
+    rules: [],
+  }));
+}
+
 export function DonasiBarangModal({
   open,
   onClose,
   onViewHistory,
+  campaignId,
   campaignTitle = "Kampanye Donasi",
 }: DonasiBarangModalProps) {
   const [step, setStep] = useState<Step>(1);
-  const [categoryId, setCategoryId] = useState<CategoryId | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<CategoryDef | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [fieldError, setFieldError] = useState("");
   const [photo, setPhoto] = useState<DonationPhoto | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoError, setPhotoError] = useState("");
   const [locationId, setLocationId] = useState("");
+  const [dropoffSchedule, setDropoffSchedule] = useState("");
   const [locationError, setLocationError] = useState("");
-  const [donationCode, setDonationCode] = useState("DND-26-581742");
+  const [submitting, setSubmitting] = useState(false);
+  const [loadingMeta, setLoadingMeta] = useState(false);
+  const [metaError, setMetaError] = useState("");
+  const [masterCategories, setMasterCategories] = useState<MasterItemCategory[]>([]);
+  const [remoteLocations, setRemoteLocations] = useState<HandoverLocation[]>([]);
+  const [remoteRequirements, setRemoteRequirements] = useState<CampaignRequirementOption[]>([]);
+  const [donationId, setDonationId] = useState<number | string | undefined>(undefined);
+  const [donationCode, setDonationCode] = useState("");
+  const [donationStatus, setDonationStatus] = useState("scheduled");
   const [submittedAt, setSubmittedAt] = useState("");
   const [successView, setSuccessView] = useState<"qr" | "detail">("qr");
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [detailError, setDetailError] = useState("");
   const [showQr, setShowQr] = useState(true);
   const [copied, setCopied] = useState(false);
 
   const photoUrlRef = useRef<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
-  const selectedCategory = CATEGORIES.find((item) => item.id === categoryId);
+  const categoryOptions = buildRequirementOptions(remoteRequirements, masterCategories);
+  const categoryId = selectedCategory?.id ?? null;
   const fields = categoryId ? CATEGORY_FIELDS[categoryId] : [];
-  const selectedLocation = HANDOVER_LOCATIONS.find(
-    (item) => item.id === locationId,
-  );
+  const selectedLocation = remoteLocations.find((item) => item.id === locationId);
 
   const revokePhoto = useCallback(() => {
     if (photoUrlRef.current) {
@@ -60,17 +150,24 @@ export function DonasiBarangModal({
 
   const resetAll = useCallback(() => {
     setStep(1);
-    setCategoryId(null);
+    setSelectedCategory(null);
     setValues({});
     setFieldError("");
     revokePhoto();
     setPhoto(null);
+    setPhotoFile(null);
     setPhotoError("");
     setLocationId("");
+    setDropoffSchedule("");
     setLocationError("");
-    setDonationCode("DND-26-581742");
+    setSubmitting(false);
+    setDonationId(undefined);
+    setDonationCode("");
+    setDonationStatus("scheduled");
     setSubmittedAt("");
     setSuccessView("qr");
+    setLoadingDetail(false);
+    setDetailError("");
     setShowQr(true);
     setCopied(false);
     if (copyTimerRef.current !== null) {
@@ -95,6 +192,49 @@ export function DonasiBarangModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleClose, open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    setLoadingMeta(true);
+    setMetaError("");
+
+    const masterPromise = fetchMasterItemCategories(controller.signal).catch(
+      () => [] as MasterItemCategory[],
+    );
+    const campaignPromise = campaignId
+      ? fetchCampaignDonationMeta(campaignId, controller.signal)
+          .then((meta) => ({ meta, error: "" }))
+          .catch((err: unknown) => ({
+            meta: { requirements: [], locations: [] },
+            error:
+              err instanceof Error
+                ? err.message
+                : "Gagal memuat detail kebutuhan campaign.",
+          }))
+      : Promise.resolve({
+          meta: { requirements: [], locations: [] },
+          error: "ID campaign tidak tersedia.",
+        });
+
+    void Promise.all([masterPromise, campaignPromise])
+      .then(([cats, campRes]) => {
+        if (controller.signal.aborted) return;
+        setMasterCategories(cats);
+        setRemoteRequirements(campRes.meta.requirements);
+        setRemoteLocations(campRes.meta.locations);
+        if (campRes.error) {
+          setMetaError(campRes.error);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoadingMeta(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [open, campaignId]);
+
   useEffect(
     () => () => {
       if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
@@ -105,12 +245,18 @@ export function DonasiBarangModal({
     [],
   );
 
-  const handleSelectCategory = (id: CategoryId) => {
+  const handleSelectCategory = (category: CategoryDef) => {
     const initial: Record<string, string> = {};
-    for (const field of CATEGORY_FIELDS[id]) {
+    for (const field of CATEGORY_FIELDS[category.id]) {
       if (field.defaultValue) initial[field.key] = field.defaultValue;
     }
-    setCategoryId(id);
+    if (category.requirementId) {
+      initial.nama = category.label;
+    }
+    if (category.unit) {
+      initial.satuan = category.unit;
+    }
+    setSelectedCategory(category);
     setValues(initial);
     setFieldError("");
   };
@@ -134,12 +280,14 @@ export function DonasiBarangModal({
     const url = URL.createObjectURL(file);
     photoUrlRef.current = url;
     setPhoto({ name: file.name, url });
+    setPhotoFile(file);
     setPhotoError("");
   };
 
   const handleRemovePhoto = () => {
     revokePhoto();
     setPhoto(null);
+    setPhotoFile(null);
     setPhotoError("");
   };
 
@@ -171,19 +319,85 @@ export function DonasiBarangModal({
     setLocationError("");
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (submitting) return;
     if (!locationId) {
       setLocationError("Pilih salah satu lokasi penyerahan.");
       return;
     }
 
-    const sequence = Math.floor(100000 + Math.random() * 900000);
-    setDonationCode(`DND-26-${sequence}`);
-    setSubmittedAt(formatSubmittedAt(new Date()));
-    setSuccessView("qr");
-    setShowQr(true);
-    setCopied(false);
-    setStep(4);
+    const matchedRequirement =
+      (selectedCategory?.requirementId !== undefined
+        ? remoteRequirements.find((req) => req.id === selectedCategory.requirementId)
+        : undefined) ??
+      remoteRequirements.find((req) => {
+        const label = selectedCategory?.label.toLowerCase() ?? "";
+        return (
+          req.categoryName?.toLowerCase().includes(label) ||
+          req.itemName.toLowerCase().includes(label)
+        );
+      }) ??
+      remoteRequirements[0];
+
+    setSubmitting(true);
+    setLocationError("");
+    try {
+      const result = await createItemDonation({
+        campaignId,
+        requirementId: matchedRequirement?.id,
+        locationId,
+        categoryId: categoryId ?? "lainnya",
+        categoryLabel: selectedCategory?.label ?? "Barang Donasi",
+        values: {
+          ...values,
+          ...(dropoffSchedule ? { dropoff_schedule: dropoffSchedule } : {}),
+        },
+        photoFile,
+      });
+
+      setDonationId(result.id);
+      setDonationCode(result.donationCode);
+      setDonationStatus(result.status ?? "scheduled");
+      setSubmittedAt(
+        result.submittedAt
+          ? formatSubmittedAt(new Date(result.submittedAt))
+          : formatSubmittedAt(new Date()),
+      );
+      setSuccessView("qr");
+      setShowQr(true);
+      setCopied(false);
+      setStep(4);
+    } catch (error) {
+      setLocationError(
+        error instanceof Error
+          ? error.message
+          : "Gagal mengajukan donasi barang. Silakan coba lagi.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleShowDetail = async () => {
+    setSuccessView("detail");
+    if (!donationId) return;
+    setLoadingDetail(true);
+    setDetailError("");
+    try {
+      const detail = await fetchItemDonationDetail(donationId);
+      setDonationStatus(detail.status);
+      if (detail.donationCode) {
+        setDonationCode(detail.donationCode);
+      }
+    } catch (err) {
+      setDetailError(
+        err instanceof Error
+          ? err.message
+          : "Gagal memperbarui status donasi dari server.",
+      );
+    } finally {
+      setLoadingDetail(false);
+    }
   };
 
   const handleCopyCode = () => {
@@ -219,7 +433,7 @@ export function DonasiBarangModal({
       onClick={handleClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Modal Donasi Barang"
+      aria-label={`Modal Donasi Barang - ${campaignTitle}`}
     >
       {/* Modal Container */}
       <div
@@ -251,13 +465,16 @@ export function DonasiBarangModal({
         {step === 4 ? (
           <StepSuccess
             donationCode={donationCode}
+            donationStatus={donationStatus}
             submittedAt={submittedAt}
             successView={successView}
             showQr={showQr}
             copied={copied}
+            loadingDetail={loadingDetail}
+            detailError={detailError}
             summary={summary}
             onCopyCode={handleCopyCode}
-            onShowDetail={() => setSuccessView("detail")}
+            onShowDetail={() => void handleShowDetail()}
             onToggleQr={() => setShowQr((prev) => !prev)}
             onViewHistory={handleViewHistory}
           />
@@ -297,7 +514,10 @@ export function DonasiBarangModal({
             <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pt-4 pb-6 pl-6 pr-1 sm:pl-8 lg:pl-0">
               {step === 1 && (
                 <StepCategory
-                  categoryId={categoryId}
+                  categories={categoryOptions}
+                  selectedKey={selectedCategory?.optionKey ?? null}
+                  loading={loadingMeta}
+                  fetchError={metaError}
                   error={fieldError}
                   onSelect={handleSelectCategory}
                   onContinue={handleContinueToDetail}
@@ -306,7 +526,7 @@ export function DonasiBarangModal({
 
               {step === 2 && (
                 <StepDetail
-                  selectedCategory={selectedCategory}
+                  selectedCategory={selectedCategory ?? undefined}
                   fields={fields}
                   values={values}
                   error={fieldError}
@@ -321,9 +541,14 @@ export function DonasiBarangModal({
 
               {step === 3 && (
                 <StepLocation
+                  locations={remoteLocations}
                   locationId={locationId}
+                  dropoffSchedule={dropoffSchedule}
+                  loading={loadingMeta}
                   error={locationError}
+                  submitting={submitting}
                   onSelect={handleSelectLocation}
+                  onScheduleChange={setDropoffSchedule}
                   onSubmit={handleSubmit}
                 />
               )}

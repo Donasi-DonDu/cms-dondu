@@ -1,25 +1,28 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { AccountShell } from "@/features/account/components/AccountShell";
+import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  getNotificationPreferences,
+  updateNotificationPreferences,
+  type NotificationPreferences,
+} from "@/features/account/api/notificationPreferencesApi";
 import { Icon } from "@/shared/components/ui/Icon";
 import type { IconName } from "@/shared/types";
 
 const STORAGE_KEY = "dondu-notification-settings";
 
-interface NotificationPreferences {
-  donationStatus: boolean;
-  savedCampaignUpdates: boolean;
-  distributionReports: boolean;
-}
+/** Key server yang dikelola tiap baris toggle di halaman ini. */
+type ToggleKey = "donationStatus" | "savedCampaignUpdates" | "distributionReports";
 
-const DEFAULT_PREFERENCES: NotificationPreferences = {
-  donationStatus: true,
-  savedCampaignUpdates: true,
-  distributionReports: true,
+const TOGGLE_GROUPS: Record<ToggleKey, (keyof NotificationPreferences)[]> = {
+  donationStatus: ["money_donation_status", "item_donation_status"],
+  savedCampaignUpdates: ["saved_campaign_reminders"],
+  distributionReports: ["campaign_updates"],
 };
 
 const NOTIFICATION_ITEMS: {
-  key: keyof NotificationPreferences;
+  key: ToggleKey;
   title: string;
   description: string;
   icon: IconName;
@@ -47,63 +50,169 @@ const NOTIFICATION_ITEMS: {
   },
 ];
 
-function readPreferences(): NotificationPreferences {
+/** Nilai toggle = seluruh key server dalam kelompok bernilai true. */
+function deriveToggle(
+  preferences: NotificationPreferences,
+  key: ToggleKey,
+): boolean {
+  return TOGGLE_GROUPS[key].every((field) => preferences[field]);
+}
+
+function readLocalFallback(): NotificationPreferences {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PREFERENCES;
+    if (!raw) return { ...DEFAULT_NOTIFICATION_PREFERENCES };
 
-    const parsed = JSON.parse(raw) as Partial<NotificationPreferences>;
-    return {
-      donationStatus:
-        typeof parsed.donationStatus === "boolean"
-          ? parsed.donationStatus
-          : DEFAULT_PREFERENCES.donationStatus,
-      savedCampaignUpdates:
-        typeof parsed.savedCampaignUpdates === "boolean"
-          ? parsed.savedCampaignUpdates
-          : DEFAULT_PREFERENCES.savedCampaignUpdates,
-      distributionReports:
-        typeof parsed.distributionReports === "boolean"
-          ? parsed.distributionReports
-          : DEFAULT_PREFERENCES.distributionReports,
-    };
+    const parsed = JSON.parse(raw) as Partial<Record<ToggleKey, boolean>>;
+    const merged = { ...DEFAULT_NOTIFICATION_PREFERENCES };
+    for (const key of Object.keys(TOGGLE_GROUPS) as ToggleKey[]) {
+      if (typeof parsed[key] === "boolean") {
+        for (const field of TOGGLE_GROUPS[key]) merged[field] = parsed[key];
+      }
+    }
+    return merged;
   } catch {
-    return DEFAULT_PREFERENCES;
+    return { ...DEFAULT_NOTIFICATION_PREFERENCES };
+  }
+}
+
+function persistLocal(preferences: NotificationPreferences): void {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        donationStatus: deriveToggle(preferences, "donationStatus"),
+        savedCampaignUpdates: deriveToggle(preferences, "savedCampaignUpdates"),
+        distributionReports: deriveToggle(preferences, "distributionReports"),
+      }),
+    );
+  } catch {
+    // Penyimpanan lokal opsional; state tetap diperbarui di memori.
   }
 }
 
 export default function NotificationSettingsPage() {
-  const [preferences, setPreferences] =
-    useState<NotificationPreferences>(readPreferences);
+  const [preferences, setPreferences] = useState<NotificationPreferences>(
+    () => readLocalFallback(),
+  );
   const [savedFeedback, setSavedFeedback] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [pendingKey, setPendingKey] = useState<ToggleKey | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
 
-  const persistPreferences = (next: NotificationPreferences) => {
-    setPreferences(next);
+  // Muat preferensi server saat mount; fallback lokal bila tanpa token/offline.
+  useEffect(() => {
+    let cancelled = false;
+
+    getNotificationPreferences()
+      .then((remote) => {
+        if (cancelled) return;
+        setPreferences(remote);
+        persistLocal(remote);
+      })
+      .catch(() => {
+        // Pertahankan preferensi lokal saat 401/offline.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  const showSavedFeedback = () => {
     setSavedFeedback(true);
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
+    feedbackTimerRef.current = window.setTimeout(() => {
+      setSavedFeedback(false);
+    }, 2500);
+  };
+
+  const handleToggle = async (key: ToggleKey) => {
+    if (pendingKey) return;
+
+    const nextValue = !deriveToggle(preferences, key);
+    const patch = Object.fromEntries(
+      TOGGLE_GROUPS[key].map((field) => [field, nextValue]),
+    ) as Partial<NotificationPreferences>;
+
+    const previous = preferences;
+    const optimistic: NotificationPreferences = { ...preferences, ...patch };
+
+    // Optimistic update — UI langsung berubah.
+    setPreferences(optimistic);
+    setErrorMessage("");
+    setPendingKey(key);
+    persistLocal(optimistic);
 
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Penyimpanan lokal opsional; state tetap diperbarui di memori.
+      const updated = await updateNotificationPreferences(patch);
+      setPreferences(updated);
+      persistLocal(updated);
+      showSavedFeedback();
+    } catch (error) {
+      // Rollback ke nilai sebelumnya bila server menolak.
+      setPreferences(previous);
+      persistLocal(previous);
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Preferensi gagal disimpan. Coba lagi.",
+      );
+    } finally {
+      setPendingKey(null);
     }
   };
 
-  const handleToggle = (key: keyof NotificationPreferences) => {
-    persistPreferences({
-      ...preferences,
-      [key]: !preferences[key],
-    });
+  const handleReset = async () => {
+    if (pendingKey) return;
+
+    const previous = preferences;
+    const defaults = { ...DEFAULT_NOTIFICATION_PREFERENCES };
+    const patch = Object.fromEntries(
+      Object.keys(TOGGLE_GROUPS)
+        .flatMap((key) => TOGGLE_GROUPS[key as ToggleKey])
+        .map((field) => [field, defaults[field]]),
+    ) as Partial<NotificationPreferences>;
+
+    setPreferences(defaults);
+    setErrorMessage("");
+    setPendingKey("donationStatus");
+    persistLocal(defaults);
+
+    try {
+      const updated = await updateNotificationPreferences(patch);
+      setPreferences(updated);
+      persistLocal(updated);
+      showSavedFeedback();
+    } catch (error) {
+      setPreferences(previous);
+      persistLocal(previous);
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Preferensi gagal dipulihkan. Coba lagi.",
+      );
+    } finally {
+      setPendingKey(null);
+    }
   };
 
-  const handleReset = () => {
-    persistPreferences(DEFAULT_PREFERENCES);
-  };
-
-  const isDefault =
-    preferences.donationStatus === DEFAULT_PREFERENCES.donationStatus &&
-    preferences.savedCampaignUpdates ===
-      DEFAULT_PREFERENCES.savedCampaignUpdates &&
-    preferences.distributionReports === DEFAULT_PREFERENCES.distributionReports;
+  const isDefault = (Object.keys(TOGGLE_GROUPS) as ToggleKey[]).every(
+    (key) =>
+      deriveToggle(preferences, key) ===
+      deriveToggle(DEFAULT_NOTIFICATION_PREFERENCES, key),
+  );
 
   return (
     <AccountShell activeTab="notifications">
@@ -118,7 +227,8 @@ export default function NotificationSettingsPage() {
 
         <div className="mt-6 flex flex-col gap-3.5">
           {NOTIFICATION_ITEMS.map((item) => {
-            const enabled = preferences[item.key];
+            const enabled = deriveToggle(preferences, item.key);
+            const isPending = pendingKey === item.key;
             const labelId = `notif-label-${item.key}`;
             const descId = `notif-desc-${item.key}`;
 
@@ -166,9 +276,12 @@ export default function NotificationSettingsPage() {
                   aria-checked={enabled}
                   aria-labelledby={labelId}
                   aria-describedby={descId}
-                  onClick={() => handleToggle(item.key)}
+                  aria-busy={isPending}
+                  disabled={isPending}
+                  onClick={() => void handleToggle(item.key)}
                   className={[
                     "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-[background-color,transform] duration-300 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 motion-reduce:transition-none motion-reduce:active:scale-100",
+                    isPending ? "cursor-wait opacity-70" : "",
                     enabled ? "bg-brand-500" : "bg-black/20",
                   ].join(" ")}
                 >
@@ -187,20 +300,25 @@ export default function NotificationSettingsPage() {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1">
           <p className="inline-flex items-center gap-1.5 text-[12.5px] text-black/65">
             <Icon
-              name="check-circle"
+              name={errorMessage ? "close" : "check-circle"}
               size={14}
-              className="shrink-0 text-brand-500"
+              className={
+                errorMessage ? "shrink-0 text-red-500" : "shrink-0 text-brand-500"
+              }
             />
-            {savedFeedback
-              ? "Preferensi notifikasi diperbarui dan tersimpan otomatis."
-              : "Perubahan preferensi notifikasi disimpan secara otomatis."}
+            {errorMessage
+              ? errorMessage
+              : savedFeedback
+                ? "Preferensi notifikasi diperbarui dan tersimpan otomatis."
+                : "Perubahan preferensi notifikasi disimpan secara otomatis."}
           </p>
 
           {!isDefault && (
             <button
               type="button"
-              onClick={handleReset}
-              className="cursor-pointer rounded-full px-3 py-1 text-[12.5px] font-medium text-brand-500 transition-all duration-200 hover:bg-[#edf9f6] hover:text-brand-600 active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100"
+              disabled={pendingKey !== null}
+              onClick={() => void handleReset()}
+              className="cursor-pointer rounded-full px-3 py-1 text-[12.5px] font-medium text-brand-500 transition-all duration-200 hover:bg-[#edf9f6] hover:text-brand-600 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100"
             >
               Pulihkan Default
             </button>
