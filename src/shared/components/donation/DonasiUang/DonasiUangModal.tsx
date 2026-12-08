@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { createMoneyDonation } from "@/shared/api/donationsApi";
+import {
+  createMoneyDonation,
+  fetchMoneyDonationDetail,
+  type CreateMoneyDonationResult,
+} from "@/shared/api/donationsApi";
 import "../donation-illustration.css";
 import {
-  EMPTY_CARD_FIELDS,
   PAYMENT_METHODS,
   PAYMENT_PROVIDERS,
   STEP_TITLES,
 } from "./data";
 import type {
-  CardFields,
   DonasiUangModalProps,
   PaymentMethodId,
   ProviderOption,
@@ -33,10 +35,13 @@ export function DonasiUangModal({
   const [provider, setProvider] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [isMethodExpanded, setIsMethodExpanded] = useState(false);
-  const [card, setCard] = useState<CardFields>(EMPTY_CARD_FIELDS);
+  const [isAnonymous, setIsAnonymous] = useState(false);
+  const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [paymentCode, setPaymentCode] = useState<string | undefined>(undefined);
+  const [donationResult, setDonationResult] = useState<CreateMoneyDonationResult | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
 
   const resetAll = () => {
     setStep(1);
@@ -45,10 +50,13 @@ export function DonasiUangModal({
     setProvider("");
     setSearchQuery("");
     setIsMethodExpanded(false);
-    setCard(EMPTY_CARD_FIELDS);
+    setIsAnonymous(false);
+    setMessage("");
     setSubmitting(false);
     setSubmitError(null);
-    setPaymentCode(undefined);
+    setDonationResult(null);
+    setCheckingStatus(false);
+    setStatusError(null);
   };
 
   useEffect(() => {
@@ -68,34 +76,19 @@ export function DonasiUangModal({
   const selectedProviderObj = useMemo(() => {
     if (payment === "qris") {
       return {
-        id: "QRIS",
+        id: "qris",
         label: "QRIS",
         sublabel: "Scan QR Code Pembayaran",
         logoSrc: "/images/payments/qris.svg",
         actionText: "Pilih",
       } satisfies ProviderOption;
     }
-    if (payment === "credit-card") {
-      const cleanNum = card.number.replace(/\s+/g, "");
-      const brandInfo = cleanNum.startsWith("5")
-        ? { id: "Mastercard", label: "Mastercard", src: "/images/payments/jcb.svg" }
-        : cleanNum.startsWith("3")
-          ? { id: "American Express", label: "American Express", src: "/images/payments/ae.svg" }
-          : { id: "VISA", label: "VISA", src: "/images/payments/visa.svg" };
-      return {
-        id: brandInfo.id,
-        label: brandInfo.label,
-        sublabel: card.holder || "Pemegang Kartu",
-        logoSrc: brandInfo.src,
-        actionText: "Pilih",
-      } satisfies ProviderOption;
-    }
     const list = PAYMENT_PROVIDERS[payment] ?? [];
     return list.find((p) => p.id === provider) ?? null;
-  }, [payment, provider, card.number, card.holder]);
+  }, [payment, provider]);
 
   const filteredProviders = useMemo(() => {
-    if (payment === "qris" || payment === "credit-card") return [];
+    if (payment === "qris") return [];
     const list = PAYMENT_PROVIDERS[payment] ?? [];
     const q = searchQuery.trim().toLowerCase();
     if (!q) return list;
@@ -122,7 +115,7 @@ export function DonasiUangModal({
   const handleSelectMethodRow = (methodId: PaymentMethodId) => {
     if (methodId === "qris") {
       setPayment("qris");
-      setProvider("QRIS");
+      setProvider("qris");
       setSearchQuery("");
       setIsMethodExpanded(false);
       return;
@@ -144,10 +137,6 @@ export function DonasiUangModal({
     setIsMethodExpanded(false);
   };
 
-  const handleCardChange = (key: keyof CardFields, value: string) => {
-    setCard((prev) => ({ ...prev, [key]: value }));
-  };
-
   const handleContinuePayment = async () => {
     if (submitting) return;
     const effectiveNominal = nominal <= 0 ? 10000 : nominal;
@@ -155,28 +144,27 @@ export function DonasiUangModal({
       setNominal(effectiveNominal);
     }
     const resolvedProvider =
-      !provider && payment !== "qris" && payment !== "credit-card"
+      !provider && payment !== "qris"
         ? (PAYMENT_PROVIDERS[payment][0]?.id ?? "")
         : provider;
     if (resolvedProvider && resolvedProvider !== provider) {
       setProvider(resolvedProvider);
     }
 
-    const methodLabel =
-      payment === "qris"
-        ? "qris"
-        : resolvedProvider || selectedPayment?.name || payment;
+    const methodCode = payment === "qris" ? "qris" : resolvedProvider;
 
     setSubmitting(true);
     setSubmitError(null);
+    setStatusError(null);
     try {
       const result = await createMoneyDonation({
         campaignId,
         amount: effectiveNominal,
-        paymentMethod: methodLabel,
-        provider: resolvedProvider || undefined,
+        paymentMethod: methodCode,
+        isAnonymous,
+        message: message.trim() || undefined,
       });
-      setPaymentCode(result.paymentCode);
+      setDonationResult(result);
       setStep(2);
     } catch (error) {
       setSubmitError(
@@ -189,16 +177,44 @@ export function DonasiUangModal({
     }
   };
 
-  const isCreditCardValid =
-    card.number.replace(/\D/g, "").length >= 12 &&
-    card.expiry.trim().length >= 4 &&
-    card.cvv.trim().length >= 3 &&
-    card.holder.trim().length >= 2;
+  const handleCheckPaymentStatus = async () => {
+    if (checkingStatus) return;
+    if (!donationResult?.id) {
+      setStatusError("ID transaksi tidak tersedia untuk memeriksa status pembayaran.");
+      return;
+    }
+
+    setCheckingStatus(true);
+    setStatusError(null);
+    try {
+      const latest = await fetchMoneyDonationDetail(donationResult.id);
+      setDonationResult(latest);
+      if (latest.paymentStatus === "paid") {
+        setStep(3);
+      } else if (latest.paymentStatus === "pending") {
+        setStatusError(
+          "Pembayaran belum terkonfirmasi (status: pending). Selesaikan pembayaran lalu coba periksa lagi.",
+        );
+      } else {
+        setStatusError(
+          `Transaksi berstatus "${latest.paymentStatus}" dan tidak dapat dilanjutkan.`,
+        );
+      }
+    } catch (error) {
+      setStatusError(
+        error instanceof Error
+          ? error.message
+          : "Gagal memeriksa status pembayaran ke server.",
+      );
+    } finally {
+      setCheckingStatus(false);
+    }
+  };
 
   const summaryBankLabel =
     payment === "qris"
       ? "QRIS"
-      : selectedProviderObj?.id || selectedPayment?.name || "BRI (BRIVA)";
+      : selectedProviderObj?.label || selectedPayment?.name || "BRIVA";
 
   if (!open) return null;
 
@@ -241,7 +257,10 @@ export function DonasiUangModal({
           /* STEP 3: DONASI BERHASIL (tanpa gambar) */
           <StepSuccess
             summaryBankLabel={summaryBankLabel}
-            nominal={nominal}
+            nominal={donationResult?.amount ?? nominal}
+            totalAmount={donationResult?.totalAmount}
+            transactionCode={donationResult?.transactionCode}
+            paidAt={donationResult?.paidAt}
             onViewHistory={handleViewHistory}
           />
         ) : (
@@ -286,9 +305,9 @@ export function DonasiUangModal({
                   selectedProvider={selectedProviderObj}
                   searchQuery={searchQuery}
                   isExpanded={isMethodExpanded}
-                  isCreditCardValid={isCreditCardValid}
                   filteredProviders={filteredProviders}
-                  card={card}
+                  isAnonymous={isAnonymous}
+                  message={message}
                   submitting={submitting}
                   error={submitError}
                   onNominalChange={setNominal}
@@ -296,7 +315,8 @@ export function DonasiUangModal({
                   onSelectProvider={handleSelectProvider}
                   onSearchChange={setSearchQuery}
                   onExpand={() => setIsMethodExpanded(true)}
-                  onCardChange={handleCardChange}
+                  onAnonymousChange={setIsAnonymous}
+                  onMessageChange={setMessage}
                   onContinue={handleContinuePayment}
                 />
               )}
@@ -305,9 +325,16 @@ export function DonasiUangModal({
                 <StepPaymentCode
                   payment={payment}
                   summaryBankLabel={summaryBankLabel}
-                  nominal={nominal}
-                  paymentCode={paymentCode}
-                  onPaid={() => setStep(3)}
+                  nominal={donationResult?.amount ?? nominal}
+                  serviceFee={donationResult?.serviceFee}
+                  totalAmount={donationResult?.totalAmount}
+                  transactionCode={donationResult?.transactionCode}
+                  paymentCode={donationResult?.paymentCode}
+                  paymentUrl={donationResult?.paymentUrl}
+                  expiresAt={donationResult?.expiresAt}
+                  checkingStatus={checkingStatus}
+                  statusError={statusError}
+                  onPaid={handleCheckPaymentStatus}
                 />
               )}
             </div>

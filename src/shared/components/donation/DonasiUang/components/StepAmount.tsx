@@ -1,9 +1,5 @@
 import { DISCLAIMER, NOMINAL_OPTIONS, formatRupiah } from "../data";
-import type {
-  CardFields,
-  PaymentMethodId,
-  ProviderOption,
-} from "../types";
+import type { PaymentMethodId, ProviderOption } from "../types";
 import { PaymentMethodList } from "./PaymentMethodList";
 
 interface StepAmountProps {
@@ -13,9 +9,9 @@ interface StepAmountProps {
   selectedProvider: ProviderOption | null;
   searchQuery: string;
   isExpanded: boolean;
-  isCreditCardValid: boolean;
   filteredProviders: ProviderOption[];
-  card: CardFields;
+  isAnonymous: boolean;
+  message: string;
   submitting?: boolean;
   error?: string | null;
   onNominalChange: (value: number) => void;
@@ -23,7 +19,8 @@ interface StepAmountProps {
   onSelectProvider: (id: string) => void;
   onSearchChange: (value: string) => void;
   onExpand: () => void;
-  onCardChange: (key: keyof CardFields, value: string) => void;
+  onAnonymousChange: (value: boolean) => void;
+  onMessageChange: (value: string) => void;
   onContinue: () => void;
 }
 
@@ -34,9 +31,9 @@ export function StepAmount({
   selectedProvider,
   searchQuery,
   isExpanded,
-  isCreditCardValid,
   filteredProviders,
-  card,
+  isAnonymous,
+  message,
   submitting = false,
   error = null,
   onNominalChange,
@@ -44,7 +41,8 @@ export function StepAmount({
   onSelectProvider,
   onSearchChange,
   onExpand,
-  onCardChange,
+  onAnonymousChange,
+  onMessageChange,
   onContinue,
 }: StepAmountProps) {
   return (
@@ -115,15 +113,41 @@ export function StepAmount({
         selectedProvider={selectedProvider}
         searchQuery={searchQuery}
         isExpanded={isExpanded}
-        isCreditCardValid={isCreditCardValid}
         filteredProviders={filteredProviders}
-        card={card}
         onSelectMethod={onSelectMethod}
         onSelectProvider={onSelectProvider}
         onSearchChange={onSearchChange}
         onExpand={onExpand}
-        onCardChange={onCardChange}
       />
+
+      {/* Opsi Anonim & Pesan */}
+      <div className="mt-4 space-y-3 rounded-xl border border-gray-200 bg-white px-4 py-3">
+        <label className="flex cursor-pointer items-center justify-between gap-3 text-xs text-gray-700">
+          <span>Sembunyikan nama saya (Donasi Anonim)</span>
+          <input
+            type="checkbox"
+            checked={isAnonymous}
+            onChange={(e) => onAnonymousChange(e.target.checked)}
+            className="size-4 accent-[#07875e]"
+          />
+        </label>
+        <div>
+          <label
+            htmlFor="donasi-pesan"
+            className="block text-[11px] font-medium text-gray-600"
+          >
+            Doa atau Pesan (Opsional)
+          </label>
+          <input
+            id="donasi-pesan"
+            type="text"
+            value={message}
+            onChange={(e) => onMessageChange(e.target.value)}
+            placeholder="Semoga membantu..."
+            className="mt-1 h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-xs text-gray-800 placeholder:text-gray-400 focus:border-[#07875e] focus:outline-none"
+          />
+        </div>
+      </div>
 
       {/* Summary Box */}
       <div className="mt-4 rounded-xl bg-[#eaf8f3] px-4 py-3.5">
