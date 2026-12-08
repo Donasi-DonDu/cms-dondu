@@ -19,8 +19,8 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
   {
     title: 'Legal',
     links: [
-      { label: 'Syarat dan Ketentuan', href: '#footer' },
-      { label: 'Kebijakan Privasi', href: '#footer' },
+      { label: 'Syarat dan Ketentuan', href: '/syarat-dan-ketentuan' },
+      { label: 'Kebijakan Privasi', href: '/kebijakan-privasi' },
     ],
   },
 ]

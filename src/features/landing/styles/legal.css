@@ -1,0 +1,65 @@
+/* Gradasi hero halaman legal (Syarat & Ketentuan / Kebijakan Privasi).
+   Mengikuti ekspor Figma: hijau teal di kiri → mint di kanan-atas,
+   ditambah dua glow mint agar buletan transparan tetap terlihat. */
+.legal-hero-surface {
+  background-image:
+    radial-gradient(circle at 86% 8%, rgba(1, 202, 138, 0.8), transparent 52%),
+    radial-gradient(circle at 12% 72%, rgba(1, 202, 138, 0.45), transparent 58%),
+    linear-gradient(125deg, #06865d 0%, #069668 46%, #10b981 100%);
+}
+
+/* Titik-titik halus 20px di atas gradasi, sama seperti halaman Bantuan. */
+.legal-hero-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+  animation: legal-dots-drift 18s linear infinite;
+  will-change: background-position;
+}
+
+@keyframes legal-dots-drift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 20px 20px;
+  }
+}
+
+/* Buletan dekoratif: bergerak sangat pelan agar banner terasa hidup. */
+@keyframes legal-orb-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(10px, -14px, 0) scale(1.03);
+  }
+}
+
+@keyframes legal-orb-float-reverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-12px, 10px, 0) scale(1.04);
+  }
+}
+
+.legal-hero-orb {
+  animation: legal-orb-float 12s ease-in-out infinite;
+  will-change: transform;
+}
+
+.legal-hero-orb-reverse {
+  animation: legal-orb-float-reverse 15s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .legal-hero-dots,
+  .legal-hero-orb,
+  .legal-hero-orb-reverse {
+    animation: none !important;
+  }
+}

@@ -2,6 +2,8 @@ import { lazy, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 const LandingPage = lazy(() => import("@/features/landing/pages/LandingPage"));
+const TermsPage = lazy(() => import("@/features/landing/pages/TermsPage"));
+const PrivacyPage = lazy(() => import("@/features/landing/pages/PrivacyPage"));
 const CatalogPage = lazy(() => import("@/features/catalog/pages/CatalogPage"));
 const DetailCatalogPage = lazy(() => import("@/features/catalog/pages/DetailCatalogPage"));
 const SearchPage = lazy(() => import("@/features/catalog/pages/SearchPage"));
@@ -53,6 +55,8 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/syarat-dan-ketentuan" element={<TermsPage />} />
+      <Route path="/kebijakan-privasi" element={<PrivacyPage />} />
       <Route path="/katalog" element={<CatalogPage />} />
       <Route path="/katalog/:id" element={<DetailCatalogPage />} />
       <Route path="/search" element={<SearchPage />} />
