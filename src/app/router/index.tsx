@@ -8,6 +8,7 @@ const TermsPage = lazy(() => import("@/features/landing/pages/TermsPage"));
 const PrivacyPage = lazy(() => import("@/features/landing/pages/PrivacyPage"));
 const CatalogPage = lazy(() => import("@/features/catalog/pages/CatalogPage"));
 const DetailCatalogPage = lazy(() => import("@/features/catalog/pages/DetailCatalogPage"));
+const CampaignChatPage = lazy(() => import("@/features/catalog/pages/CampaignChatPage"));
 const SearchPage = lazy(() => import("@/features/catalog/pages/SearchPage"));
 const SearchHistoryPage = lazy(() => import("@/features/catalog/pages/SearchHistoryPage"));
 const HelpPage = lazy(() => import("@/features/help/pages/HelpPage"));
@@ -74,6 +75,7 @@ export function AppRoutes() {
       <Route path="/kebijakan-privasi" element={<PrivacyPage />} />
       <Route path="/katalog" element={<CatalogPage />} />
       <Route path="/katalog/:id" element={<DetailCatalogPage />} />
+      <Route path="/katalog/chat" element={<CampaignChatPage />} />
       <Route path="/search" element={<SearchPage />} />
       <Route path="/search/history" element={<SearchHistoryPage />} />
       <Route path="/cara-berdonasi" element={<HowToDonatePage />} />
