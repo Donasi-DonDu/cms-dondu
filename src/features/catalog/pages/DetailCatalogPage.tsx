@@ -14,7 +14,7 @@ import { getAuthToken } from "@/shared/lib/api-client";
 import { getCampaignDetail, type CampaignDetailResult } from "@/features/catalog/api/campaigns";
 import { CAMPAIGNS, CATEGORIES } from "@/shared/constants/campaigns";
 import type { Campaign } from "@/shared/types";
-import { fetchCampaignById } from "@/features/catalog/api/campaignsApi";
+import { fetchCampaignById, searchCampaigns } from "@/features/catalog/api/campaignsApi";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import type { CatalogItem } from "@/features/catalog/types";
 
@@ -69,6 +69,8 @@ export default function DetailCatalogPage() {
   const [campaign, setCampaign] = useState<CampaignDetailResult["campaign"] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Campaign terkait dari API; null berarti masih pakai fallback statis.
+  const [relatedApi, setRelatedApi] = useState<CatalogItem[] | null>(null);
   
   const donation = useDonationFlow();
 
@@ -138,6 +140,25 @@ export default function DetailCatalogPage() {
     };
   }, [id, localCampaign]);
 
+  // Campaign terkait dari API (kecuali yang sedang dibuka). Fallback statis
+  // dipertahankan bila API offline; hasil kosong dipercaya bila API aktif.
+  useEffect(() => {
+    if (!id) return;
+
+    const controller = new AbortController();
+
+    void searchCampaigns({ perPage: 8, signal: controller.signal })
+      .then((result) => {
+        if (controller.signal.aborted || result.fromFallback) return;
+        setRelatedApi(result.items.filter((item) => item.id !== id).slice(0, 3));
+      })
+      .catch(() => {
+        // Gagal koneksi / dibatalkan: pertahankan fallback statis.
+      });
+
+    return () => controller.abort();
+  }, [id]);
+
   if (loading) {
     return (
       <div className="landing-root catalog-root">
@@ -158,11 +179,12 @@ export default function DetailCatalogPage() {
     return <Navigate to="/katalog" replace />;
   }
 
-  const relatedCampaigns = landingCampaign
+  const relatedFallback = landingCampaign
     ? CAMPAIGNS.filter((item) => item.id !== landingCampaign.id)
         .slice(0, 3)
         .map(toCatalogItem)
     : CATALOG_ITEMS.filter((item) => item.id !== campaign.id).slice(0, 3);
+  const relatedCampaigns = relatedApi ?? relatedFallback;
 
   const handleDonate = () => donation.start(campaign!);
 
@@ -356,9 +378,11 @@ export default function DetailCatalogPage() {
         </div>
       </main>
 
-      <ScrollReveal direction="up">
-        <RelatedCampaignsSection campaigns={relatedCampaigns} />
-      </ScrollReveal>
+      {relatedCampaigns.length > 0 ? (
+        <ScrollReveal direction="up">
+          <RelatedCampaignsSection campaigns={relatedCampaigns} />
+        </ScrollReveal>
+      ) : null}
 
       <SiteFooter containerClassName="container-x" />
 

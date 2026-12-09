@@ -70,5 +70,3 @@ export const CAMPAIGNS: Campaign[] = [
   },
 ]
 
-/** Tiga kampanye yang tampil pada galeri besar di bawah daftar kampanye. */
-export const FEATURED_IDS = ['banjir-demak', 'karhutla-kalimantan', 'operasi-aisyah'] as const

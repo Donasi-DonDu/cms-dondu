@@ -11,6 +11,23 @@ import "@/features/auth/styles/auth.css";
 const EXCHANGE_CODE_INVALID_MESSAGE =
   "Kode autentikasi Google tidak valid atau sudah kedaluwarsa. Silakan masuk ulang dengan Google.";
 
+/** Pesan bila URL callback tidak membawa `code` sama sekali. */
+const NO_CODE_MESSAGE =
+  "Tautan masuk tidak lengkap atau sudah kedaluwarsa. Silakan coba lagi.";
+
+/** Pesan umum untuk kode galat Google yang tidak terpetakan. */
+const GOOGLE_ERROR_FALLBACK_MESSAGE =
+  "Autentikasi Google gagal. Silakan coba lagi.";
+
+/** Pesan ramah per kode galat `?error=` dari Google/backend. */
+const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
+  account_inactive:
+    "Akun kamu tidak aktif. Hubungi admin untuk mengaktifkan kembali akunmu.",
+  google_authentication_failed:
+    "Masuk dengan Google gagal. Silakan coba lagi atau gunakan email dan kata sandi.",
+  access_denied: "Proses masuk dengan Google dibatalkan.",
+};
+
 function decodeParam(value: string): string {
   try {
     return decodeURIComponent(value);
@@ -32,15 +49,26 @@ export default function GoogleCallbackPage() {
     const searchParams = new URLSearchParams(location.search);
 
     // Galat dari Google/backend sebelum kode terbit (mis. access_denied).
-    const errorParam =
-      searchParams.get("error_description") || searchParams.get("error");
-    if (errorParam) {
-      setError(decodeParam(errorParam));
+    // Prioritas pesan: kode error terpetakan > error_description > pesan umum.
+    const errorCode = searchParams.get("error");
+    const errorDescription = searchParams.get("error_description");
+    if (errorCode || errorDescription) {
+      const mapped = errorCode ? GOOGLE_ERROR_MESSAGES[errorCode] : undefined;
+      setError(
+        mapped ||
+          (errorDescription ? decodeParam(errorDescription) : null) ||
+          GOOGLE_ERROR_FALLBACK_MESSAGE,
+      );
       return;
     }
 
+    if (exchangingRef.current) return;
+
     const code = searchParams.get("code");
-    if (!code || exchangingRef.current) return;
+    if (!code) {
+      setError(NO_CODE_MESSAGE);
+      return;
+    }
     exchangingRef.current = true;
 
     // Tukar kode sekali pakai menjadi token secara langsung
@@ -65,12 +93,16 @@ export default function GoogleCallbackPage() {
         navigate("/", { replace: true });
       })
       .catch((err: unknown) => {
-        // status 0 = gagal koneksi (pesan sudah dinormalisasi di api-client).
-        setError(
-          err instanceof ApiError && err.status === 0
-            ? formatError(err)
-            : EXCHANGE_CODE_INVALID_MESSAGE,
-        );
+        // Gagal koneksi (status 0) atau galat server: pesan sudah dinormalisasi
+        // di api-client, tampilkan apa adanya.
+        if (err instanceof ApiError && (err.status === 0 || err.status >= 500)) {
+          setError(formatError(err));
+          return;
+        }
+        // 4xx: kode sudah terpakai/kedaluwarsa/ditolak (401, 422).
+        // formatError tidak dipakai karena pesan 401 dinormalisasi menjadi
+        // teks kata sandi salah yang menyesatkan di konteks OAuth.
+        setError(EXCHANGE_CODE_INVALID_MESSAGE);
       });
   }, [location.search, navigate]);
 

@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom'
 
 import type { Campaign } from '@/shared/types'
 import {
+  campaignProgressPercent,
   formatNumber,
   formatRupiah,
-  progressPercent,
 } from '@/shared/utils/format'
 import { Button } from '@/shared/components/ui/Button'
 import { buttonClass } from '@/shared/components/ui/buttonStyles'
@@ -21,7 +21,11 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
   const { isSaved: hasSaved, toggle } = useSavedCampaigns();
   const isSaved = hasSaved(campaign.id);
 
-  const percent = progressPercent(campaign.raised, campaign.target);
+  const percent = campaignProgressPercent(
+    campaign.progressPercentage,
+    campaign.raised,
+    campaign.target,
+  );
   const href = `/katalog/${campaign.id}`;
 
   const donateButtonContent = (

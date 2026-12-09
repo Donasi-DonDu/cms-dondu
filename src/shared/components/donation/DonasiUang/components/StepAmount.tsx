@@ -59,17 +59,18 @@ export function StepAmount({
         <span className="mr-1.5 text-xs font-medium text-gray-400">Rp</span>
         <input
           id="donasi-nominal"
-          type="number"
-          min="0"
-          step="1000"
-          value={nominal === 0 ? "" : nominal}
+          type="text"
+          inputMode="numeric"
+          value={nominal === 0 ? "" : nominal.toLocaleString("id-ID")}
           onChange={(e) => {
-            const raw = e.target.value;
-            if (raw === "") {
+            // Biarkan angka saja, maksimal 12 digit (Rp 999.999.999.999),
+            // titik pemisah ribuan disisipkan otomatis saat render.
+            const digits = e.target.value.replace(/\D/g, "").slice(0, 12);
+            if (digits === "") {
               onNominalChange(0);
               return;
             }
-            onNominalChange(Math.max(0, Math.floor(Number(raw))));
+            onNominalChange(Number(digits));
           }}
           placeholder="0"
           className="w-full border-none bg-transparent text-xs font-medium text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-0 sm:text-sm"
@@ -77,7 +78,7 @@ export function StepAmount({
       </div>
 
       <p className="mt-1.5 text-[11px] text-gray-400">
-        Masukkan nominal tanpa titik atau koma.
+        Nominal otomatis dipisah titik setiap tiga angka (contoh: 1.000.000).
       </p>
 
       {/* Preset Nominal Grid */}

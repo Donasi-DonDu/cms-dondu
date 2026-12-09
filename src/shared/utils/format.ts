@@ -34,3 +34,22 @@ export function progressPercent(raised: number, target: number): number {
   if (target <= 0) return 0
   return Math.min(100, Math.max(0, Math.round((raised / target) * 100)))
 }
+
+/**
+ * Persentase capaian campaign memakai `progress_percentage` backend bila
+ * tersedia (nilai apa pun termasuk desimal, dibatasi 0-100);
+ * fallback ke hitungan raised/target bila field-nya tidak ada.
+ */
+export function campaignProgressPercent(
+  progressPercentage: number | undefined,
+  raised: number,
+  target: number,
+): number {
+  if (
+    typeof progressPercentage === "number" &&
+    Number.isFinite(progressPercentage)
+  ) {
+    return Math.min(100, Math.max(0, progressPercentage))
+  }
+  return progressPercent(raised, target)
+}
