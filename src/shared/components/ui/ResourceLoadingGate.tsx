@@ -38,7 +38,7 @@ function getLoadingTitle(pathname: string): string {
     return "Memuat Donasi Tersimpan...";
   }
   if (pathname.startsWith("/pengajuan-penggalang-dana")) {
-    return "Memuat Pengajuan Penggalang Dana...";
+    return "Memuat Pengajuan Penggalang Donasi...";
   }
   if (pathname === "/pengaturan-notifikasi") {
     return "Memuat Pengaturan Notifikasi...";

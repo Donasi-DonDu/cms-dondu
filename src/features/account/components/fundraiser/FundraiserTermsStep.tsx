@@ -68,7 +68,7 @@ export function FundraiserTermsStep({
           ref={termsScrollRef}
           onScroll={updateScrollProgress}
           tabIndex={0}
-          aria-label="Dokumen Syarat dan Ketentuan Menjadi Penggalang Dana"
+          aria-label="Dokumen Syarat dan Ketentuan Menjadi Penggalang Donasi"
           className="account-terms-scroll h-[430px] overflow-y-auto p-6 text-black sm:p-8"
         >
           <h2 className="text-[18px] font-bold leading-[1.4] text-black sm:text-[20px]">
@@ -130,7 +130,7 @@ export function FundraiserTermsStep({
           />
           <span>
             Saya telah membaca, memahami, dan menyetujui Syarat &amp; Ketentuan
-            Menjadi Penggalang Dana serta menyatakan bahwa seluruh data yang
+            Menjadi Penggalang Donasi serta menyatakan bahwa seluruh data yang
             saya berikan adalah benar dan dapat dipertanggungjawabkan.
           </span>
         </label>

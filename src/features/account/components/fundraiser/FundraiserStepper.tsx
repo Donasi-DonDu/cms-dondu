@@ -8,7 +8,7 @@ const STEPS: readonly FundraiserStep[] = [1, 2, 3, 4, 5, 6, 7];
 
 export function FundraiserStepper({ currentStep }: FundraiserStepperProps) {
   return (
-    <nav aria-label="Tahapan verifikasi penggalang dana" className="w-full">
+    <nav aria-label="Tahapan verifikasi penggalang donasi" className="w-full">
       <ol className="flex w-full items-center justify-between">
         {STEPS.map((step, index) => {
           const isCompleted = step < currentStep;

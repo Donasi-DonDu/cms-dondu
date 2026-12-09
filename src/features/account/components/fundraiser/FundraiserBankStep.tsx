@@ -57,8 +57,8 @@ export function FundraiserBankStep({
         Rekening Bank Utama
       </h1>
       <p className="mt-1 text-[13.5px] text-black/75 sm:text-[14px]">
-        Tambahkan rekening utama yang akan digunakan untuk pengelolaan dana pada
-        akun Penggalang Dana.
+        Tambahkan rekening utama yang akan digunakan untuk pengelolaan donasi
+        pada akun Penggalang Donasi.
       </p>
 
       <div className="mt-5 rounded-[10px] bg-[#f2f2f2] px-5 py-3.5 text-[13px] leading-relaxed text-black/80 sm:text-[13.5px]">
@@ -171,7 +171,7 @@ export function FundraiserBankStep({
             />
             <span>
               Saya telah membaca, memahami, dan menyetujui Syarat &amp; Ketentuan
-              Menjadi Penggalang Dana serta menyatakan bahwa seluruh data yang
+              Menjadi Penggalang Donasi serta menyatakan bahwa seluruh data yang
               saya berikan adalah benar dan dapat dipertanggungjawabkan.
             </span>
           </label>

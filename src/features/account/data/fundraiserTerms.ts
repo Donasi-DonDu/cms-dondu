@@ -36,17 +36,17 @@ export const FUNDRAISER_CHECKLIST_ITEMS: FundraiserChecklistItem[] = [
 ];
 
 export const FUNDRAISER_TERMS_TITLE =
-  "Syarat & Ketentuan Menjadi Penggalang Dana Dondu";
+  "Syarat & Ketentuan Menjadi Penggalang Donasi Dondu";
 
 export const FUNDRAISER_TERMS_INTRO =
-  "Dengan mengajukan diri sebagai Penggalang Dana di platform Dondu, Anda menyatakan telah membaca, memahami, dan menyetujui seluruh ketentuan berikut ini guna menjaga keamanan, transparansi, dan kepercayaan bersama.";
+  "Dengan mengajukan diri sebagai Penggalang Donasi di platform Dondu, Anda menyatakan telah membaca, memahami, dan menyetujui seluruh ketentuan berikut ini guna menjaga keamanan, transparansi, dan kepercayaan bersama.";
 
 export const FUNDRAISER_TERMS_SECTIONS: FundraiserTermsSection[] = [
   {
     id: "persyaratan-pengajuan",
     heading: "1. Persyaratan Pengajuan",
     intro:
-      "Calon Penggalang Dana wajib memenuhi seluruh persyaratan dasar berikut sebelum mengajukan permohonan verifikasi akun:",
+      "Calon Penggalang Donasi wajib memenuhi seluruh persyaratan dasar berikut sebelum mengajukan permohonan verifikasi akun:",
     bullets: [
       "Merupakan Warga Negara Indonesia (WNI) yang cakap hukum dan memiliki Kartu Tanda Penduduk (KTP) yang masih berlaku.",
       "Memiliki akun Dondu yang terdaftar menggunakan alamat email aktif dan dapat dihubungi.",
@@ -57,7 +57,7 @@ export const FUNDRAISER_TERMS_SECTIONS: FundraiserTermsSection[] = [
     id: "verifikasi-identitas",
     heading: "2. Verifikasi Identitas",
     intro:
-      "Untuk memastikan keabsahan setiap Penggalang Dana, Dondu menerapkan tahapan verifikasi identitas meliputi:",
+      "Untuk memastikan keabsahan setiap Penggalang Donasi, Dondu menerapkan tahapan verifikasi identitas meliputi:",
     bullets: [
       "Pengunggahan foto KTP asli yang masih berlaku dengan kondisi jelas, utuh, dan dapat dibaca tanpa rekayasa.",
       "Proses verifikasi wajah secara langsung untuk mencocokkan identitas pemilik akun dengan dokumen KTP yang diajukan.",
@@ -70,33 +70,33 @@ export const FUNDRAISER_TERMS_SECTIONS: FundraiserTermsSection[] = [
     id: "kebenaran-informasi",
     heading: "3. Kebenaran Informasi",
     intro:
-      "Calon Penggalang Dana wajib menjamin kebenaran dan keaslian seluruh informasi yang disampaikan kepada Dondu, termasuk:",
+      "Calon Penggalang Donasi wajib menjamin kebenaran dan keaslian seluruh informasi yang disampaikan kepada Dondu, termasuk:",
     bullets: [
       "Data identitas pribadi, dokumen pendukung, serta informasi kontak yang sesuai dengan kondisi sebenarnya.",
-      "Keterangan mengenai tujuan penggalangan dana, kebutuhan penerima manfaat, maupun cerita campaign yang dibuat.",
+      "Keterangan mengenai tujuan penggalangan donasi, kebutuhan penerima manfaat, maupun cerita campaign yang dibuat.",
       "Tidak memalsukan dokumen, menggunakan identitas pihak lain tanpa izin, atau menyampaikan informasi yang menyesatkan.",
     ],
     closing:
-      "Penggalang Dana bertanggung jawab penuh secara moral maupun hukum atas keakuratan setiap data yang diberikan.",
+      "Penggalang Donasi bertanggung jawab penuh secara moral maupun hukum atas keakuratan setiap data yang diberikan.",
   },
   {
     id: "rekening-bank",
     heading: "4. Rekening Bank",
     intro:
-      "Pengaturan rekening bank untuk keperluan pencairan dana donasi tunduk pada ketentuan berikut:",
+      "Pengaturan rekening bank untuk keperluan pencairan donasi tunduk pada ketentuan berikut:",
     bullets: [
       "Rekening bank yang didaftarkan wajib berstatus aktif dan menggunakan nama pemilik yang sama persis dengan nama pada KTP.",
-      "Rekening digunakan khusus untuk menerima pencairan dana dari campaign yang telah diverifikasi dan disetujui oleh Dondu.",
+      "Rekening digunakan khusus untuk menerima pencairan donasi dari campaign yang telah diverifikasi dan disetujui oleh Dondu.",
       "Perubahan data rekening bank hanya dapat dilakukan setelah melalui proses verifikasi ulang oleh tim Dondu.",
     ],
     closing:
-      "Dondu berhak menahan atau membatalkan pencairan dana apabila ditemukan ketidaksesuaian antara data rekening dan identitas Penggalang Dana.",
+      "Dondu berhak menahan atau membatalkan pencairan donasi apabila ditemukan ketidaksesuaian antara data rekening dan identitas Penggalang Donasi.",
   },
   {
     id: "tanggung-jawab-penggalang-dana",
-    heading: "5. Tanggung Jawab Penggalang Dana",
+    heading: "5. Tanggung Jawab Penggalang Donasi",
     intro:
-      "Setelah pengajuan disetujui dan campaign dipublikasikan, Penggalang Dana berkewajiban untuk:",
+      "Setelah pengajuan disetujui dan campaign dipublikasikan, Penggalang Donasi berkewajiban untuk:",
     bullets: [
       "Mengelola serta menyalurkan seluruh donasi uang maupun barang tepat sasaran sesuai tujuan campaign yang diajukan.",
       "Menyampaikan laporan perkembangan penyaluran secara berkala, jujur, dan transparan kepada para donatur.",
@@ -110,7 +110,7 @@ export const FUNDRAISER_TERMS_SECTIONS: FundraiserTermsSection[] = [
       "Dondu memiliki kewenangan penuh untuk melakukan evaluasi atas setiap pengajuan yang masuk, termasuk:",
     bullets: [
       "Melakukan pemeriksaan lanjutan atau meminta kelengkapan dokumen tambahan apabila data dinilai belum memenuhi standar verifikasi.",
-      "Menunda atau menolak pengajuan menjadi Penggalang Dana apabila ditemukan ketidaksesuaian dokumen atau informasi.",
+      "Menunda atau menolak pengajuan menjadi Penggalang Donasi apabila ditemukan ketidaksesuaian dokumen atau informasi.",
       "Membekukan akun maupun menonaktifkan campaign yang terbukti melanggar hukum, menyalahgunakan donasi, atau melanggar ketentuan Dondu.",
     ],
     closing:
@@ -120,7 +120,7 @@ export const FUNDRAISER_TERMS_SECTIONS: FundraiserTermsSection[] = [
     id: "persetujuan",
     heading: "7. Persetujuan",
     intro:
-      "Dengan mencentang kotak persetujuan dan menekan tombol lanjutkan verifikasi, Anda menyatakan bahwa seluruh informasi yang diisikan adalah benar serta menyetujui untuk terikat pada seluruh Syarat & Ketentuan Menjadi Penggalang Dana Dondu.",
+      "Dengan mencentang kotak persetujuan dan menekan tombol lanjutkan verifikasi, Anda menyatakan bahwa seluruh informasi yang diisikan adalah benar serta menyetujui untuk terikat pada seluruh Syarat & Ketentuan Menjadi Penggalang Donasi Dondu.",
     closing:
       "Apabila di kemudian hari ditemukan ketidaksesuaian atau pelanggaran atas pernyataan ini, Anda bersedia menerima segala tindakan administratif maupun konsekuensi hukum sesuai peraturan perundang-undangan yang berlaku.",
   },

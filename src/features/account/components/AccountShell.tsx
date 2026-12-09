@@ -52,7 +52,7 @@ const ACCOUNT_SIDEBAR_ITEMS: AccountNavItem[] = [
   },
   {
     id: "fundraiser",
-    label: "Pengajuan Penggalang Dana",
+    label: "Pengajuan Penggalang Donasi",
     to: "/pengajuan-penggalang-dana",
     icon: "heart-hand",
   },
