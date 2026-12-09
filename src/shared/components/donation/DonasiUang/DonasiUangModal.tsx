@@ -167,11 +167,17 @@ export function DonasiUangModal({
       setDonationResult(result);
       setStep(2);
     } catch (error) {
-      setSubmitError(
+      const rawMessage =
         error instanceof Error
           ? error.message
-          : "Gagal mengirim transaksi donasi. Silakan coba lagi.",
-      );
+          : "Gagal mengirim transaksi donasi. Silakan coba lagi.";
+      if (methodCode === "ovo" && /hp|nomor|phone|telfon/i.test(rawMessage)) {
+        setSubmitError(
+          "Nomor HP di profil Anda belum terisi. Lengkapi nomor HP pada halaman profil untuk melanjutkan pembayaran OVO.",
+        );
+      } else {
+        setSubmitError(rawMessage);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -331,6 +337,7 @@ export function DonasiUangModal({
                   transactionCode={donationResult?.transactionCode}
                   paymentCode={donationResult?.paymentCode}
                   paymentUrl={donationResult?.paymentUrl}
+                  qrCode={donationResult?.qrCode}
                   expiresAt={donationResult?.expiresAt}
                   checkingStatus={checkingStatus}
                   statusError={statusError}

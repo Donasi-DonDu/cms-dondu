@@ -50,6 +50,8 @@ export interface CreateMoneyDonationResult {
   transactionCode: string;
   paymentCode: string;
   paymentUrl?: string;
+  /** URL gambar QRIS asli (jika backend/midtrans mengembalikan `qr_code`/`payment_qr_code`). */
+  qrCode?: string;
   paymentMethod: string;
   paymentStatus: string;
   amount: number;
@@ -276,6 +278,8 @@ function mapMoneyDonationData(
       data?.payment_code ?? data?.va_number ?? data?.virtual_account ?? data?.reference_code,
     ),
     paymentUrl: toStringValue(data?.payment_url) || undefined,
+    qrCode:
+      toStringValue(data?.payment_qr_code ?? data?.qr_code ?? data?.qris_code) || undefined,
     paymentMethod: toStringValue(data?.payment_method, fallbackMethod),
     paymentStatus: toStringValue(data?.payment_status, "pending"),
     amount,

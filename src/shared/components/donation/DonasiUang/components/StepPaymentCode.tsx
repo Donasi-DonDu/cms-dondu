@@ -17,6 +17,7 @@ interface StepPaymentCodeProps {
   transactionCode?: string;
   paymentCode?: string;
   paymentUrl?: string;
+  qrCode?: string;
   expiresAt?: string;
   checkingStatus?: boolean;
   statusError?: string | null;
@@ -79,6 +80,7 @@ export function StepPaymentCode({
   transactionCode,
   paymentCode,
   paymentUrl,
+  qrCode,
   expiresAt,
   checkingStatus = false,
   statusError = null,
@@ -143,19 +145,7 @@ export function StepPaymentCode({
 
         <div className="mt-3.5">
           {payment === "qris" ? (
-            <>
-              <QrisCodeBox />
-              {paymentUrl && (
-                <a
-                  href={paymentUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-2 block text-center text-[11px] font-semibold text-[#07875e] underline"
-                >
-                  Buka Halaman Pembayaran QRIS
-                </a>
-              )}
-            </>
+            <QrisCodeBox qrCode={qrCode} paymentUrl={paymentUrl} />
           ) : (
             <div className="rounded-xl bg-[#eaf8f3] px-4 py-6 text-center">
               <p className="text-xl font-bold tracking-wider text-gray-900 sm:text-2xl">
