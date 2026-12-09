@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { ButtonLink } from "@/shared/components/ui/Button";
+import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
+import type { CatalogItem } from "@/features/catalog/types";
 
 interface HeroSlide {
   id: string;
@@ -10,7 +12,7 @@ interface HeroSlide {
   paragraphs: string[];
 }
 
-const SLIDES: HeroSlide[] = [
+const STATIC_SLIDES: HeroSlide[] = [
   {
     id: "karhutla",
     image: "/landing/karhutla.jpg",
@@ -58,14 +60,74 @@ const SLIDES: HeroSlide[] = [
 ];
 
 const AUTOPLAY_MS = 7000;
+const HERO_SLIDE_LIMIT = 4;
+
+function mapCampaignToSlide(campaign: CatalogItem, index: number): HeroSlide {
+  // Generate title lines from campaign title
+  const titleWords = campaign.title.split(" ");
+  const midPoint = Math.ceil(titleWords.length / 2);
+  const titleLine1 = titleWords.slice(0, midPoint).join(" ");
+  const titleLine2 = titleWords.slice(midPoint).join(" ") || "Bantuan Kita Menjadi Harapan";
+
+  // Generate paragraphs from excerpt and other info
+  const paragraph1 = campaign.excerpt || "Mari bantu campaign ini melalui Dondu.";
+  const paragraph2 = `Campaign ini bertujuan mengumpulkan dana untuk ${campaign.category.toLowerCase()} di ${campaign.location}.`;
+
+  return {
+    id: campaign.id,
+    image: campaign.image || STATIC_SLIDES[index % STATIC_SLIDES.length].image,
+    imageAlt: campaign.imageAlt || campaign.title,
+    tags: campaign.tags.length > 0 ? campaign.tags.slice(0, 2) : [campaign.category],
+    title: [titleLine1, titleLine2],
+    paragraphs: [paragraph1, paragraph2],
+  };
+}
 
 export function HeroSection() {
+  const [slides, setSlides] = useState<HeroSlide[]>(STATIC_SLIDES);
+  const [isLoading, setIsLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [hasSwitchedSlide, setHasSwitchedSlide] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+
+  // Fetch campaigns from API on mount
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchHeroCampaigns = async () => {
+      try {
+        const result = await searchCampaigns({
+          perPage: HERO_SLIDE_LIMIT,
+          status: "active",
+        });
+
+        if (!cancelled) {
+          const mappedSlides = result.items
+            .slice(0, HERO_SLIDE_LIMIT)
+            .map((campaign, idx) => mapCampaignToSlide(campaign, idx));
+
+          if (mappedSlides.length > 0) {
+            setSlides(mappedSlides);
+          }
+        }
+      } catch {
+        // Silently fail and keep static slides as fallback
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    fetchHeroCampaigns();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -78,15 +140,15 @@ export function HeroSection() {
   }, []);
 
   useEffect(() => {
-    if (isPaused || reduceMotion) return;
+    if (isPaused || reduceMotion || isLoading) return;
 
     const timer = window.setInterval(() => {
       setHasSwitchedSlide(true);
-      setActiveIndex((index) => (index + 1) % SLIDES.length);
+      setActiveIndex((index) => (index + 1) % slides.length);
     }, AUTOPLAY_MS);
 
     return () => window.clearInterval(timer);
-  }, [isPaused, reduceMotion]);
+  }, [isPaused, reduceMotion, isLoading, slides.length]);
 
   const selectSlide = (index: number) => {
     if (index === activeIndex) return;
@@ -94,7 +156,7 @@ export function HeroSection() {
     setActiveIndex(index);
   };
 
-  const slide = SLIDES[activeIndex];
+  const slide = slides[activeIndex];
 
   return (
     <section
@@ -109,7 +171,7 @@ export function HeroSection() {
       aria-label="Kampanye unggulan"
     >
       {/* Background gambar campaign */}
-      {SLIDES.map((item, index) => (
+      {slides.map((item, index) => (
         <img
           key={item.id}
           src={item.image}
@@ -198,7 +260,7 @@ export function HeroSection() {
 
       {/* Indikator slider */}
       <div className="absolute inset-x-0 bottom-6 z-10 flex items-center justify-center gap-2">
-        {SLIDES.map((item, index) => (
+        {slides.map((item, index) => (
           <button
             key={item.id}
             type="button"

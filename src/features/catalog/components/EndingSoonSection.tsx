@@ -1,17 +1,44 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { Icon } from "@/shared/components/ui/Icon";
 import { CampaignCard } from "@/shared/components/ui/CampaignCard";
 import { ENDING_SOON } from "@/features/catalog/data/catalog";
+import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
+import type { CatalogItem } from "@/features/catalog/types";
 import type { Campaign } from "@/shared/types";
 
 interface EndingSoonSectionProps {
   onDonate?: (campaign: Campaign) => void;
 }
 
-/** Seksi "Segera Berakhir": campaign dengan batas waktu terdekat. */
+/**
+ * Seksi "Segera Berakhir": campaign dengan batas waktu terdekat.
+ * Data diawali statis (ENDING_SOON) lalu diganti hasil `GET /api/campaigns`
+ * (diurutkan sisa hari terkecil) bila API terjangkau.
+ */
 export function EndingSoonSection({ onDonate }: EndingSoonSectionProps) {
+  const [items, setItems] = useState<CatalogItem[]>(ENDING_SOON);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    void searchCampaigns({ perPage: 8, signal: controller.signal })
+      .then((result) => {
+        // Percaya API (termasuk kosong) saat bukan fallback; pertahankan statis offline.
+        if (controller.signal.aborted || result.fromFallback) return;
+        setItems([...result.items].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 2));
+      })
+      .catch(() => {
+        // Gagal koneksi / dibatalkan: pertahankan data statis.
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  if (items.length === 0) return null;
+
   return (
     <section className="pt-14 sm:pt-20">
       <div className="container-x">
@@ -50,7 +77,7 @@ export function EndingSoonSection({ onDonate }: EndingSoonSectionProps) {
         </ScrollReveal>
 
         <div className="mt-7 grid gap-5 lg:grid-cols-2 lg:gap-6">
-          {ENDING_SOON.map((campaign, index) => (
+          {items.map((campaign, index) => (
             <ScrollReveal key={campaign.id} direction="scale" delayMs={index * 100}>
               <CampaignCard campaign={campaign} onDonate={onDonate} />
             </ScrollReveal>
