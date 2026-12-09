@@ -24,17 +24,45 @@ export const PAYMENT_METHODS: PaymentMethod[] = [
       { alt: "BRIVA", src: "/images/payments/briva.svg" },
       { alt: "Livin", src: "/images/payments/livin.svg" },
       { alt: "BCA", src: "/images/payments/bca.svg" },
+      { alt: "BNI", src: "/images/payments/bni.svg" },
+      { alt: "Permata", src: "/images/payments/permata.svg" },
     ],
   },
   {
     id: "ewallet",
     name: "E - Wallet",
-    logos: [{ alt: "GoPay", src: "/images/payments/gopay.svg" }],
+    logos: [
+      { alt: "GoPay", src: "/images/payments/gopay.svg" },
+      { alt: "ShopeePay", src: "/images/payments/shopeepay.svg" },
+      { alt: "DANA", src: "/images/payments/dana.svg" },
+      { alt: "OVO", src: "/images/payments/ovo.svg" },
+    ],
   },
   {
     id: "qris",
     name: "Qris",
     logos: [{ alt: "QRIS", src: "/images/payments/qris.svg" }],
+  },
+  {
+    id: "retail",
+    name: "Gerai Ritel",
+    logos: [
+      { alt: "Indomaret", src: "/images/payments/indomaret.svg" },
+      { alt: "Alfamart", src: "/images/payments/alfamart.svg" },
+    ],
+  },
+  {
+    id: "paylater",
+    name: "PayLater",
+    logos: [
+      { alt: "Akulaku", src: "/images/payments/akulaku.svg" },
+      { alt: "Kredivo", src: "/images/payments/kredivo.svg" },
+    ],
+  },
+  {
+    id: "direct-debit",
+    name: "Direct Debit",
+    logos: [{ alt: "KlikPay", src: "/images/payments/klikpay.svg" }],
   },
 ];
 
@@ -68,14 +96,28 @@ export const PAYMENT_PROVIDERS: Record<
       id: "bniva",
       label: "BNI Virtual Account",
       sublabel: "Bank Negara Indonesia",
-      logoSrc: "/images/payments/bca.svg",
+      logoSrc: "/images/payments/bni.svg",
       actionText: "Pilih",
     },
     {
       id: "permatava",
       label: "Permata Virtual Account",
       sublabel: "Bank Permata",
-      logoSrc: "/images/payments/briva.svg",
+      logoSrc: "/images/payments/permata.svg",
+      actionText: "Pilih",
+    },
+    {
+      id: "cimbva",
+      label: "CIMB VNI / VA",
+      sublabel: "CIMB Niaga Virtual Account",
+      logoSrc: "/images/payments/cimb.svg",
+      actionText: "Pilih",
+    },
+    {
+      id: "danamonva",
+      label: "Danamon VA",
+      sublabel: "Bank Danamon Virtual Account",
+      logoSrc: "/images/payments/danamon.svg",
       actionText: "Pilih",
     },
   ],
@@ -85,6 +127,68 @@ export const PAYMENT_PROVIDERS: Record<
       label: "GoPay",
       sublabel: "Dompet Digital GoPay",
       logoSrc: "/images/payments/gopay.svg",
+      actionText: "Pilih",
+    },
+    {
+      id: "shopeepay",
+      label: "ShopeePay",
+      sublabel: "Dompet Digital ShopeePay",
+      logoSrc: "/images/payments/shopeepay.svg",
+      actionText: "Pilih",
+    },
+    {
+      id: "dana",
+      label: "DANA",
+      sublabel: "Dompet Digital DANA",
+      logoSrc: "/images/payments/dana.svg",
+      actionText: "Pilih",
+    },
+    {
+      id: "ovo",
+      label: "OVO",
+      sublabel: "Dompet Digital OVO",
+      logoSrc: "/images/payments/ovo.svg",
+      actionText: "Pilih",
+    },
+  ],
+  retail: [
+    {
+      id: "indomaret",
+      label: "Indomaret",
+      sublabel: "Gerai Indomaret",
+      logoSrc: "/images/payments/indomaret.svg",
+      actionText: "Pilih",
+    },
+    {
+      id: "alfamart",
+      label: "Alfamart",
+      sublabel: "Gerai Alfamart",
+      logoSrc: "/images/payments/alfamart.svg",
+      actionText: "Pilih",
+    },
+  ],
+  paylater: [
+    {
+      id: "akulaku",
+      label: "Akulaku",
+      sublabel: "Kredit PayLater Akulaku",
+      logoSrc: "/images/payments/akulaku.svg",
+      actionText: "Pilih",
+    },
+    {
+      id: "kredivo",
+      label: "Kredivo",
+      sublabel: "Kredit PayLater Kredivo",
+      logoSrc: "/images/payments/kredivo.svg",
+      actionText: "Pilih",
+    },
+  ],
+  "direct-debit": [
+    {
+      id: "bca_klikpay",
+      label: "BCA KlikPay",
+      sublabel: "Direct Debit Kartu BCA",
+      logoSrc: "/images/payments/klikpay.svg",
       actionText: "Pilih",
     },
   ],
@@ -108,8 +212,8 @@ export const STEP_TITLES: Record<Step, { title: string; desc: string }> = {
 export const DISCLAIMER =
   "Dengan melakukan pembayaran, kamu menyetujui ketentuan layanan dan kebijakan privasi Dondu.";
 
-/** Durasi default kadaluwarsa pembayaran jika API tidak mengembalikan `expired_at` (15 menit). */
-export const PAYMENT_EXPIRY_SECONDS = 15 * 60;
+/** Durasi default kadaluwarsa pembayaran jika API tidak mengembalikan `expired_at` (24 jam). */
+export const PAYMENT_EXPIRY_SECONDS = 24 * 60 * 60;
 
 /**
  * Versi rupiah penuh ("Rp 10.000") untuk nominal donasi.

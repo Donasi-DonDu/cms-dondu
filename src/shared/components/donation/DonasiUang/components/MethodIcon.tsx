@@ -32,6 +32,58 @@ export function MethodIcon({ type }: { type: PaymentMethodId }) {
     );
   }
 
+  if (type === "retail") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        className="size-5 text-gray-700"
+      >
+        <path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9" />
+        <path d="M3 6.5 4.5 4h15L21 6.5" />
+        <path d="M3 6.5h18" />
+        <path d="M9 14h6" />
+      </svg>
+    );
+  }
+
+  if (type === "paylater") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        className="size-5 text-gray-700"
+      >
+        <circle cx="12" cy="13" r="8" />
+        <path d="M12 9v4l2.5 2.5" strokeLinecap="round" />
+        <path d="M9 3h6" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (type === "direct-debit") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        className="size-5 text-gray-700"
+      >
+        <path d="M4 9 12 4l8 5" />
+        <path d="M5 9v8" />
+        <path d="M9.5 9v8" />
+        <path d="M14.5 9v8" />
+        <path d="M19 9v8" />
+        <path d="M4 20h16" />
+      </svg>
+    );
+  }
+
   return (
     <svg
       viewBox="0 0 24 24"

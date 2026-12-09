@@ -8,7 +8,13 @@ export interface DonasiUangModalProps {
 
 export type Step = 1 | 2 | 3;
 
-export type PaymentMethodId = "virtual-account" | "ewallet" | "qris";
+export type PaymentMethodId =
+  | "virtual-account"
+  | "ewallet"
+  | "qris"
+  | "retail"
+  | "paylater"
+  | "direct-debit";
 
 export interface PaymentLogo {
   alt: string;
