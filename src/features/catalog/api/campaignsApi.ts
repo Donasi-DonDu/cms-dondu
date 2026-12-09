@@ -48,6 +48,16 @@ function toNumber(value: unknown, fallback = 0): number {
   return fallback;
 }
 
+/** `progress_percentage` backend bila tersedia (number/string valid); `undefined` bila tidak ada. */
+function toOptionalNumber(value: unknown): number | undefined {
+  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
+}
+
 function toStringValue(value: unknown, fallback = ""): string {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
 }
@@ -123,6 +133,7 @@ function mapApiCampaign(raw: unknown, index: number): CatalogItem | null {
       : computeDaysLeft(record.end_date);
   const deadline = toStringValue(record.deadline ?? record.end_date, "");
   const status = toStringValue(record.status, "active");
+  const progressPercentage = toOptionalNumber(record.progress_percentage);
 
   return {
     id,
@@ -136,6 +147,7 @@ function mapApiCampaign(raw: unknown, index: number): CatalogItem | null {
     raised,
     target,
     donors,
+    progressPercentage,
     daysLeft,
     location,
     deadline,

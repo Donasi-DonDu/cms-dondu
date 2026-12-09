@@ -2,9 +2,9 @@ import { Icon } from "@/shared/components/ui/Icon";
 import { Button } from "@/shared/components/ui/Button";
 import { Progress } from "@/shared/components/ui/Progress";
 import {
+  campaignProgressPercent,
   formatNumber,
   formatRupiah,
-  progressPercent,
 } from "@/shared/utils/format";
 import { useSavedCampaigns } from "@/shared/hooks/useSavedCampaigns";
 import type { CatalogItem } from "@/features/catalog/types";
@@ -21,7 +21,11 @@ export function DonationProgressCard({
 }: DonationProgressCardProps) {
   const { isSaved, toggle } = useSavedCampaigns();
   const saved = isSaved(campaign.id);
-  const percent = progressPercent(campaign.raised, campaign.target);
+  const percent = campaignProgressPercent(
+    campaign.progressPercentage,
+    campaign.raised,
+    campaign.target,
+  );
 
   return (
     <article className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">

@@ -1,5 +1,5 @@
 import { Icon } from "@/shared/components/ui/Icon";
-import { formatNumber, formatRupiah, progressPercent } from "@/shared/utils/format";
+import { campaignProgressPercent, formatNumber, formatRupiah } from "@/shared/utils/format";
 import type { CatalogItem } from "@/features/catalog/types";
 
 interface CatalogHeroProps {
@@ -14,7 +14,11 @@ const SEGMENTS = 4;
  * sisa waktu, dan tombol donasi (mengikuti artboard desain).
  */
 export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
-  const percent = progressPercent(campaign.raised, campaign.target);
+  const percent = campaignProgressPercent(
+    campaign.progressPercentage,
+    campaign.raised,
+    campaign.target,
+  );
   const filled = Math.round((percent / 100) * SEGMENTS);
 
   return (

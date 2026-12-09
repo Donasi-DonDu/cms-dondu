@@ -7,7 +7,7 @@ import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { useSavedCampaigns } from "@/shared/hooks/useSavedCampaigns";
 import { getBookmarks } from "@/features/catalog/api/campaigns";
 import type { CatalogItem } from "@/features/catalog/types";
-import { formatRupiah, progressPercent } from "@/shared/utils/format";
+import { campaignProgressPercent, formatRupiah } from "@/shared/utils/format";
 
 export default function SavedDonationsPage() {
   const { savedIds, toggle } = useSavedCampaigns();
@@ -84,7 +84,11 @@ export default function SavedDonationsPage() {
         ) : (
           <div className="mt-6 flex flex-col gap-5">
             {bookmarks.map((campaign, index) => {
-              const percent = progressPercent(campaign.raised, campaign.target);
+              const percent = campaignProgressPercent(
+                campaign.progressPercentage,
+                campaign.raised,
+                campaign.target,
+              );
               const isSaved = savedIds.includes(campaign.id);
 
               const card = (

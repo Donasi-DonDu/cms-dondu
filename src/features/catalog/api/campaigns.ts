@@ -162,6 +162,16 @@ function parseDecimalString(value: string | null | undefined): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
+/** `progress_percentage` backend bisa number, string, atau null; hanya dipakai bila valid. */
+function toOptionalNumber(value: string | number | null | undefined): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
+}
+
 function toCatalogItem(raw: RawCampaignListItem): CatalogItem {
   return {
     id: String(raw.id),
@@ -176,6 +186,7 @@ function toCatalogItem(raw: RawCampaignListItem): CatalogItem {
     raised: parseDecimalString(raw.collected_amount),
     target: parseDecimalString(raw.target_amount),
     donors: raw.donor_count ?? 0,
+    progressPercentage: toOptionalNumber(raw.progress_percentage),
     daysLeft: raw.days_remaining ?? 0,
     heroDaysLeft: undefined,
     deadline: raw.end_date ?? "",
