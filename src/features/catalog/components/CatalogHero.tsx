@@ -1,5 +1,5 @@
 import { Icon } from "@/shared/components/ui/Icon";
-import { formatNumber, formatRupiah, progressPercent } from "@/shared/utils/format";
+import { campaignProgressPercent, formatNumber, formatRupiah } from "@/shared/utils/format";
 import type { CatalogItem } from "@/features/catalog/types";
 
 interface CatalogHeroProps {
@@ -14,17 +14,23 @@ const SEGMENTS = 4;
  * sisa waktu, dan tombol donasi (mengikuti artboard desain).
  */
 export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
-  const percent = progressPercent(campaign.raised, campaign.target);
+  const percent = campaignProgressPercent(
+    campaign.progressPercentage,
+    campaign.raised,
+    campaign.target,
+  );
   const filled = Math.round((percent / 100) * SEGMENTS);
 
   return (
     <section className="relative overflow-hidden bg-brand-900" aria-label="Campaign unggulan">
-      <img
-        src={campaign.image}
-        alt={campaign.imageAlt}
-        fetchPriority="high"
-        className="catalog-hero-ken-burns absolute inset-0 size-full object-cover"
-      />
+      {campaign.image ? (
+        <img
+          src={campaign.image}
+          alt={campaign.imageAlt}
+          fetchPriority="high"
+          className="catalog-hero-ken-burns absolute inset-0 size-full object-cover"
+        />
+      ) : null}
 
       {/* Overlay hijau pekat di kiri, memudar ke kanan seperti desain. */}
       <div

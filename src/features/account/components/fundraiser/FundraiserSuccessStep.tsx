@@ -43,7 +43,7 @@ export function FundraiserSuccessStep() {
 
       <div className="mt-5 rounded-[10px] border border-black/25 bg-white px-5 py-4 text-left">
         <p className="text-[13.5px] font-semibold text-black sm:text-[14px]">
-          Status akun: Penggalang Dana Sedang di Ajukan
+          Status akun: Penggalang Donasi Sedang di Ajukan
         </p>
         <p className="mt-1.5 text-[13px] leading-relaxed text-black/70 sm:text-[13.5px]">
           Anda sekarang dapat melanjutkan ke proses pembuatan Open Donasi.

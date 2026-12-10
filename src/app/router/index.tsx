@@ -4,8 +4,11 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { FundraiserGate } from "@/features/my-campaigns/components/FundraiserGate";
 
 const LandingPage = lazy(() => import("@/features/landing/pages/LandingPage"));
+const TermsPage = lazy(() => import("@/features/landing/pages/TermsPage"));
+const PrivacyPage = lazy(() => import("@/features/landing/pages/PrivacyPage"));
 const CatalogPage = lazy(() => import("@/features/catalog/pages/CatalogPage"));
 const DetailCatalogPage = lazy(() => import("@/features/catalog/pages/DetailCatalogPage"));
+const CampaignChatPage = lazy(() => import("@/features/catalog/pages/CampaignChatPage"));
 const SearchPage = lazy(() => import("@/features/catalog/pages/SearchPage"));
 const SearchHistoryPage = lazy(() => import("@/features/catalog/pages/SearchHistoryPage"));
 const HelpPage = lazy(() => import("@/features/help/pages/HelpPage"));
@@ -68,8 +71,11 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/syarat-dan-ketentuan" element={<TermsPage />} />
+      <Route path="/kebijakan-privasi" element={<PrivacyPage />} />
       <Route path="/katalog" element={<CatalogPage />} />
       <Route path="/katalog/:id" element={<DetailCatalogPage />} />
+      <Route path="/katalog/chat" element={<CampaignChatPage />} />
       <Route path="/search" element={<SearchPage />} />
       <Route path="/search/history" element={<SearchHistoryPage />} />
       <Route path="/cara-berdonasi" element={<HowToDonatePage />} />

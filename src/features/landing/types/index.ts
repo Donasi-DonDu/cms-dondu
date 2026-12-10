@@ -45,3 +45,13 @@ export interface FaqItem {
   question: string
   answer: string
 }
+
+export interface LegalSection {
+  number: string
+  title: string
+  paragraphs: string[]
+}
+
+export type TermsSection = LegalSection
+
+export type PrivacySection = LegalSection

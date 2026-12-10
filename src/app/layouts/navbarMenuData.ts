@@ -14,7 +14,7 @@ export const PROFILE_PRIMARY_LINKS: ProfileNavItem[] = [
   { label: "Riwayat Donasi", icon: "history", to: "/riwayat-donasi" },
   { label: "Donasi Tersimpan", icon: "bookmark", to: "/donasi-tersimpan" },
   {
-    label: "Pengajuan Menjadi Penggalang Dana",
+    label: "Pengajuan Menjadi Penggalang Donasi",
     icon: "heart-hand",
     to: "/pengajuan-penggalang-dana",
   },

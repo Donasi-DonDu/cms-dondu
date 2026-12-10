@@ -1,0 +1,6 @@
+<svg width="74" height="24" viewBox="0 0 74 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0.5" y="0.5" width="73" height="23" rx="5.5" fill="#FFFFFF" stroke="#E5E7EB"/>
+  <rect x="6" y="5.5" width="14" height="13" rx="3" fill="#C8102E"/>
+  <path d="M9.2 9L12.4 12L9.2 15M13.4 9L16.6 12L13.4 15" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="24" y="16" font-family="'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="800" fill="#790008">CIMB</text>
+</svg>

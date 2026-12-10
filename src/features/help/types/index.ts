@@ -12,8 +12,6 @@ export interface HelpCategory {
 
 export interface HelpFaq {
   id: string;
-  category: Exclude<HelpCategoryId, "kontak">;
   question: string;
   answer: string;
-  isPublished: boolean;
 }

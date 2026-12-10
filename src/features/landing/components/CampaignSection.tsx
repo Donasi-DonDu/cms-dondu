@@ -1,8 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CAMPAIGNS, CATEGORIES, FEATURED_IDS } from '@/shared/constants/campaigns'
-import type { Campaign, CategoryFilter } from '@/shared/types'
+import type { Campaign } from '@/shared/types'
+import { searchCampaigns } from '@/features/catalog/api/campaignsApi'
+import { getMasterData } from '@/features/catalog/api/masterDataApi'
 import { CampaignCard } from '@/shared/components/ui/CampaignCard'
+import { CampaignCardSkeleton } from '@/shared/components/ui/CampaignCardSkeleton'
+import { SkeletonCrossfade } from '@/shared/components/ui/SkeletonCrossfade'
+import { waitMinSkeletonDuration } from '@/shared/utils/skeletonDelay'
 import { CampaignCarousel } from '@/features/landing/components/CampaignCarousel'
 import { Icon } from '@/shared/components/ui/Icon'
 import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
@@ -13,32 +17,90 @@ interface CampaignSectionProps {
   onResetQuery: () => void
 }
 
-const FILTERS: { id: CategoryFilter; label: string }[] = [
-  { id: 'all', label: 'Semua' },
-  ...CATEGORIES.map((category) => ({ id: category.id as CategoryFilter, label: category.label })),
-]
+interface CategoryPill {
+  id: number
+  label: string
+}
 
-const FEATURED = CAMPAIGNS.filter((campaign) =>
-  (FEATURED_IDS as readonly string[]).includes(campaign.id),
-)
+const INITIAL_PILLS: CategoryPill[] = [{ id: 0, label: 'Semua' }]
+
+const ITEMS_PER_REQUEST = 8
 
 export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSectionProps) {
-  const [filter, setFilter] = useState<CategoryFilter>('all')
+  const [items, setItems] = useState<Campaign[]>([])
+  const [loading, setLoading] = useState(true)
+  const [pills, setPills] = useState<CategoryPill[]>(INITIAL_PILLS)
+  const [activeCategoryId, setActiveCategoryId] = useState<number | null>(null)
 
-  const campaigns = useMemo(() => {
-    const keyword = query.trim().toLowerCase()
+  // Muat daftar kategori asli dari master data; pertahankan pill statis bila gagal.
+  useEffect(() => {
+    let cancelled = false
 
-    return CAMPAIGNS.filter((campaign) => {
-      const matchesCategory = filter === 'all' || campaign.category === filter
-      const matchesQuery =
-        !keyword ||
-        `${campaign.title} ${campaign.excerpt} ${campaign.organizer} ${campaign.tags.join(' ')}`
-          .toLowerCase()
-          .includes(keyword)
-
-      return matchesCategory && matchesQuery
+    void getMasterData().then((master) => {
+      if (cancelled || master.campaign_categories.length === 0) return
+      setPills([
+        { id: 0, label: 'Semua' },
+        ...master.campaign_categories.map((category) => ({
+          id: category.id,
+          label: category.name,
+        })),
+      ])
     })
-  }, [filter, query])
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Refetch daftar campaign saat kategori berubah. Percaya API saat
+  // `fromFallback` false (termasuk hasil kosong); pertahankan data saat ini
+  // bila memang memakai fallback (offline).
+  useEffect(() => {
+    const controller = new AbortController()
+    const startedAt = Date.now()
+    setLoading(true)
+
+    const categoryId = activeCategoryId && activeCategoryId !== 0 ? activeCategoryId : undefined
+
+    void searchCampaigns({
+      perPage: ITEMS_PER_REQUEST,
+      ...(categoryId !== undefined && { categoryId }),
+      signal: controller.signal,
+    })
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setItems(result.fromFallback ? [] : result.items)
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setItems([])
+        }
+      })
+      .finally(async () => {
+        await waitMinSkeletonDuration(startedAt, undefined, controller.signal)
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      })
+
+    return () => controller.abort()
+  }, [activeCategoryId])
+
+  // Pencarian dilakukan di sisi klien terhadap daftar yang sudah dimuat.
+  const visibleItems = useMemo(() => {
+    const keyword = query.trim().toLowerCase()
+    if (!keyword) return items
+
+    return items.filter((campaign) =>
+      `${campaign.title} ${campaign.excerpt} ${campaign.organizer} ${campaign.tags.join(' ')}`
+        .toLowerCase()
+        .includes(keyword),
+    )
+  }, [items, query])
+
+  const featured = items.slice(0, 3)
+  const showCarousel = activeCategoryId === null && !query.trim() && featured.length >= 2
 
   return (
     <section id="kampanye" className="relative scroll-mt-24 pt-14 pb-10 sm:pt-20 sm:pb-12">
@@ -71,15 +133,15 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
           role="group"
           aria-label="Filter kategori campaign"
         >
-          {FILTERS.map((item) => {
-            const isActive = filter === item.id
+          {pills.map((pill) => {
+            const isActive = (activeCategoryId ?? 0) === pill.id
 
             return (
               <button
-                key={item.id}
+                key={pill.id}
                 type="button"
                 aria-pressed={isActive}
-                onClick={() => setFilter(item.id)}
+                onClick={() => setActiveCategoryId(pill.id === 0 ? null : pill.id)}
                 className={[
                   'inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border px-4 py-2 text-[11.5px] leading-none transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95',
                   isActive
@@ -87,48 +149,64 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
                     : 'border-line bg-white text-ink/70 hover:border-brand-300 hover:text-brand-600',
                 ].join(' ')}
               >
-                {item.label}
+                {pill.label}
               </button>
             )
           })}
         </div>
 
-        {campaigns.length > 0 ? (
-          <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:gap-6">
-            {campaigns.map((campaign, index) => (
-              <ScrollReveal
-                key={campaign.id}
-                direction="up"
-                delayMs={Math.min(index * 70, 280)}
-                className="h-full"
-              >
-                <CampaignCard campaign={campaign} onDonate={onDonate} />
-              </ScrollReveal>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-7 rounded-2xl border border-dashed border-line bg-white p-10 text-center">
-            <Icon name="search" size={26} className="mx-auto text-brand-500" />
-            <p className="mt-3 text-[13px] text-muted">
-              Tidak ada penggalangan dana yang cocok dengan pencarianmu.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setFilter('all')
-                onResetQuery()
-              }}
-              className="mt-4 inline-flex rounded-full bg-brand-500 px-5 py-2 text-[12px] font-medium text-white transition hover:bg-brand-600"
+        <SkeletonCrossfade
+          loading={loading}
+          className="mt-5"
+          skeleton={
+            <div
+              className="grid gap-5 lg:grid-cols-2 lg:gap-6"
+              role="status"
+              aria-label="Memuat penggalangan dana"
             >
-              Tampilkan semua
-            </button>
-          </div>
-        )}
+              {Array.from({ length: 4 }, (_, index) => (
+                <CampaignCardSkeleton key={index} />
+              ))}
+            </div>
+          }
+        >
+          {visibleItems.length > 0 ? (
+            <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
+              {visibleItems.map((campaign, index) => (
+                <ScrollReveal
+                  key={campaign.id}
+                  direction="up"
+                  delayMs={Math.min(index * 70, 280)}
+                  className="h-full"
+                >
+                  <CampaignCard campaign={campaign} onDonate={onDonate} />
+                </ScrollReveal>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center">
+              <Icon name="search" size={26} className="mx-auto text-brand-500" />
+              <p className="mt-3 text-[13px] text-muted">
+                Tidak ada penggalangan dana yang cocok dengan pencarianmu.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveCategoryId(null)
+                  onResetQuery()
+                }}
+                className="mt-4 inline-flex rounded-full bg-brand-500 px-5 py-2 text-[12px] font-medium text-white transition hover:bg-brand-600"
+              >
+                Tampilkan semua
+              </button>
+            </div>
+          )}
+        </SkeletonCrossfade>
       </div>
 
-      {campaigns.length > 0 && filter === 'all' && !query.trim() ? (
+      {!loading && showCarousel ? (
         <div className="container-x mt-6">
-          <CampaignCarousel items={FEATURED} />
+          <CampaignCarousel items={featured} />
         </div>
       ) : null}
     </section>

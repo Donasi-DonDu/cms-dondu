@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { Icon } from "@/shared/components/ui/Icon";
 import { Button } from "@/shared/components/ui/Button";
 
@@ -6,6 +7,8 @@ interface OrganizerCardProps {
 }
 
 export function OrganizerCard({ organizer }: OrganizerCardProps) {
+  const navigate = useNavigate();
+
   const initials = organizer
     .split(" ")
     .map((word) => word[0])
@@ -41,7 +44,11 @@ export function OrganizerCard({ organizer }: OrganizerCardProps) {
         </div>
       </div>
 
-      <Button size="md" className="mt-4 w-full">
+      <Button 
+        size="md" 
+        className="mt-4 w-full"
+        onClick={() => navigate("/katalog/chat")}
+      >
         Hubungi Penggalang
       </Button>
     </article>

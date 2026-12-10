@@ -4,6 +4,7 @@ import {
   apiGet,
   apiPost,
   buildUrl,
+  getDefaultApiHeaders,
   type ApiResponse,
 } from "@/shared/lib/api-client";
 import type {
@@ -318,11 +319,9 @@ export async function submitFundraiserVerification(
 
         const uploadResponse = await fetch(buildUrl("/uploads"), {
           method: "POST",
-          headers: {
-            Accept: "application/json",
-            "ngrok-skip-browser-warning": "true",
+          headers: getDefaultApiHeaders({
             Authorization: `Bearer ${token}`,
-          },
+          }),
           body: formData,
         });
 
@@ -465,13 +464,9 @@ export async function submitAutomatedKyc(
 
   const response = await fetch(buildUrl("/fundraiser-verifications"), {
     method: "POST",
-    headers: {
-      Accept: "application/json",
-      "ngrok-skip-browser-warning": "true",
-      ...(getAuthToken()
-        ? { Authorization: `Bearer ${getAuthToken()}` }
-        : {}),
-    },
+    headers: getDefaultApiHeaders(
+      getAuthToken() ? { Authorization: `Bearer ${getAuthToken()}` } : {},
+    ),
     body: formData,
   });
 

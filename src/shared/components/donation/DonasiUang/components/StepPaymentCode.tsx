@@ -6,17 +6,21 @@ import {
   formatRupiah,
 } from "../data";
 import type { PaymentMethodId } from "../types";
+import { PaymentLogo } from "./PaymentLogo";
 import { QrisCodeBox } from "./QrisCodeBox";
 
 interface StepPaymentCodeProps {
   payment: PaymentMethodId;
   summaryBankLabel: string;
+  /** Logo metode terpilih — tampil di baris "Metode" ringkasan. */
+  summaryLogoSrc?: string;
   nominal: number;
   serviceFee?: number;
   totalAmount?: number;
   transactionCode?: string;
   paymentCode?: string;
   paymentUrl?: string;
+  qrCode?: string;
   expiresAt?: string;
   checkingStatus?: boolean;
   statusError?: string | null;
@@ -73,12 +77,14 @@ function formatDeadline(date: Date) {
 export function StepPaymentCode({
   payment,
   summaryBankLabel,
+  summaryLogoSrc,
   nominal,
   serviceFee = 0,
   totalAmount,
   transactionCode,
   paymentCode,
   paymentUrl,
+  qrCode,
   expiresAt,
   checkingStatus = false,
   statusError = null,
@@ -143,19 +149,7 @@ export function StepPaymentCode({
 
         <div className="mt-3.5">
           {payment === "qris" ? (
-            <>
-              <QrisCodeBox />
-              {paymentUrl && (
-                <a
-                  href={paymentUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-2 block text-center text-[11px] font-semibold text-[#07875e] underline"
-                >
-                  Buka Halaman Pembayaran QRIS
-                </a>
-              )}
-            </>
+            <QrisCodeBox qrCode={qrCode} paymentUrl={paymentUrl} />
           ) : (
             <div className="rounded-xl bg-[#eaf8f3] px-4 py-6 text-center">
               <p className="text-xl font-bold tracking-wider text-gray-900 sm:text-2xl">
@@ -192,7 +186,10 @@ export function StepPaymentCode({
 
           <div className="flex items-center justify-between text-gray-500">
             <span>Metode</span>
-            <span className="font-semibold text-gray-800">
+            <span className="flex items-center gap-2 font-semibold text-gray-800">
+              {summaryLogoSrc ? (
+                <PaymentLogo src={summaryLogoSrc} alt="" size="summary" />
+              ) : null}
               {summaryBankLabel}
             </span>
           </div>

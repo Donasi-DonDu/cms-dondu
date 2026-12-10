@@ -38,7 +38,7 @@ function getLoadingTitle(pathname: string): string {
     return "Memuat Donasi Tersimpan...";
   }
   if (pathname.startsWith("/pengajuan-penggalang-dana")) {
-    return "Memuat Pengajuan Penggalang Dana...";
+    return "Memuat Pengajuan Penggalang Donasi...";
   }
   if (pathname === "/pengaturan-notifikasi") {
     return "Memuat Pengaturan Notifikasi...";
@@ -203,6 +203,76 @@ export function RouteReadyMarker() {
  * - Saat preload awal (#dondu-preloader) masih tampil, kembalikan null agar tidak ganda.
  * - Setelah itu, tampilkan DonduLoadingOverlay sampai chunk selesai diunduh.
  */
+/** Flag untuk menampilkan atau menyembunyikan DonduLoadingOverlay tanpa menghapus implementasinya. */
+const ENABLE_DONDU_LOADING_OVERLAY = false;
+
+import { CampaignCardSkeleton } from "@/shared/components/ui/CampaignCardSkeleton";
+import { DetailCatalogSkeleton } from "@/features/catalog/components/detail/DetailCatalogSkeleton";
+
+function PageSkeletonFallback({ pathname }: { pathname: string }) {
+  const isCatalogDetail =
+    pathname.startsWith("/katalog/") && pathname !== "/katalog/";
+  const isCatalogList = pathname === "/katalog" || pathname === "/katalog/";
+
+  return (
+    <div
+      className="landing-root min-h-screen w-full bg-[#fbfbfb]"
+      role="status"
+      aria-label="Memuat halaman"
+    >
+      {/* Navbar skeleton */}
+      <div className="border-b border-gray-200 bg-white">
+        <div className="container-x flex h-[68px] items-center justify-between gap-4">
+          <div className="h-7 w-28 rounded-full skeleton-shimmer" />
+          <div className="hidden gap-6 md:flex">
+            <div className="h-4 w-16 rounded-full skeleton-shimmer" />
+            <div className="h-4 w-16 rounded-full skeleton-shimmer" />
+            <div className="h-4 w-24 rounded-full skeleton-shimmer" />
+            <div className="h-4 w-20 rounded-full skeleton-shimmer" />
+          </div>
+          <div className="h-9 w-28 rounded-full skeleton-shimmer" />
+        </div>
+      </div>
+
+      {isCatalogDetail ? (
+        <main className="pt-6 pb-10 sm:pt-8 sm:pb-12">
+          <DetailCatalogSkeleton />
+        </main>
+      ) : isCatalogList ? (
+        <main>
+          <div className="h-[280px] w-full skeleton-shimmer sm:h-[340px]" />
+          <div className="container-x pt-14 pb-12 sm:pt-20">
+            <div className="h-8 w-52 rounded-full skeleton-shimmer" />
+            <div className="mt-3 h-4 w-80 max-w-full rounded-full skeleton-shimmer" />
+            <div className="mt-6 h-24 w-full rounded-2xl border border-gray-200 bg-white p-4">
+              <div className="h-4 w-48 rounded-full skeleton-shimmer" />
+              <div className="mt-4 flex gap-2">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="h-8 w-24 rounded-full skeleton-shimmer" />
+                ))}
+              </div>
+            </div>
+            <div className="mt-7 grid gap-5 lg:grid-cols-2 lg:gap-6">
+              {[0, 1, 2, 3].map((i) => (
+                <CampaignCardSkeleton key={i} />
+              ))}
+            </div>
+          </div>
+        </main>
+      ) : (
+        <main className="container-x py-10">
+          <div className="h-[340px] w-full rounded-3xl skeleton-shimmer" />
+          <div className="mt-12 grid gap-5 lg:grid-cols-2 lg:gap-6">
+            {[0, 1, 2, 3].map((i) => (
+              <CampaignCardSkeleton key={i} />
+            ))}
+          </div>
+        </main>
+      )}
+    </div>
+  );
+}
+
 export function RouteSuspenseFallback() {
   const { pathname } = useLocation();
   const { notifySuspending } = useContext(RouteReadinessContext);
@@ -210,6 +280,10 @@ export function RouteSuspenseFallback() {
   useEffect(() => {
     notifySuspending();
   }, [notifySuspending]);
+
+  if (!ENABLE_DONDU_LOADING_OVERLAY) {
+    return <PageSkeletonFallback pathname={pathname} />;
+  }
 
   if (hasInitialPreloader()) {
     return null;
@@ -291,7 +365,7 @@ export function ResourceLoadingGate({ children }: { children: ReactNode }) {
   return (
     <RouteReadinessContext.Provider value={contextValue}>
       {children}
-      {showOverlay ? (
+      {ENABLE_DONDU_LOADING_OVERLAY && showOverlay ? (
         <DonduLoadingOverlay title={getLoadingTitle(pathname)} />
       ) : null}
     </RouteReadinessContext.Provider>

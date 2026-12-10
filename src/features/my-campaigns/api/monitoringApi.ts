@@ -4,6 +4,7 @@ import {
   apiPut,
   buildUrl,
   getAuthToken,
+  getDefaultApiHeaders,
 } from "@/shared/lib/api-client";
 
 export interface CampaignDonationRow {
@@ -308,11 +309,9 @@ export async function createUsageReport(
 
       const uploadResponse = await fetch(buildUrl("/uploads"), {
         method: "POST",
-        headers: {
-          Accept: "application/json",
-          "ngrok-skip-browser-warning": "true",
+        headers: getDefaultApiHeaders({
           Authorization: `Bearer ${token}`,
-        },
+        }),
         body: formData,
       });
 

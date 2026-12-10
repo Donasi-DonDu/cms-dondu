@@ -33,10 +33,7 @@ import {
   PROFILE_ACCOUNT_LINKS,
   type NavbarMenu,
 } from "@/app/layouts/navbarMenuData";
-import {
-  PLACEHOLDER_NOTIFICATIONS,
-  type NotificationItem,
-} from "@/features/notifications/data/notifications";
+import type { NotificationItem } from "@/features/notifications/data/notifications";
 
 interface IndicatorRect {
   left: number;
@@ -89,10 +86,8 @@ export function SiteNavbar({
     null,
   );
   const [openMenu, setOpenMenu] = useState<NavbarMenu>(null);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(
-    PLACEHOLDER_NOTIFICATIONS,
-  );
-  const [notifStatus, setNotifStatus] = useState<NotificationStatus>("idle");
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notifStatus, setNotifStatus] = useState<NotificationStatus>("loading");
   const [notifError, setNotifError] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
   const [isMarkingNotifs, setIsMarkingNotifs] = useState(false);
@@ -152,7 +147,15 @@ export function SiteNavbar({
 
   // Muat notifikasi saat sesi berubah (masuk/keluar/pindah tab).
   useEffect(() => {
-    void loadNotifications();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        return loadNotifications();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isAuthenticated]);
 
   const navLinks = useMemo<SiteNavLink[]>(() => {

@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom'
 
 import type { Campaign } from '@/shared/types'
 import {
+  campaignProgressPercent,
   formatNumber,
   formatRupiah,
-  progressPercent,
 } from '@/shared/utils/format'
 import { Button } from '@/shared/components/ui/Button'
 import { buttonClass } from '@/shared/components/ui/buttonStyles'
@@ -21,7 +21,11 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
   const { isSaved: hasSaved, toggle } = useSavedCampaigns();
   const isSaved = hasSaved(campaign.id);
 
-  const percent = progressPercent(campaign.raised, campaign.target);
+  const percent = campaignProgressPercent(
+    campaign.progressPercentage,
+    campaign.raised,
+    campaign.target,
+  );
   const href = `/katalog/${campaign.id}`;
 
   const donateButtonContent = (
@@ -37,14 +41,16 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
 
   return (
     <article className="group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
-      <div className="relative aspect-[16/9] overflow-hidden bg-soft">
-        <img
-          src={campaign.image}
-          alt={campaign.imageAlt}
-          loading="lazy"
-          decoding="async"
-          className="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
-        />
+      <div className="relative aspect-[16/9] overflow-hidden bg-brand-50">
+        {campaign.image ? (
+          <img
+            src={campaign.image}
+            alt={campaign.imageAlt}
+            loading="lazy"
+            decoding="async"
+            className="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
+          />
+        ) : null}
 
         <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start gap-2">
           {campaign.tags.map((tag) => (

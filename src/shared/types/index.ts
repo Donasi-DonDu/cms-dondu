@@ -79,6 +79,8 @@ export interface Campaign {
   target: number
   donors: number
   daysLeft: number
+  /** Persentase capaian dari `progress_percentage` backend, bila tersedia. */
+  progressPercentage?: number
 }
 
 /** Tautan navigasi pada navbar & footer situs (chrome lintas halaman). */

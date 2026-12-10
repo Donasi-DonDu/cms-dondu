@@ -1,6 +1,5 @@
-import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import type { CatalogItem } from "@/features/catalog/types";
-import { buildUrl } from "@/shared/lib/api-client";
+import { buildUrl, getDefaultApiHeaders } from "@/shared/lib/api-client";
 
 export interface CampaignPaginationMeta {
   currentPage: number;
@@ -46,6 +45,16 @@ function toNumber(value: unknown, fallback = 0): number {
     if (Number.isFinite(parsed)) return parsed;
   }
   return fallback;
+}
+
+/** `progress_percentage` backend bila tersedia (number/string valid); `undefined` bila tidak ada. */
+function toOptionalNumber(value: unknown): number | undefined {
+  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
 }
 
 function toStringValue(value: unknown, fallback = ""): string {
@@ -107,7 +116,7 @@ function mapApiCampaign(raw: unknown, index: number): CatalogItem | null {
 
   const image = toStringValue(
     record.poster_url ?? record.image_url ?? record.image ?? record.poster,
-    "/landing/karhutla.jpg",
+    "",
   );
   const imageAlt = toStringValue(record.imageAlt, title);
 
@@ -123,6 +132,7 @@ function mapApiCampaign(raw: unknown, index: number): CatalogItem | null {
       : computeDaysLeft(record.end_date);
   const deadline = toStringValue(record.deadline ?? record.end_date, "");
   const status = toStringValue(record.status, "active");
+  const progressPercentage = toOptionalNumber(record.progress_percentage);
 
   return {
     id,
@@ -136,6 +146,7 @@ function mapApiCampaign(raw: unknown, index: number): CatalogItem | null {
     raised,
     target,
     donors,
+    progressPercentage,
     daysLeft,
     location,
     deadline,
@@ -143,39 +154,17 @@ function mapApiCampaign(raw: unknown, index: number): CatalogItem | null {
   };
 }
 
-function filterFallbackCampaigns(
-  search: string,
+function emptyCampaignsResult(
   page: number,
   perPage: number,
 ): SearchCampaignsResult {
-  const keyword = search.trim().toLowerCase();
-  const filtered = CATALOG_ITEMS.filter((item) => {
-    if (!keyword) return true;
-    return [
-      item.title,
-      item.excerpt,
-      item.organizer,
-      item.category,
-      item.location,
-      ...item.tags,
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(keyword);
-  });
-
-  const total = filtered.length;
-  const lastPage = Math.max(1, Math.ceil(total / perPage));
-  const safePage = Math.min(Math.max(1, page), lastPage);
-  const items = filtered.slice((safePage - 1) * perPage, safePage * perPage);
-
   return {
-    items,
+    items: [],
     pagination: {
-      currentPage: safePage,
+      currentPage: Math.max(1, page),
       perPage,
-      total,
-      lastPage,
+      total: 0,
+      lastPage: 1,
     },
     fromFallback: true,
   };
@@ -203,10 +192,7 @@ export async function searchCampaigns({
   try {
     const response = await fetch(buildUrl(`campaigns?${params.toString()}`), {
       method: "GET",
-      headers: {
-        Accept: "application/json",
-        "ngrok-skip-browser-warning": "true",
-      },
+      headers: getDefaultApiHeaders(),
       signal,
     });
 
@@ -254,7 +240,7 @@ export async function searchCampaigns({
       throw error;
     }
 
-    return filterFallbackCampaigns(search, page, perPage);
+    return emptyCampaignsResult(page, perPage);
   }
 }
 
@@ -271,10 +257,7 @@ export async function fetchCampaignById(
   try {
     const response = await fetch(buildUrl(`campaigns/${id}`), {
       method: "GET",
-      headers: {
-        Accept: "application/json",
-        "ngrok-skip-browser-warning": "true",
-      },
+      headers: getDefaultApiHeaders(),
       signal,
     });
 

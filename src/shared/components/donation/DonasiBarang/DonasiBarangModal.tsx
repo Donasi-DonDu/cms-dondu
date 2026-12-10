@@ -195,8 +195,6 @@ export function DonasiBarangModal({
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
-    setLoadingMeta(true);
-    setMetaError("");
 
     const masterPromise = fetchMasterItemCategories(controller.signal).catch(
       () => [] as MasterItemCategory[],
@@ -216,9 +214,16 @@ export function DonasiBarangModal({
           error: "ID campaign tidak tersedia.",
         });
 
-    void Promise.all([masterPromise, campaignPromise])
-      .then(([cats, campRes]) => {
+    void Promise.resolve()
+      .then(() => {
         if (controller.signal.aborted) return;
+        setLoadingMeta(true);
+        setMetaError("");
+        return Promise.all([masterPromise, campaignPromise]);
+      })
+      .then((result) => {
+        if (!result || controller.signal.aborted) return;
+        const [cats, campRes] = result;
         setMasterCategories(cats);
         setRemoteRequirements(campRes.meta.requirements);
         setRemoteLocations(campRes.meta.locations);
@@ -480,7 +485,7 @@ export function DonasiBarangModal({
           />
         ) : (
           /* STEP 1, 2 & 3 */
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-hidden pr-6 pl-0 sm:pr-8 lg:grid-cols-[0.98fr_1.02fr] lg:gap-10 lg:pr-10">
+          <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden pr-6 pl-0 sm:pr-8 lg:grid-cols-[0.98fr_1.02fr] lg:grid-rows-none lg:gap-10 lg:pr-10">
             {/* LEFT COLUMN */}
             <div className="flex min-h-0 flex-col justify-between overflow-hidden pt-4">
               <div className="relative z-10 shrink-0 pl-6 sm:pl-8 lg:pl-10">
@@ -493,7 +498,7 @@ export function DonasiBarangModal({
                 </p>
               </div>
 
-              <div className="relative mt-2 flex min-h-0 flex-1 items-end justify-start overflow-hidden">
+              <div className="relative mt-2 hidden min-h-0 flex-1 items-end justify-start overflow-hidden lg:flex">
                 <img
                   src="/how-to-donate/donasi-Barang.svg"
                   alt="Ilustrasi donasi barang"
@@ -511,7 +516,9 @@ export function DonasiBarangModal({
             </div>
 
             {/* RIGHT COLUMN */}
-            <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pt-4 pb-6 pl-6 pr-1 sm:pl-8 lg:pl-0">
+            {/* pr-4: ruang kanan cukup lebar supaya konten tidak tertimpa
+                scrollbar overlay di tepi kanan kolom (lihat DonasiUangModal). */}
+            <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pt-4 pb-6 pl-6 pr-4 sm:pl-8 lg:pl-0">
               {step === 1 && (
                 <StepCategory
                   categories={categoryOptions}

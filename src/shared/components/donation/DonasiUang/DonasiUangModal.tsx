@@ -167,11 +167,17 @@ export function DonasiUangModal({
       setDonationResult(result);
       setStep(2);
     } catch (error) {
-      setSubmitError(
+      const rawMessage =
         error instanceof Error
           ? error.message
-          : "Gagal mengirim transaksi donasi. Silakan coba lagi.",
-      );
+          : "Gagal mengirim transaksi donasi. Silakan coba lagi.";
+      if (methodCode === "ovo" && /hp|nomor|phone|telfon/i.test(rawMessage)) {
+        setSubmitError(
+          "Nomor HP di profil Anda belum terisi. Lengkapi nomor HP pada halaman profil untuk melanjutkan pembayaran OVO.",
+        );
+      } else {
+        setSubmitError(rawMessage);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -216,6 +222,16 @@ export function DonasiUangModal({
       ? "QRIS"
       : selectedProviderObj?.label || selectedPayment?.name || "BRIVA";
 
+  /**
+   * Logo untuk baris "Metode" di ringkasan step 2 & 3 — logo yang sama dengan
+   * yang dipilih pengguna di step 1 (provider terpilih, lalu fallback ke logo
+   * pertama kategori metodenya).
+   */
+  const summaryLogoSrc =
+    selectedProviderObj?.logoSrc ??
+    selectedPayment?.logos[0]?.src ??
+    "/images/payments/qris.svg";
+
   if (!open) return null;
 
   return (
@@ -257,6 +273,7 @@ export function DonasiUangModal({
           /* STEP 3: DONASI BERHASIL (tanpa gambar) */
           <StepSuccess
             summaryBankLabel={summaryBankLabel}
+            summaryLogoSrc={summaryLogoSrc}
             nominal={donationResult?.amount ?? nominal}
             totalAmount={donationResult?.totalAmount}
             transactionCode={donationResult?.transactionCode}
@@ -265,7 +282,7 @@ export function DonasiUangModal({
           />
         ) : (
           /* STEP 1 & STEP 2 */
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-hidden pr-6 pl-0 sm:pr-8 lg:grid-cols-[0.98fr_1.02fr] lg:gap-10 lg:pr-10">
+          <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden pr-6 pl-0 sm:pr-8 lg:grid-cols-[0.98fr_1.02fr] lg:grid-rows-none lg:gap-10 lg:pr-10">
             {/* LEFT COLUMN */}
             <div className="flex min-h-0 flex-col justify-between overflow-hidden pt-4">
               <div className="relative z-10 shrink-0 pl-6 sm:pl-8 lg:pl-10">
@@ -278,7 +295,7 @@ export function DonasiUangModal({
                 </p>
               </div>
 
-              <div className="relative mt-2 flex min-h-0 flex-1 items-end justify-start overflow-hidden">
+              <div className="relative mt-2 hidden min-h-0 flex-1 items-end justify-start overflow-hidden lg:flex">
                 <img
                   src="/images/donation-illustration.svg"
                   alt="Ilustrasi donasi uang"
@@ -296,7 +313,10 @@ export function DonasiUangModal({
             </div>
 
             {/* RIGHT COLUMN */}
-            <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pt-4 pb-6 pl-6 pr-1 sm:pl-8 lg:pl-0">
+            {/* pr-4: ruang kanan cukup lebar supaya konten (kotak QRIS dsb.)
+                tidak tertimpa scrollbar overlay yang menempel di tepi kanan —
+                kalau tertimpa, kotak putih QR jadi terlihat meleset ke kanan. */}
+            <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pt-4 pb-6 pl-6 pr-4 sm:pl-8 lg:pl-0">
               {step === 1 && (
                 <StepAmount
                   nominal={nominal}
@@ -325,12 +345,14 @@ export function DonasiUangModal({
                 <StepPaymentCode
                   payment={payment}
                   summaryBankLabel={summaryBankLabel}
+                  summaryLogoSrc={summaryLogoSrc}
                   nominal={donationResult?.amount ?? nominal}
                   serviceFee={donationResult?.serviceFee}
                   totalAmount={donationResult?.totalAmount}
                   transactionCode={donationResult?.transactionCode}
                   paymentCode={donationResult?.paymentCode}
                   paymentUrl={donationResult?.paymentUrl}
+                  qrCode={donationResult?.qrCode}
                   expiresAt={donationResult?.expiresAt}
                   checkingStatus={checkingStatus}
                   statusError={statusError}

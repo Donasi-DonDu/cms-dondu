@@ -155,7 +155,7 @@ export function FundraiserStatusView({
   return (
     <div>
       <h2 className="text-[18px] font-semibold text-black">
-        Pengajuan Menjadi Penggalang Dana
+        Pengajuan Menjadi Penggalang Donasi
       </h2>
       <p className="mt-1 text-[14px] text-black/80">
         Pengajuan terpisah dari status pendonasi. Akses penggalang baru aktif

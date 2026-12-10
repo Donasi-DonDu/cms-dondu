@@ -1,5 +1,10 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
-import { apiPost, buildUrl, type ApiResponse } from "@/shared/lib/api-client";
+import {
+  apiPost,
+  buildUrl,
+  getDefaultApiHeaders,
+  type ApiResponse,
+} from "@/shared/lib/api-client";
 
 export interface MasterItemCategory {
   id: number;
@@ -50,6 +55,8 @@ export interface CreateMoneyDonationResult {
   transactionCode: string;
   paymentCode: string;
   paymentUrl?: string;
+  /** URL gambar QRIS asli (jika backend/midtrans mengembalikan `qr_code`/`payment_qr_code`). */
+  qrCode?: string;
   paymentMethod: string;
   paymentStatus: string;
   amount: number;
@@ -128,10 +135,7 @@ export async function fetchMasterItemCategories(
 ): Promise<MasterItemCategory[]> {
   const res = await fetch(buildUrl("/master-data"), {
     method: "GET",
-    headers: {
-      Accept: "application/json",
-      "ngrok-skip-browser-warning": "true",
-    },
+    headers: getDefaultApiHeaders(),
     signal,
   });
 
@@ -175,10 +179,7 @@ export async function fetchCampaignDonationMeta(
 
   const res = await fetch(buildUrl(`/campaigns/${campaignId}`), {
     method: "GET",
-    headers: {
-      Accept: "application/json",
-      "ngrok-skip-browser-warning": "true",
-    },
+    headers: getDefaultApiHeaders(),
     signal,
   });
 
@@ -276,6 +277,8 @@ function mapMoneyDonationData(
       data?.payment_code ?? data?.va_number ?? data?.virtual_account ?? data?.reference_code,
     ),
     paymentUrl: toStringValue(data?.payment_url) || undefined,
+    qrCode:
+      toStringValue(data?.payment_qr_code ?? data?.qr_code ?? data?.qris_code) || undefined,
     paymentMethod: toStringValue(data?.payment_method, fallbackMethod),
     paymentStatus: toStringValue(data?.payment_status, "pending"),
     amount,
@@ -334,11 +337,9 @@ export async function fetchMoneyDonationDetail(
 
   const res = await fetch(buildUrl(`/money-donations/${donationId}`), {
     method: "GET",
-    headers: {
-      Accept: "application/json",
-      "ngrok-skip-browser-warning": "true",
+    headers: getDefaultApiHeaders({
       Authorization: `Bearer ${token}`,
-    },
+    }),
     signal,
   });
 
@@ -360,11 +361,9 @@ async function uploadDonationItemImage(file: File, token: string): Promise<strin
 
   const response = await fetch(buildUrl("/uploads"), {
     method: "POST",
-    headers: {
-      Accept: "application/json",
-      "ngrok-skip-browser-warning": "true",
+    headers: getDefaultApiHeaders({
       Authorization: `Bearer ${token}`,
-    },
+    }),
     body: formData,
   });
 
@@ -500,11 +499,9 @@ export async function fetchItemDonationDetail(
 
   const res = await fetch(buildUrl(`/item-donations/${donationId}`), {
     method: "GET",
-    headers: {
-      Accept: "application/json",
-      "ngrok-skip-browser-warning": "true",
+    headers: getDefaultApiHeaders({
       Authorization: `Bearer ${token}`,
-    },
+    }),
     signal,
   });
 
