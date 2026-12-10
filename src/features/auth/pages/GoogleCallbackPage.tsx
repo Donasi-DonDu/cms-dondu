@@ -39,36 +39,34 @@ function decodeParam(value: string): string {
 export default function GoogleCallbackPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [error, setError] = useState<string | null>(null);
+  const [exchangeError, setExchangeError] = useState<string | null>(null);
+
+  const searchParams = new URLSearchParams(location.search);
+  const errorCode = searchParams.get("error");
+  const errorDescription = searchParams.get("error_description");
+  const code = searchParams.get("code");
+
+  // Galat dari Google/backend sebelum kode terbit (mis. access_denied) atau kode tidak ada.
+  // Prioritas pesan: kode error terpetakan > error_description > pesan umum.
+  const urlError =
+    errorCode || errorDescription
+      ? (errorCode ? GOOGLE_ERROR_MESSAGES[errorCode] : undefined) ||
+        (errorDescription ? decodeParam(errorDescription) : null) ||
+        GOOGLE_ERROR_FALLBACK_MESSAGE
+      : !code
+        ? NO_CODE_MESSAGE
+        : null;
+
+  const error = urlError ?? exchangeError;
 
   // Kode callback bersifat sekali pakai: cegah pertukaran ganda
   // (React StrictMode menjalankan effect dua kali di lingkungan development).
   const exchangingRef = useRef(false);
 
   useEffect(() => {
-    const searchParams = new URLSearchParams(location.search);
-
-    // Galat dari Google/backend sebelum kode terbit (mis. access_denied).
-    // Prioritas pesan: kode error terpetakan > error_description > pesan umum.
-    const errorCode = searchParams.get("error");
-    const errorDescription = searchParams.get("error_description");
-    if (errorCode || errorDescription) {
-      const mapped = errorCode ? GOOGLE_ERROR_MESSAGES[errorCode] : undefined;
-      setError(
-        mapped ||
-          (errorDescription ? decodeParam(errorDescription) : null) ||
-          GOOGLE_ERROR_FALLBACK_MESSAGE,
-      );
-      return;
-    }
-
+    if (urlError || !code) return;
     if (exchangingRef.current) return;
 
-    const code = searchParams.get("code");
-    if (!code) {
-      setError(NO_CODE_MESSAGE);
-      return;
-    }
     exchangingRef.current = true;
 
     // Tukar kode sekali pakai menjadi token secara langsung
@@ -96,15 +94,15 @@ export default function GoogleCallbackPage() {
         // Gagal koneksi (status 0) atau galat server: pesan sudah dinormalisasi
         // di api-client, tampilkan apa adanya.
         if (err instanceof ApiError && (err.status === 0 || err.status >= 500)) {
-          setError(formatError(err));
+          setExchangeError(formatError(err));
           return;
         }
         // 4xx: kode sudah terpakai/kedaluwarsa/ditolak (401, 422).
         // formatError tidak dipakai karena pesan 401 dinormalisasi menjadi
         // teks kata sandi salah yang menyesatkan di konteks OAuth.
-        setError(EXCHANGE_CODE_INVALID_MESSAGE);
+        setExchangeError(EXCHANGE_CODE_INVALID_MESSAGE);
       });
-  }, [location.search, navigate]);
+  }, [urlError, code, navigate]);
 
   return (
     <main className="auth-page flex min-h-screen items-center justify-center bg-[#fbfbfb] p-6">
