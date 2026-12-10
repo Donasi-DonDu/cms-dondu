@@ -148,12 +148,14 @@ export function CampaignCarousel({ items }: CampaignCarouselProps) {
                   isActive ? 'scale-100 opacity-100' : 'scale-[0.96] opacity-70',
                 ].join(' ')}
               >
-                <img
-                  src={campaign.image}
-                  alt={campaign.imageAlt}
-                  loading="lazy"
-                  className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-[1.03]"
-                />
+                {campaign.image ? (
+                  <img
+                    src={campaign.image}
+                    alt={campaign.imageAlt}
+                    loading="lazy"
+                    className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-[1.03]"
+                  />
+                ) : null}
                 <div
                   className="absolute inset-0 bg-linear-to-t from-brand-900/90 via-brand-900/45 to-brand-900/10"
                   aria-hidden="true"

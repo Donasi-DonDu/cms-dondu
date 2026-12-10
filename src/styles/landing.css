@@ -356,3 +356,45 @@
     animation: none !important;
   }
 }
+
+/* Marquee berlawanan arah pada seksi Cara Berdonasi (Donasi Uang & Donasi Barang). */
+.stepper-marquee-track {
+  will-change: transform;
+}
+
+.stepper-marquee-track--left {
+  animation: stepper-marquee-left 1s linear infinite;
+}
+
+.stepper-marquee-track--right {
+  animation: stepper-marquee-right 1s linear infinite;
+}
+
+.stepper-marquee-viewport:hover .stepper-marquee-track,
+.stepper-marquee-viewport:focus-within .stepper-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes stepper-marquee-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes stepper-marquee-right {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepper-marquee-track {
+    animation: none !important;
+  }
+}

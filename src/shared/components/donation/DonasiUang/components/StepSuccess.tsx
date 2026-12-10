@@ -1,7 +1,10 @@
 import { DISCLAIMER, STEP_TITLES, formatRupiah } from "../data";
+import { PaymentLogo } from "./PaymentLogo";
 
 interface StepSuccessProps {
   summaryBankLabel: string;
+  /** Logo metode terpilih — tampil di baris "Metode" ringkasan. */
+  summaryLogoSrc?: string;
   nominal: number;
   totalAmount?: number;
   transactionCode?: string;
@@ -24,6 +27,7 @@ function formatPaidAt(raw?: string): string {
 
 export function StepSuccess({
   summaryBankLabel,
+  summaryLogoSrc,
   nominal,
   totalAmount,
   transactionCode,
@@ -58,7 +62,10 @@ export function StepSuccess({
 
           <div className="flex items-center justify-between text-gray-500">
             <span>Metode</span>
-            <span className="font-semibold text-gray-800">
+            <span className="flex items-center gap-2 font-semibold text-gray-800">
+              {summaryLogoSrc ? (
+                <PaymentLogo src={summaryLogoSrc} alt="" size="summary" />
+              ) : null}
               {summaryBankLabel}
             </span>
           </div>

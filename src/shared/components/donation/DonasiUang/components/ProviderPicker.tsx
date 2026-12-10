@@ -1,4 +1,5 @@
 import type { ProviderOption } from "../types";
+import { PaymentLogo } from "./PaymentLogo";
 
 interface ProviderPickerProps {
   providers: ProviderOption[];
@@ -54,11 +55,11 @@ export function ProviderPicker({
                     : "border border-transparent hover:border-[#07875e]/50 hover:bg-[#eaf8f3]/40",
                 ].join(" ")}
               >
-                <div className="flex items-center gap-2.5">
-                  <img
+                <div className="flex items-center gap-3">
+                  <PaymentLogo
                     src={item.logoSrc}
                     alt={item.label}
-                    className="h-3 w-auto object-contain"
+                    size="row"
                   />
                   <span className="text-xs font-semibold text-gray-800">
                     {item.label}

@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 
 import "@/styles/landing.css";
@@ -12,13 +12,12 @@ import { SiteFooter } from "@/app/layouts/SiteFooter";
 import { Icon } from "@/shared/components/ui/Icon";
 import { getAuthToken } from "@/shared/lib/api-client";
 import { getCampaignDetail, type CampaignDetailResult } from "@/features/catalog/api/campaigns";
-import { CAMPAIGNS, CATEGORIES } from "@/shared/constants/campaigns";
-import type { Campaign } from "@/shared/types";
 import { fetchCampaignById, searchCampaigns } from "@/features/catalog/api/campaignsApi";
-import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import type { CatalogItem } from "@/features/catalog/types";
 
 import { DetailSectionTitle } from "@/features/catalog/components/detail/DetailSectionTitle";
+import { DetailCatalogSkeleton } from "@/features/catalog/components/detail/DetailCatalogSkeleton";
+import { waitMinSkeletonDuration } from "@/shared/utils/skeletonDelay";
 import { DonationProgressCard } from "@/features/catalog/components/detail/DonationProgressCard";
 import { OrganizerCard } from "@/features/catalog/components/detail/OrganizerCard";
 import { DonationItemsSection } from "@/features/catalog/components/detail/DonationItemsSection";
@@ -34,19 +33,7 @@ import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModa
 const DETAIL_GRID =
   "grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)] lg:gap-8";
 
-function toCatalogItem(campaign: Campaign): CatalogItem {
-  return {
-    ...campaign,
-    category:
-      CATEGORIES.find((category) => category.id === campaign.category)?.label ??
-      campaign.category,
-    location: "Belum ditentukan",
-    deadline: "Belum ditentukan",
-    status: "Aktif",
-  };
-}
-
-/** Ubah CatalogItem (API publik / data lokal) menjadi bentuk detail campaign. */
+/** Ubah CatalogItem (API publik) menjadi bentuk detail campaign. */
 function toDetailCampaign(item: CatalogItem): CampaignDetailResult["campaign"] {
   return {
     ...item,
@@ -69,19 +56,9 @@ export default function DetailCatalogPage() {
   const [campaign, setCampaign] = useState<CampaignDetailResult["campaign"] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  // Campaign terkait dari API; null berarti masih pakai fallback statis.
-  const [relatedApi, setRelatedApi] = useState<CatalogItem[] | null>(null);
+  const [relatedApi, setRelatedApi] = useState<CatalogItem[]>([]);
   
   const donation = useDonationFlow();
-
-  const landingCampaign = CAMPAIGNS.find((item) => item.id === id);
-
-  // Sumber cadangan: data katalog lokal / campaign landing bila API utama gagal.
-  const localCampaign = useMemo(() => {
-    const fromCatalog = CATALOG_ITEMS.find((item) => item.id === id);
-    if (fromCatalog) return fromCatalog;
-    return landingCampaign ? toCatalogItem(landingCampaign) : undefined;
-  }, [id, landingCampaign]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -122,15 +99,14 @@ export default function DetailCatalogPage() {
 
       if (cancelled) return;
 
-      // 3) Data lokal (katalog statis / campaign landing)
-      if (localCampaign) {
-        setCampaign(toDetailCampaign(localCampaign));
-      } else if (!cancelled) {
+      if (!cancelled) {
         setError("Gagal memuat detail campaign.");
       }
     };
 
-    void fetchDetail().finally(() => {
+    const startedAt = Date.now();
+    void fetchDetail().finally(async () => {
+      await waitMinSkeletonDuration(startedAt, undefined, controller.signal);
       if (!cancelled) setLoading(false);
     });
 
@@ -138,7 +114,7 @@ export default function DetailCatalogPage() {
       cancelled = true;
       controller.abort();
     };
-  }, [id, localCampaign]);
+  }, [id]);
 
   // Campaign terkait dari API (kecuali yang sedang dibuka). Fallback statis
   // dipertahankan bila API offline; hasil kosong dipercaya bila API aktif.
@@ -167,8 +143,8 @@ export default function DetailCatalogPage() {
           onQueryChange={setQuery}
           containerClassName="container-x"
         />
-        <main className="container-x py-20 text-center text-sm text-muted">
-          Memuat detail campaign...
+        <main className="pt-6 pb-10 sm:pt-8 sm:pb-12">
+          <DetailCatalogSkeleton />
         </main>
         <SiteFooter containerClassName="container-x" />
       </div>
@@ -179,12 +155,7 @@ export default function DetailCatalogPage() {
     return <Navigate to="/katalog" replace />;
   }
 
-  const relatedFallback = landingCampaign
-    ? CAMPAIGNS.filter((item) => item.id !== landingCampaign.id)
-        .slice(0, 3)
-        .map(toCatalogItem)
-    : CATALOG_ITEMS.filter((item) => item.id !== campaign.id).slice(0, 3);
-  const relatedCampaigns = relatedApi ?? relatedFallback;
+  const relatedCampaigns = relatedApi;
 
   const handleDonate = () => donation.start(campaign!);
 
