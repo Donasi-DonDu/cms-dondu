@@ -147,7 +147,15 @@ export function SiteNavbar({
 
   // Muat notifikasi saat sesi berubah (masuk/keluar/pindah tab).
   useEffect(() => {
-    void loadNotifications();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        return loadNotifications();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isAuthenticated]);
 
   const navLinks = useMemo<SiteNavLink[]>(() => {

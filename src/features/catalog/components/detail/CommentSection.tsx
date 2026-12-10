@@ -1,4 +1,4 @@
-import { useState, type FormEvent, useEffect } from "react";
+import { useState, type FormEvent } from "react";
 import { Icon } from "@/shared/components/ui/Icon";
 import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
 import {
@@ -22,10 +22,18 @@ interface DisplayComment {
   userId?: number;
 }
 
+// ── Sort descending (terbaru di atas) ──
+function sortNewestFirst(list: DisplayComment[]) {
+  return [...list].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+}
+
 export function CommentSection({ campaignId, initialComments }: CommentSectionProps) {
   const [value, setValue] = useState("");
+  const [prevInitialComments, setPrevInitialComments] = useState(initialComments);
   const [comments, setComments] = useState<DisplayComment[]>(() =>
-    initialComments.map((comment) => ({ ...comment })),
+    sortNewestFirst(initialComments.map((comment) => ({ ...comment }))),
   );
   const [isLoginRequiredOpen, setIsLoginRequiredOpen] = useState(false);
   const [loadingComments, setLoadingComments] = useState(false);
@@ -35,13 +43,10 @@ export function CommentSection({ campaignId, initialComments }: CommentSectionPr
   // Id pengguna login — dipakai untuk menampilkan tombol hapus komentar sendiri.
   const currentUserId = getStoredAuthUser()?.id;
 
-  useEffect(() => {
+  if (prevInitialComments !== initialComments) {
+    setPrevInitialComments(initialComments);
     setComments(sortNewestFirst(initialComments.map((c) => ({ ...c }))));
-  }, [initialComments]);
-
-  // ── Sort descending (terbaru di atas) ──
-  const sortNewestFirst = (list: DisplayComment[]) =>
-    [...list].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
 
   const fetchComments = async () => {
     try {

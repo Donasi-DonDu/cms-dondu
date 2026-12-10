@@ -172,6 +172,29 @@ export function buildUrl(path: string): string {
   return `${BASE_URL.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
 }
 
+/**
+ * Header standar untuk seluruh panggilan API.
+ * Header `ngrok-skip-browser-warning` hanya disertakan bila BASE_URL mengarah ke
+ * domain ngrok, agar request GET biasa ke server produksi tidak memicu CORS preflight
+ * `OPTIONS` yang tidak perlu.
+ */
+export function getDefaultApiHeaders(
+  extra: Record<string, string> = {},
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+
+  if (/ngrok/i.test(BASE_URL)) {
+    headers["ngrok-skip-browser-warning"] = "true";
+  }
+
+  return {
+    ...headers,
+    ...extra,
+  };
+}
+
 export interface ApiRequestOptions {
   token?: string;
   headers?: Record<string, string>;
@@ -192,12 +215,7 @@ async function apiRequest<T>(
   body?: unknown,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  const headers: Record<string, string> = {
-    Accept: "application/json",
-    // Mencegah halaman peringatan browser ngrok menggantikan respons JSON
-    "ngrok-skip-browser-warning": "true",
-    ...options.headers,
-  };
+  const headers = getDefaultApiHeaders(options.headers);
 
   const hasBody = BODY_METHODS.has(method) && body !== undefined;
 

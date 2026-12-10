@@ -195,8 +195,6 @@ export function DonasiBarangModal({
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
-    setLoadingMeta(true);
-    setMetaError("");
 
     const masterPromise = fetchMasterItemCategories(controller.signal).catch(
       () => [] as MasterItemCategory[],
@@ -216,9 +214,16 @@ export function DonasiBarangModal({
           error: "ID campaign tidak tersedia.",
         });
 
-    void Promise.all([masterPromise, campaignPromise])
-      .then(([cats, campRes]) => {
+    void Promise.resolve()
+      .then(() => {
         if (controller.signal.aborted) return;
+        setLoadingMeta(true);
+        setMetaError("");
+        return Promise.all([masterPromise, campaignPromise]);
+      })
+      .then((result) => {
+        if (!result || controller.signal.aborted) return;
+        const [cats, campRes] = result;
         setMasterCategories(cats);
         setRemoteRequirements(campRes.meta.requirements);
         setRemoteLocations(campRes.meta.locations);
