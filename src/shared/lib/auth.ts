@@ -1,4 +1,8 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
+import { SESSION_RESTORED_EVENT } from "@/shared/lib/api-client";
+
+/** Masa berlaku token Sanctum di backend (1 jam). */
+export const SESSION_TTL_MS = 60 * 60 * 1000;
 
 export interface StoredAuthUser {
   id?: number;
@@ -58,4 +62,25 @@ export function getStoredAuthUser(): StoredAuthUser | null {
 
 export function isUserAuthenticated(): boolean {
   return getStoredAuthUser() !== null;
+}
+
+/**
+ * Menyimpan sesi hasil login: token, profil pengguna, dan batas kedaluwarsa
+ * token (`SESSION_TTL_MS` dari sekarang) agar watchdog sesi bisa menata
+ * ulang timer-nya. Juga menginformasikan lapisan aplikasi lewat
+ * {@link SESSION_RESTORED_EVENT}.
+ */
+export function persistAuthSession(token: string, user: object): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.token, token);
+    localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
+    localStorage.setItem(
+      STORAGE_KEYS.tokenExpiresAt,
+      String(Date.now() + SESSION_TTL_MS),
+    );
+  } catch {
+    // Penyimpanan tidak tersedia (mis. mode privat); login tetap dilanjutkan.
+  }
+
+  window.dispatchEvent(new Event(SESSION_RESTORED_EVENT));
 }
