@@ -1,5 +1,10 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
-import { apiPost, buildUrl, type ApiResponse } from "@/shared/lib/api-client";
+import {
+  apiPost,
+  buildUrl,
+  getDefaultApiHeaders,
+  type ApiResponse,
+} from "@/shared/lib/api-client";
 
 export interface MasterItemCategory {
   id: number;
@@ -130,10 +135,7 @@ export async function fetchMasterItemCategories(
 ): Promise<MasterItemCategory[]> {
   const res = await fetch(buildUrl("/master-data"), {
     method: "GET",
-    headers: {
-      Accept: "application/json",
-      "ngrok-skip-browser-warning": "true",
-    },
+    headers: getDefaultApiHeaders(),
     signal,
   });
 
@@ -177,10 +179,7 @@ export async function fetchCampaignDonationMeta(
 
   const res = await fetch(buildUrl(`/campaigns/${campaignId}`), {
     method: "GET",
-    headers: {
-      Accept: "application/json",
-      "ngrok-skip-browser-warning": "true",
-    },
+    headers: getDefaultApiHeaders(),
     signal,
   });
 
@@ -338,11 +337,9 @@ export async function fetchMoneyDonationDetail(
 
   const res = await fetch(buildUrl(`/money-donations/${donationId}`), {
     method: "GET",
-    headers: {
-      Accept: "application/json",
-      "ngrok-skip-browser-warning": "true",
+    headers: getDefaultApiHeaders({
       Authorization: `Bearer ${token}`,
-    },
+    }),
     signal,
   });
 
@@ -364,11 +361,9 @@ async function uploadDonationItemImage(file: File, token: string): Promise<strin
 
   const response = await fetch(buildUrl("/uploads"), {
     method: "POST",
-    headers: {
-      Accept: "application/json",
-      "ngrok-skip-browser-warning": "true",
+    headers: getDefaultApiHeaders({
       Authorization: `Bearer ${token}`,
-    },
+    }),
     body: formData,
   });
 
@@ -504,11 +499,9 @@ export async function fetchItemDonationDetail(
 
   const res = await fetch(buildUrl(`/item-donations/${donationId}`), {
     method: "GET",
-    headers: {
-      Accept: "application/json",
-      "ngrok-skip-browser-warning": "true",
+    headers: getDefaultApiHeaders({
       Authorization: `Bearer ${token}`,
-    },
+    }),
     signal,
   });
 

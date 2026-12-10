@@ -1,5 +1,5 @@
 import type { CatalogItem } from "@/features/catalog/types";
-import { buildUrl } from "@/shared/lib/api-client";
+import { buildUrl, getDefaultApiHeaders } from "@/shared/lib/api-client";
 
 export interface CampaignPaginationMeta {
   currentPage: number;
@@ -192,10 +192,7 @@ export async function searchCampaigns({
   try {
     const response = await fetch(buildUrl(`campaigns?${params.toString()}`), {
       method: "GET",
-      headers: {
-        Accept: "application/json",
-        "ngrok-skip-browser-warning": "true",
-      },
+      headers: getDefaultApiHeaders(),
       signal,
     });
 
@@ -260,10 +257,7 @@ export async function fetchCampaignById(
   try {
     const response = await fetch(buildUrl(`campaigns/${id}`), {
       method: "GET",
-      headers: {
-        Accept: "application/json",
-        "ngrok-skip-browser-warning": "true",
-      },
+      headers: getDefaultApiHeaders(),
       signal,
     });
 

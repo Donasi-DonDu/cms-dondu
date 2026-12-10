@@ -22,10 +22,17 @@ interface DisplayComment {
   userId?: number;
 }
 
+// ── Sort descending (terbaru di atas) ──
+function sortNewestFirst(list: DisplayComment[]) {
+  return [...list].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+}
+
 export function CommentSection({ campaignId, initialComments }: CommentSectionProps) {
   const [value, setValue] = useState("");
   const [comments, setComments] = useState<DisplayComment[]>(() =>
-    initialComments.map((comment) => ({ ...comment })),
+    sortNewestFirst(initialComments.map((comment) => ({ ...comment }))),
   );
   const [isLoginRequiredOpen, setIsLoginRequiredOpen] = useState(false);
   const [loadingComments, setLoadingComments] = useState(false);
@@ -38,10 +45,6 @@ export function CommentSection({ campaignId, initialComments }: CommentSectionPr
   useEffect(() => {
     setComments(sortNewestFirst(initialComments.map((c) => ({ ...c }))));
   }, [initialComments]);
-
-  // ── Sort descending (terbaru di atas) ──
-  const sortNewestFirst = (list: DisplayComment[]) =>
-    [...list].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const fetchComments = async () => {
     try {

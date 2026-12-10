@@ -5,9 +5,6 @@ import { fileURLToPath, URL } from "node:url";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: {
-    allowedHosts: [".trycloudflare.com"],
-  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
@@ -15,7 +12,14 @@ export default defineConfig({
   },
   server: {
     allowedHosts: [
+      ".trycloudflare.com",
       "org-gilbert-oasis-rotary.trycloudflare.com",
     ],
+    proxy: {
+      "/api": {
+        target: process.env.VITE_DEV_API_PROXY ?? "http://127.0.0.1:8000",
+        changeOrigin: true,
+      },
+    },
   },
 });
