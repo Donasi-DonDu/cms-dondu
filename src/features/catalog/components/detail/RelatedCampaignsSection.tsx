@@ -9,6 +9,8 @@ interface RelatedCampaignsSectionProps {
 export function RelatedCampaignsSection({
   campaigns,
 }: RelatedCampaignsSectionProps) {
+  if (campaigns.length === 0) return null;
+
   return (
     <section className="overflow-hidden bg-brand-500 py-10 text-white sm:py-12">
       <div className="container-x">
@@ -43,12 +45,14 @@ export function RelatedCampaignsSection({
             to={`/katalog/${item.id}`}
             className="group relative flex h-[190px] w-[min(82vw,300px)] shrink-0 items-end overflow-hidden rounded-2xl bg-brand-900 sm:h-[220px] sm:w-[368px]"
           >
-            <img
-              src={item.image}
-              alt={item.imageAlt}
-              loading="lazy"
-              className="absolute inset-0 size-full object-cover opacity-75 transition duration-500 group-hover:scale-105"
-            />
+            {item.image ? (
+              <img
+                src={item.image}
+                alt={item.imageAlt}
+                loading="lazy"
+                className="absolute inset-0 size-full object-cover opacity-75 transition duration-500 group-hover:scale-105"
+              />
+            ) : null}
             <div
               className="absolute inset-0 bg-linear-to-t from-black/75 via-black/20 to-transparent"
               aria-hidden="true"

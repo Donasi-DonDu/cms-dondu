@@ -102,6 +102,33 @@
   display: none;
 }
 
+/* Marquee tak terbatas ke kiri pada seksi Penyaluran Donasi. */
+.distribution-marquee-track {
+  will-change: transform;
+  padding-right: 1rem;
+  animation: distribution-marquee 1s linear infinite;
+}
+
+.distribution-marquee-viewport:hover .distribution-marquee-track,
+.distribution-marquee-viewport:focus-within .distribution-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes distribution-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .distribution-marquee-track {
+    animation: none;
+  }
+}
+
 /* Animasi muncul halus untuk menu dropdown filter katalog. */
 .catalog-dropdown-menu {
   transform-origin: top center;

@@ -4,7 +4,9 @@ import { Link } from "react-router-dom";
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { Icon } from "@/shared/components/ui/Icon";
 import { CampaignCard } from "@/shared/components/ui/CampaignCard";
-import { ENDING_SOON } from "@/features/catalog/data/catalog";
+import { CampaignCardSkeleton } from "@/shared/components/ui/CampaignCardSkeleton";
+import { SkeletonCrossfade } from "@/shared/components/ui/SkeletonCrossfade";
+import { waitMinSkeletonDuration } from "@/shared/utils/skeletonDelay";
 import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
 import type { CatalogItem } from "@/features/catalog/types";
 import type { Campaign } from "@/shared/types";
@@ -19,25 +21,37 @@ interface EndingSoonSectionProps {
  * (diurutkan sisa hari terkecil) bila API terjangkau.
  */
 export function EndingSoonSection({ onDonate }: EndingSoonSectionProps) {
-  const [items, setItems] = useState<CatalogItem[]>(ENDING_SOON);
+  const [items, setItems] = useState<CatalogItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const controller = new AbortController();
+    const startedAt = Date.now();
+    setLoading(true);
 
     void searchCampaigns({ perPage: 8, signal: controller.signal })
       .then((result) => {
-        // Percaya API (termasuk kosong) saat bukan fallback; pertahankan statis offline.
-        if (controller.signal.aborted || result.fromFallback) return;
+        if (controller.signal.aborted) return;
+        if (result.fromFallback) {
+          setItems([]);
+          return;
+        }
         setItems([...result.items].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 2));
       })
       .catch(() => {
-        // Gagal koneksi / dibatalkan: pertahankan data statis.
+        if (!controller.signal.aborted) setItems([]);
+      })
+      .finally(async () => {
+        await waitMinSkeletonDuration(startedAt, undefined, controller.signal);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       });
 
     return () => controller.abort();
   }, []);
 
-  if (items.length === 0) return null;
+  if (!loading && items.length === 0) return null;
 
   return (
     <section className="pt-14 sm:pt-20">
@@ -76,13 +90,25 @@ export function EndingSoonSection({ onDonate }: EndingSoonSectionProps) {
           </div>
         </ScrollReveal>
 
-        <div className="mt-7 grid gap-5 lg:grid-cols-2 lg:gap-6">
-          {items.map((campaign, index) => (
-            <ScrollReveal key={campaign.id} direction="scale" delayMs={index * 100}>
-              <CampaignCard campaign={campaign} onDonate={onDonate} />
-            </ScrollReveal>
-          ))}
-        </div>
+        <SkeletonCrossfade
+          loading={loading}
+          className="mt-7"
+          skeleton={
+            <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
+              {Array.from({ length: 2 }, (_, index) => (
+                <CampaignCardSkeleton key={index} />
+              ))}
+            </div>
+          }
+        >
+          <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
+            {items.map((campaign, index) => (
+              <ScrollReveal key={campaign.id} direction="scale" delayMs={index * 100}>
+                <CampaignCard campaign={campaign} onDonate={onDonate} />
+              </ScrollReveal>
+            ))}
+          </div>
+        </SkeletonCrossfade>
       </div>
 
       <div className="footer-fade mt-10 h-[84px] sm:mt-12 sm:h-[96px]" aria-hidden="true" />

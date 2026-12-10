@@ -4,8 +4,6 @@ import { useLocation } from "react-router-dom";
 import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
 
-import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
-
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
 import { SiteFooter } from "@/app/layouts/SiteFooter";
@@ -14,6 +12,9 @@ import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModa
 import { CatalogHero } from "@/features/catalog/components/CatalogHero";
 import { CatalogFilters } from "@/features/catalog/components/CatalogFilters";
 import { CampaignCard } from "@/shared/components/ui/CampaignCard";
+import { CampaignCardSkeleton } from "@/shared/components/ui/CampaignCardSkeleton";
+import { SkeletonCrossfade } from "@/shared/components/ui/SkeletonCrossfade";
+import { waitMinSkeletonDuration } from "@/shared/utils/skeletonDelay";
 import { Pagination } from "@/features/catalog/components/Pagination";
 import { DistributionSection } from "@/features/catalog/components/DistributionSection";
 import { EndingSoonSection } from "@/features/catalog/components/EndingSoonSection";
@@ -22,7 +23,6 @@ import { getMasterData } from "@/features/catalog/api/masterDataApi";
 import { getAuthToken } from "@/shared/lib/api-client";
 import type { CatalogItem } from "@/features/catalog/types";
 import {
-  CATALOG_ITEMS,
   LOCATION_OPTIONS,
   SORT_OPTIONS,
   ITEMS_PER_PAGE,
@@ -45,35 +45,13 @@ export default function CatalogPage() {
 
   const [query, setQuery] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
-  // Kategori default sebagai fallback sebelum API mengembalikan daftar aktual
   const [categoryList, setCategoryList] = useState<RawCategory[]>([
     { id: 0, name: "Semua", slug: "", icon: "" },
-    { id: 1, name: "Bencana Alam", slug: "bencana-alam", icon: "" },
-    { id: 2, name: "Kemanusiaan", slug: "kemanusiaan", icon: "" },
-    { id: 3, name: "Pendidikan", slug: "pendidikan", icon: "" },
-    { id: 4, name: "Kesehatan", slug: "kesehatan", icon: "" },
   ]);
   const [city, setCity] = useState<string>(LOCATION_OPTIONS[0]);
   const [sort, setSort] = useState<string>(SORT_OPTIONS[0]);
   const [page, setPage] = useState(1);
-  const [sourceItems, setSourceItems] = useState<CatalogItem[]>(CATALOG_ITEMS);
   const masterCategoriesLoadedRef = useRef(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    void searchCampaigns({ perPage: 32, signal: controller.signal })
-      .then((res) => {
-        if (!controller.signal.aborted && !res.fromFallback && res.items.length > 0) {
-          setSourceItems(res.items);
-        }
-      })
-      .catch(() => {
-        // Pertahankan CATALOG_ITEMS lokal saat offline atau dibatalkan.
-      });
-
-    return () => controller.abort();
-  }, []);
 
   // Kategori dari master data (id asli untuk filter category_id) — fallback ke daftar statis.
   useEffect(() => {
@@ -104,6 +82,7 @@ export default function CatalogPage() {
 
   useEffect(() => {
     const fetchCampaigns = async () => {
+      const startedAt = Date.now();
       try {
         setLoading(true);
         setError(null);
@@ -131,6 +110,7 @@ export default function CatalogPage() {
       } catch {
         setError("Gagal memuat campaign.");
       } finally {
+        await waitMinSkeletonDuration(startedAt);
         setLoading(false);
       }
     };
@@ -145,61 +125,21 @@ export default function CatalogPage() {
     target?.scrollIntoView({ behavior: "auto", block: "start" });
   }, [location.hash]);
 
-  // Data utama dari API. Bila API belum mengembalikan data, gunakan
-  // sourceItems (hasil searchCampaigns) yang difilter secara lokal.
-  const usingApiData = campaigns.length > 0;
-
-  const localFiltered = useMemo<CatalogItem[]>(() => {
-    const keyword = query.trim().toLowerCase();
-    const categoryName =
-      selectedCategoryId === null
-        ? "Semua"
-        : categoryList.find((c) => c.id === selectedCategoryId)?.name ?? "Semua";
-
-    return sourceItems.filter((campaign) => {
-      const matchesCategory =
-        categoryName === "Semua" || campaign.category === categoryName;
-      const matchesLocation =
-        city === LOCATION_OPTIONS[0] ||
-        city === "Semua Lokasi" ||
-        campaign.location === city;
-      const matchesQuery =
-        !keyword ||
-        `${campaign.title} ${campaign.excerpt} ${campaign.organizer} ${campaign.tags.join(" ")}`
-          .toLowerCase()
-          .includes(keyword);
-
-      return matchesCategory && matchesLocation && matchesQuery;
-    });
-  }, [sourceItems, selectedCategoryId, categoryList, city, query]);
-
-  // Note: Backend API handles search, category, and pagination.
-  // Sorting is done locally here for simplicity until backend supports it.
+  // Sorting lokal terhadap hasil campaign dari API.
   const sortedCampaigns = useMemo<CatalogItem[]>(() => {
-    const base = usingApiData ? campaigns : localFiltered;
-
     if (sort === "Hampir Tercapai") {
-      return [...base].sort((a, b) => b.raised / b.target - a.raised / b.target);
+      return [...campaigns].sort((a, b) => b.raised / b.target - a.raised / b.target);
     }
     if (sort === "Terpopuler") {
-      return [...base].sort((a, b) => b.donors - a.donors);
+      return [...campaigns].sort((a, b) => b.donors - a.donors);
     }
-    return base;
-  }, [usingApiData, campaigns, localFiltered, sort]);
+    return campaigns;
+  }, [campaigns, sort]);
 
-  // Paginasi dari backend saat memakai API; lokal untuk data fallback.
-  const totalPages = usingApiData
-    ? Math.max(1, pagination.last_page)
-    : Math.max(1, Math.ceil(sortedCampaigns.length / ITEMS_PER_PAGE));
-  const currentPage = usingApiData
-    ? pagination.current_page
-    : Math.min(page, totalPages);
-  const visibleCampaigns = usingApiData
-    ? sortedCampaigns
-    : sortedCampaigns.slice(
-        (currentPage - 1) * ITEMS_PER_PAGE,
-        currentPage * ITEMS_PER_PAGE,
-      );
+  const totalPages = Math.max(1, pagination.last_page);
+  const currentPage = pagination.current_page;
+  const visibleCampaigns = sortedCampaigns;
+  const heroCampaign = campaigns[0] ?? null;
 
   return (
     <div className="landing-root catalog-root">
@@ -220,12 +160,42 @@ export default function CatalogPage() {
       />
 
       <main id="konten-utama">
-        <CatalogHero
-          campaign={campaigns[0] ?? sourceItems[0] ?? CATALOG_ITEMS[0]}
-          onDonate={() =>
-            startDonation(campaigns[0] ?? sourceItems[0] ?? CATALOG_ITEMS[0])
-          }
-        />
+        {loading && !heroCampaign ? (
+          <section
+            className="relative overflow-hidden bg-[#f3f5f4]"
+            role="status"
+            aria-label="Memuat campaign unggulan"
+          >
+            <div className="container-x flex min-h-[32rem] items-center justify-between gap-10 py-16 sm:min-h-[36rem] lg:min-h-[36.75rem] lg:py-20">
+              <div className="flex-1">
+                <div className="flex gap-2">
+                  <span className="h-7 w-24 rounded-full skeleton-shimmer" />
+                  <span className="h-7 w-28 rounded-full skeleton-shimmer" />
+                </div>
+                <div className="mt-4 h-10 w-4/5 max-w-2xl rounded-full skeleton-shimmer" />
+                <div className="mt-2.5 h-10 w-3/5 max-w-xl rounded-full skeleton-shimmer" />
+                <div className="mt-5 max-w-[34rem] space-y-2">
+                  <div className="h-3.5 w-full rounded-full skeleton-shimmer" />
+                  <div className="h-3.5 w-4/5 rounded-full skeleton-shimmer" />
+                </div>
+                <div className="mt-6 h-4 w-40 rounded-full skeleton-shimmer" />
+                <div className="mt-7 h-2 w-[220px] rounded-full skeleton-shimmer" />
+              </div>
+              <div className="hidden w-[280px] shrink-0 flex-col items-end gap-3 lg:flex">
+                <div className="h-20 w-full rounded-2xl skeleton-shimmer" />
+                <div className="h-10 w-[180px] rounded-full skeleton-shimmer" />
+                <div className="h-10 w-[180px] rounded-full skeleton-shimmer" />
+              </div>
+            </div>
+          </section>
+        ) : heroCampaign ? (
+          <div style={{ animation: "skeletonContentIn 480ms cubic-bezier(0.22, 1, 0.36, 1)" }}>
+            <CatalogHero
+              campaign={heroCampaign}
+              onDonate={() => startDonation(heroCampaign)}
+            />
+          </div>
+        ) : null}
 
         <section id="katalog-donasi" className="scroll-mt-[68px] pt-14 pb-12 sm:pt-20">
           <div className="container-x">
@@ -240,7 +210,14 @@ export default function CatalogPage() {
               </p>
             </div>
 
-            <p className="text-[12.5px] text-ink">{sortedCampaigns.length} Donasi Tersedia</p>
+            {loading ? (
+              <span
+                aria-hidden="true"
+                className="inline-block h-4 w-32 rounded-full skeleton-shimmer"
+              />
+            ) : (
+              <p className="text-[12.5px] text-ink">{sortedCampaigns.length} Donasi Tersedia</p>
+            )}
           </div>
             </ScrollReveal>
 
@@ -274,38 +251,52 @@ export default function CatalogPage() {
               />
             </ScrollReveal>
 
-            {loading ? (
-              <div className="mt-7 text-center">Memuat campaign...</div>
-            ) : error ? (
-              <div className="mt-7 text-center text-red-500">{error}</div>
-            ) : visibleCampaigns.length > 0 ? (
-              <div className="mt-7 grid gap-5 lg:grid-cols-2 lg:gap-6">
-                {visibleCampaigns.map((campaign, index) => (
-                  <ScrollReveal
-                    key={campaign.id}
-                    direction="up"
-                    delayMs={(index % 4) * 75}
-                  >
-                    <CampaignCard campaign={campaign} />
-                  </ScrollReveal>
-                ))}
-              </div>
-            ) : (
-              <ScrollReveal direction="scale">
-                <div className="mt-7 rounded-2xl border border-dashed border-line bg-white p-12 text-center">
-                  <p className="text-[15px] text-muted">
-                    Tidak ada campaign yang cocok dengan pencarianmu.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setQuery("")}
-                    className="mt-4 inline-flex h-[38px] items-center rounded-full bg-brand-500 px-5 text-[13px] font-medium text-white transition-all duration-200 hover:bg-brand-600 active:scale-[0.97]"
-                  >
-                    Tampilkan semua
-                  </button>
+            <SkeletonCrossfade
+              loading={loading}
+              className="mt-7"
+              skeleton={
+                <div
+                  className="grid gap-5 lg:grid-cols-2 lg:gap-6"
+                  role="status"
+                  aria-label="Memuat daftar campaign"
+                >
+                  {Array.from({ length: ITEMS_PER_PAGE }, (_, index) => (
+                    <CampaignCardSkeleton key={index} />
+                  ))}
                 </div>
-              </ScrollReveal>
-            )}
+              }
+            >
+              {error ? (
+                <div className="text-center text-red-500">{error}</div>
+              ) : visibleCampaigns.length > 0 ? (
+                <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
+                  {visibleCampaigns.map((campaign, index) => (
+                    <ScrollReveal
+                      key={campaign.id}
+                      direction="up"
+                      delayMs={(index % 4) * 75}
+                    >
+                      <CampaignCard campaign={campaign} />
+                    </ScrollReveal>
+                  ))}
+                </div>
+              ) : (
+                <ScrollReveal direction="scale">
+                  <div className="rounded-2xl border border-dashed border-line bg-white p-12 text-center">
+                    <p className="text-[15px] text-muted">
+                      Tidak ada campaign yang cocok dengan pencarianmu.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setQuery("")}
+                      className="mt-4 inline-flex h-[38px] items-center rounded-full bg-brand-500 px-5 text-[13px] font-medium text-white transition-all duration-200 hover:bg-brand-600 active:scale-[0.97]"
+                    >
+                      Tampilkan semua
+                    </button>
+                  </div>
+                </ScrollReveal>
+              )}
+            </SkeletonCrossfade>
 
             <Pagination
               page={currentPage}
