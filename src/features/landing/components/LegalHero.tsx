@@ -7,8 +7,9 @@ interface LegalHeroProps {
 
 /**
  * Banner hero halaman legal (Syarat & Ketentuan / Kebijakan Privasi).
- * Mengikuti ekspor Figma: gradasi hijau + pola titik + buletan transparan
- * yang beririsan (kiri-atas, kiri-tengah, kanan-atas, kanan-bawah).
+ * Mengikuti ekspor Figma: gradasi hijau + pola titik + empat buletan
+ * transparan (2 di kiri, 2 di kanan). Ukuran memakai satuan vw agar rasio
+ * lingkaran terhadap lebar banner sama persis dengan Figma di semua layar.
  */
 export function LegalHero({ title, description }: LegalHeroProps) {
   return (
@@ -22,30 +23,25 @@ export function LegalHero({ title, description }: LegalHeroProps) {
         className="legal-hero-dots pointer-events-none absolute inset-0"
       />
 
-      {/* Buletan besar kiri-atas, terpotong tepi kiri layar */}
+      {/* Buletan kiri-atas, terpotong tepi kiri & atas */}
       <div
         aria-hidden="true"
-        className="legal-hero-orb pointer-events-none absolute -top-44 -left-60 size-[34rem] rounded-full bg-white/[0.08] sm:-left-72 sm:size-[44rem]"
+        className="legal-hero-orb pointer-events-none absolute -top-[36%] -left-[9%] size-[clamp(8rem,15vw,15rem)] rounded-full bg-white/[0.08]"
       />
-      {/* Buletan kiri-tengah, beririsan dengan buletan kiri-atas */}
+      {/* Buletan kiri-bawah, posisi & ukuran mengikuti Figma */}
       <div
         aria-hidden="true"
-        className="legal-hero-orb-reverse pointer-events-none absolute top-[42%] -left-4 size-[18rem] rounded-full bg-white/[0.08] sm:left-10 sm:size-[26rem]"
+        className="legal-hero-orb-reverse pointer-events-none absolute top-[14%] left-[3.6%] size-[clamp(9rem,17vw,17rem)] rounded-full bg-white/[0.08]"
       />
-      {/* Buletan kanan-atas */}
+      {/* Buletan kanan-atas, terpotong tepi atas */}
       <div
         aria-hidden="true"
-        className="legal-hero-orb pointer-events-none absolute -top-28 right-[6%] size-[20rem] rounded-full bg-white/[0.07] sm:-top-36 sm:size-[27rem]"
+        className="legal-hero-orb pointer-events-none absolute -top-[26%] left-[62%] size-[clamp(6.5rem,13.75vw,14rem)] rounded-full bg-white/[0.08]"
       />
       {/* Buletan kanan-bawah, terpotong tepi kanan & bawah */}
       <div
         aria-hidden="true"
-        className="legal-hero-orb-reverse pointer-events-none absolute -right-24 -bottom-44 size-[28rem] rounded-full bg-white/[0.09] sm:-right-16 sm:size-[36rem]"
-      />
-      {/* Buletan bawah, menjorok ke tengah */}
-      <div
-        aria-hidden="true"
-        className="legal-hero-orb pointer-events-none absolute -bottom-52 right-[26%] size-[26rem] rounded-full bg-white/[0.06] sm:size-[32rem]"
+        className="legal-hero-orb-reverse pointer-events-none absolute top-[36%] -right-[4%] size-[clamp(8rem,16vw,16rem)] rounded-full bg-white/[0.08]"
       />
 
       <div className="container-x relative z-10 py-14 sm:py-16 lg:py-20">

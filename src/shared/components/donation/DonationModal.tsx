@@ -104,7 +104,7 @@ export default function DonationModal({
       {/* Content */}
       <div className="mt-6 grid grid-cols-1 items-center gap-5 sm:mt-8 lg:grid-cols-2 lg:gap-8">
         {/* Ilustrasi: tepinya dimask gradasi supaya menyatu dengan panel putih */}
-        <div className="flex items-center justify-center">
+        <div className="hidden items-center justify-center lg:flex">
           <img
             src="/images/donation.png"
             alt="Ilustrasi donasi"
