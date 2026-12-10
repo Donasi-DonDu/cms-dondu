@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CAMPAIGNS } from '@/shared/constants/campaigns'
 import type { Campaign } from '@/shared/types'
 import { searchCampaigns } from '@/features/catalog/api/campaignsApi'
 import { getMasterData } from '@/features/catalog/api/masterDataApi'
 import { CampaignCard } from '@/shared/components/ui/CampaignCard'
+import { CampaignCardSkeleton } from '@/shared/components/ui/CampaignCardSkeleton'
+import { SkeletonCrossfade } from '@/shared/components/ui/SkeletonCrossfade'
+import { waitMinSkeletonDuration } from '@/shared/utils/skeletonDelay'
 import { CampaignCarousel } from '@/features/landing/components/CampaignCarousel'
 import { Icon } from '@/shared/components/ui/Icon'
 import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
@@ -20,25 +22,14 @@ interface CategoryPill {
   label: string
 }
 
-/**
- * Kategori statis sebagai fallback sebelum/ bila API master data belum
- * tersedia. id memakai nilai numerik agar langsung dapat dipakai sebagai
- * parameter `category_id` di endpoint `GET /api/campaigns`.
- */
-const STATIC_PILLS: CategoryPill[] = [
-  { id: 0, label: 'Semua' },
-  { id: 1, label: 'Bencana Alam' },
-  { id: 2, label: 'Kemanusiaan' },
-  { id: 3, label: 'Pendidikan' },
-  { id: 4, label: 'Kesehatan' },
-]
+const INITIAL_PILLS: CategoryPill[] = [{ id: 0, label: 'Semua' }]
 
 const ITEMS_PER_REQUEST = 8
 
 export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSectionProps) {
-  // Data awal statis; diganti hasil API begitu tersedia.
-  const [items, setItems] = useState<Campaign[]>(CAMPAIGNS)
-  const [pills, setPills] = useState<CategoryPill[]>(STATIC_PILLS)
+  const [items, setItems] = useState<Campaign[]>([])
+  const [loading, setLoading] = useState(true)
+  const [pills, setPills] = useState<CategoryPill[]>(INITIAL_PILLS)
   const [activeCategoryId, setActiveCategoryId] = useState<number | null>(null)
 
   // Muat daftar kategori asli dari master data; pertahankan pill statis bila gagal.
@@ -66,6 +57,8 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
   // bila memang memakai fallback (offline).
   useEffect(() => {
     const controller = new AbortController()
+    const startedAt = Date.now()
+    setLoading(true)
 
     const categoryId = activeCategoryId && activeCategoryId !== 0 ? activeCategoryId : undefined
 
@@ -75,12 +68,20 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
       signal: controller.signal,
     })
       .then((result) => {
-        if (!controller.signal.aborted && !result.fromFallback) {
-          setItems(result.items)
+        if (!controller.signal.aborted) {
+          setItems(result.fromFallback ? [] : result.items)
         }
       })
       .catch(() => {
-        // Gagal koneksi / dibatalkan: pertahankan data yang sudah ada.
+        if (!controller.signal.aborted) {
+          setItems([])
+        }
+      })
+      .finally(async () => {
+        await waitMinSkeletonDuration(startedAt, undefined, controller.signal)
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
       })
 
     return () => controller.abort()
@@ -154,40 +155,56 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
           })}
         </div>
 
-        {visibleItems.length > 0 ? (
-          <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:gap-6">
-            {visibleItems.map((campaign, index) => (
-              <ScrollReveal
-                key={campaign.id}
-                direction="up"
-                delayMs={Math.min(index * 70, 280)}
-                className="h-full"
-              >
-                <CampaignCard campaign={campaign} onDonate={onDonate} />
-              </ScrollReveal>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-7 rounded-2xl border border-dashed border-line bg-white p-10 text-center">
-            <Icon name="search" size={26} className="mx-auto text-brand-500" />
-            <p className="mt-3 text-[13px] text-muted">
-              Tidak ada penggalangan dana yang cocok dengan pencarianmu.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveCategoryId(null)
-                onResetQuery()
-              }}
-              className="mt-4 inline-flex rounded-full bg-brand-500 px-5 py-2 text-[12px] font-medium text-white transition hover:bg-brand-600"
+        <SkeletonCrossfade
+          loading={loading}
+          className="mt-5"
+          skeleton={
+            <div
+              className="grid gap-5 lg:grid-cols-2 lg:gap-6"
+              role="status"
+              aria-label="Memuat penggalangan dana"
             >
-              Tampilkan semua
-            </button>
-          </div>
-        )}
+              {Array.from({ length: 4 }, (_, index) => (
+                <CampaignCardSkeleton key={index} />
+              ))}
+            </div>
+          }
+        >
+          {visibleItems.length > 0 ? (
+            <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
+              {visibleItems.map((campaign, index) => (
+                <ScrollReveal
+                  key={campaign.id}
+                  direction="up"
+                  delayMs={Math.min(index * 70, 280)}
+                  className="h-full"
+                >
+                  <CampaignCard campaign={campaign} onDonate={onDonate} />
+                </ScrollReveal>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-line bg-white p-10 text-center">
+              <Icon name="search" size={26} className="mx-auto text-brand-500" />
+              <p className="mt-3 text-[13px] text-muted">
+                Tidak ada penggalangan dana yang cocok dengan pencarianmu.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveCategoryId(null)
+                  onResetQuery()
+                }}
+                className="mt-4 inline-flex rounded-full bg-brand-500 px-5 py-2 text-[12px] font-medium text-white transition hover:bg-brand-600"
+              >
+                Tampilkan semua
+              </button>
+            </div>
+          )}
+        </SkeletonCrossfade>
       </div>
 
-      {showCarousel ? (
+      {!loading && showCarousel ? (
         <div className="container-x mt-6">
           <CampaignCarousel items={featured} />
         </div>

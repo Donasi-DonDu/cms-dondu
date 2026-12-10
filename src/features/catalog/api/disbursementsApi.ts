@@ -19,8 +19,6 @@ const FALLBACK_PAGINATION: ApiPagination = {
   last_page: 1,
 };
 
-const FALLBACK_IMAGE = "/landing/karhutla.jpg";
-
 function toStringValue(value: unknown, fallback = ""): string {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
 }
@@ -80,7 +78,7 @@ function toDistributionItem(
       (reportType === "item"
         ? formatItemSummary(raw.items_distributed)
         : "Penyaluran dana tercatat dan dapat dipantau."),
-    image: receiptUrl || FALLBACK_IMAGE,
+    image: receiptUrl,
     imageAlt: `Dokumentasi penyaluran: ${title}`,
     amount:
       reportType === "item"

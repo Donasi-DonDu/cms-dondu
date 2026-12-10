@@ -23,12 +23,14 @@ export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
 
   return (
     <section className="relative overflow-hidden bg-brand-900" aria-label="Campaign unggulan">
-      <img
-        src={campaign.image}
-        alt={campaign.imageAlt}
-        fetchPriority="high"
-        className="catalog-hero-ken-burns absolute inset-0 size-full object-cover"
-      />
+      {campaign.image ? (
+        <img
+          src={campaign.image}
+          alt={campaign.imageAlt}
+          fetchPriority="high"
+          className="catalog-hero-ken-burns absolute inset-0 size-full object-cover"
+        />
+      ) : null}
 
       {/* Overlay hijau pekat di kiri, memudar ke kanan seperti desain. */}
       <div

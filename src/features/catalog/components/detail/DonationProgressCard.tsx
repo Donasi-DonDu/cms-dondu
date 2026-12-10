@@ -29,11 +29,15 @@ export function DonationProgressCard({
 
   return (
     <article className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-      <img
-        src={campaign.image}
-        alt={campaign.imageAlt}
-        className="aspect-[16/9] w-full object-cover"
-      />
+      <div className="aspect-[16/9] w-full bg-brand-50">
+        {campaign.image ? (
+          <img
+            src={campaign.image}
+            alt={campaign.imageAlt}
+            className="size-full object-cover"
+          />
+        ) : null}
+      </div>
 
       <div className="p-4 sm:p-5">
         <p className="text-[12px] font-medium text-ink">

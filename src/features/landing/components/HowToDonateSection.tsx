@@ -91,25 +91,34 @@ interface StepperRowProps {
 function StepperRow({ steps, direction }: StepperRowProps) {
   return (
     <div
-      className={[
-        "no-scrollbar -mx-5 mt-5 flex snap-x snap-mandatory scroll-pl-5 items-stretch overflow-x-auto px-5 pb-2 sm:-mx-8 sm:scroll-pl-8 sm:px-8 lg:-mx-8 lg:px-8 xl:-mx-10 xl:scroll-pl-10 xl:px-10",
-        direction === "left" ? "justify-start lg:justify-end" : "justify-start",
-      ].join(" ")}
+      className="stepper-marquee-viewport relative left-1/2 mt-5 w-screen -translate-x-1/2 overflow-hidden py-2"
       role="list"
       aria-label={
         direction === "right" ? "Langkah donasi uang" : "Langkah donasi barang"
       }
     >
-      {steps.map((step, index) => (
-        <div key={step.id} role="listitem" className="flex items-stretch">
-          <ScrollReveal direction="up" delayMs={index * 70} className="flex h-full">
-            <StepCard step={step} />
-          </ScrollReveal>
-          {index < steps.length - 1 ? (
-            <StepArrow direction={direction} />
-          ) : null}
-        </div>
-      ))}
+      <div
+        className={[
+          "stepper-marquee-track flex w-max items-stretch",
+          direction === "right"
+            ? "stepper-marquee-track--right"
+            : "stepper-marquee-track--left",
+        ].join(" ")}
+      >
+        {[0, 1].map((dupIndex) =>
+          steps.map((step) => (
+            <div
+              key={`${dupIndex}-${step.id}`}
+              role={dupIndex === 0 ? "listitem" : undefined}
+              aria-hidden={dupIndex === 1}
+              className="flex items-stretch"
+            >
+              <StepCard step={step} />
+              <StepArrow direction={direction} />
+            </div>
+          )),
+        )}
+      </div>
     </div>
   );
 }

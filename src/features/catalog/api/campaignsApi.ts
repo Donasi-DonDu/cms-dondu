@@ -1,4 +1,3 @@
-import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import type { CatalogItem } from "@/features/catalog/types";
 import { buildUrl } from "@/shared/lib/api-client";
 
@@ -117,7 +116,7 @@ function mapApiCampaign(raw: unknown, index: number): CatalogItem | null {
 
   const image = toStringValue(
     record.poster_url ?? record.image_url ?? record.image ?? record.poster,
-    "/landing/karhutla.jpg",
+    "",
   );
   const imageAlt = toStringValue(record.imageAlt, title);
 
@@ -155,39 +154,17 @@ function mapApiCampaign(raw: unknown, index: number): CatalogItem | null {
   };
 }
 
-function filterFallbackCampaigns(
-  search: string,
+function emptyCampaignsResult(
   page: number,
   perPage: number,
 ): SearchCampaignsResult {
-  const keyword = search.trim().toLowerCase();
-  const filtered = CATALOG_ITEMS.filter((item) => {
-    if (!keyword) return true;
-    return [
-      item.title,
-      item.excerpt,
-      item.organizer,
-      item.category,
-      item.location,
-      ...item.tags,
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(keyword);
-  });
-
-  const total = filtered.length;
-  const lastPage = Math.max(1, Math.ceil(total / perPage));
-  const safePage = Math.min(Math.max(1, page), lastPage);
-  const items = filtered.slice((safePage - 1) * perPage, safePage * perPage);
-
   return {
-    items,
+    items: [],
     pagination: {
-      currentPage: safePage,
+      currentPage: Math.max(1, page),
       perPage,
-      total,
-      lastPage,
+      total: 0,
+      lastPage: 1,
     },
     fromFallback: true,
   };
@@ -266,7 +243,7 @@ export async function searchCampaigns({
       throw error;
     }
 
-    return filterFallbackCampaigns(search, page, perPage);
+    return emptyCampaignsResult(page, perPage);
   }
 }
 
