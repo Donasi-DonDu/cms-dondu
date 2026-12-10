@@ -6,11 +6,14 @@ import {
   formatRupiah,
 } from "../data";
 import type { PaymentMethodId } from "../types";
+import { PaymentLogo } from "./PaymentLogo";
 import { QrisCodeBox } from "./QrisCodeBox";
 
 interface StepPaymentCodeProps {
   payment: PaymentMethodId;
   summaryBankLabel: string;
+  /** Logo metode terpilih — tampil di baris "Metode" ringkasan. */
+  summaryLogoSrc?: string;
   nominal: number;
   serviceFee?: number;
   totalAmount?: number;
@@ -74,6 +77,7 @@ function formatDeadline(date: Date) {
 export function StepPaymentCode({
   payment,
   summaryBankLabel,
+  summaryLogoSrc,
   nominal,
   serviceFee = 0,
   totalAmount,
@@ -182,7 +186,10 @@ export function StepPaymentCode({
 
           <div className="flex items-center justify-between text-gray-500">
             <span>Metode</span>
-            <span className="font-semibold text-gray-800">
+            <span className="flex items-center gap-2 font-semibold text-gray-800">
+              {summaryLogoSrc ? (
+                <PaymentLogo src={summaryLogoSrc} alt="" size="summary" />
+              ) : null}
               {summaryBankLabel}
             </span>
           </div>

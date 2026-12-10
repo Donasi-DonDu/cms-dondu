@@ -1,6 +1,7 @@
 import { PAYMENT_METHODS } from "../data";
 import type { PaymentMethodId, ProviderOption } from "../types";
 import { MethodIcon } from "./MethodIcon";
+import { PaymentLogo } from "./PaymentLogo";
 import { ProviderPicker } from "./ProviderPicker";
 
 interface PaymentMethodListProps {
@@ -32,7 +33,7 @@ export function PaymentMethodList({
 }: PaymentMethodListProps) {
   return (
     <div className="mt-2.5 space-y-2.5 rounded-xl border border-gray-200 bg-white p-3">
-      {PAYMENT_METHODS.map((method) => {
+      {PAYMENT_METHODS.map((method, index) => {
         const isCurrentMethod = payment === method.id;
         const isQrisSelected = method.id === "qris" && payment === "qris";
         const showExpanded =
@@ -42,6 +43,9 @@ export function PaymentMethodList({
           !isExpanded &&
           method.id !== "qris" &&
           Boolean(selectedProvider);
+
+        // Samakan tinggi visual VA, E-Wallet, & QRIS dengan Gerai Ritel, PayLater, & Direct Debit.
+        const logoSizeClass = index < 3 ? "!h-3" : "!h-3.5";
 
         return (
           <div
@@ -72,16 +76,14 @@ export function PaymentMethodList({
                   </span>
 
                   {!showCollapsedSelected && (
-                    <span className="mt-1 flex flex-wrap items-center gap-2">
+                    <span className="mt-1.5 flex flex-wrap items-center gap-2">
                       {method.logos.map((logo) => (
-                        <img
+                        <PaymentLogo
                           key={logo.alt}
                           src={logo.src}
                           alt={logo.alt}
-                          className={[
-                            "w-auto object-contain",
-                            logo.alt === "QRIS" ? "h-3" : "h-2.5",
-                          ].join(" ")}
+                          size="summary"
+                          className={logoSizeClass}
                         />
                       ))}
                     </span>
@@ -125,11 +127,11 @@ export function PaymentMethodList({
             {showCollapsedSelected && selectedProvider && (
               <div className="px-3.5 pb-3 pt-0.5">
                 <div className="flex items-center justify-between rounded-lg border border-[#07875e] bg-white px-3 py-2">
-                  <div className="flex items-center gap-2.5">
-                    <img
+                  <div className="flex items-center gap-3">
+                    <PaymentLogo
                       src={selectedProvider.logoSrc}
                       alt={selectedProvider.label}
-                      className="h-3 w-auto object-contain"
+                      size="row"
                     />
                     <span className="text-xs font-semibold text-gray-800">
                       {selectedProvider.label}

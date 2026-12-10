@@ -21,16 +21,27 @@ export function QrisCodeBox({ qrCode, paymentUrl }: QrisCodeBoxProps) {
   const qrText = qrImage ? undefined : qrCode ?? paymentUrl;
 
   return (
+    // items-center: kotak putih QR selalu pas di tengah kotak hijau.
+    // (Jangan lupa ruang kanan kolom scroll cukup — lihat DonasiUangModal.)
     <div className="flex flex-col items-center rounded-xl bg-[#eaf8f3] px-4 py-5">
-      <div className="grid size-44 place-items-center rounded-xl border border-gray-200 bg-white p-3.5 shadow-2xs">
+      {/*
+        Kotak putih: flex + justify-center + shrink-0 pada QR-nya.
+        Dulu pakai grid place-items-center: karena QR (size-40 = 160px) lebih
+        besar dari ruang dalam kotak (176px − border − padding = 146px), kolom
+        grid otomatisnya melebar ke kanan sampai 160px, sehingga QR meluber ke
+        kanan dan terlihat meleset dari tengah kotak. Dengan flex dan
+        shrink-0, QR-nya dipastikan meluber simetris ke dua sisi = tetap di
+        tengah.
+      */}
+      <div className="flex size-44 items-center justify-center rounded-xl border border-gray-200 bg-white p-3.5 shadow-2xs">
         {qrImage ? (
           <img
             src={qrImage}
             alt="Kode QRIS pembayaran"
-            className="size-40 object-contain"
+            className="size-40 shrink-0 object-contain"
           />
         ) : qrText ? (
-          <QrCodeSvg text={qrText} className="size-40" />
+          <QrCodeSvg text={qrText} className="size-40 shrink-0" />
         ) : (
           <p className="max-w-[180px] text-center text-[11px] font-medium text-gray-500">
             Tautan QRIS belum tersedia. Silakan periksa kembali transaksi Anda.
