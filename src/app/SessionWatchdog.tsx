@@ -1,0 +1,118 @@
+import { useEffect } from "react";
+
+import { STORAGE_KEYS } from "@/shared/constants/storage";
+import {
+  apiGet,
+  getAuthToken,
+  handleSessionExpired,
+  SESSION_RESTORED_EVENT,
+} from "@/shared/lib/api-client";
+
+/** Interval heartbeat default (ms). Bisa dioverride lewat `VITE_SESSION_HEARTBEAT_MS`. */
+const DEFAULT_HEARTBEAT_MS = 60_000;
+
+/**
+ * Menjaga sesi pengguna yang sudah login tetap hidup tanpa memuat ulang
+ * halaman, sehingga token yang kedaluwarsa (1 jam) langsung mengeluar-
+ * kan pengguna dari dashboard:
+ *
+ * - **Heartbeat** — setiap 60 detik mengirim `GET /profile` dengan token.
+ *   Respons 401 ditangani global oleh api-client (bersih storage + event
+ *   sesi kedaluwarsa), lalu pengguna diarahkan ke halaman login.
+ * - **Fokus tab** — langsung ping begitu tab terlihat kembali, jadi
+ *   pengguna yang berpindah tab tidak menunggu heartbeat.
+ * - **TTL token** — logout otomatis di batas kedaluwarsa yang dicatat
+ *   saat login (`dondu_token_expires_at`), bahkan bila pengguna idle.
+ */
+export function SessionWatchdog() {
+  useEffect(() => {
+    const heartbeatMs =
+      Number(import.meta.env.VITE_SESSION_HEARTBEAT_MS) || DEFAULT_HEARTBEAT_MS;
+
+    let inFlight = false;
+    let ttlTimeout: number | undefined;
+
+    const ping = async () => {
+      const token = getAuthToken();
+      if (!token || inFlight || document.visibilityState === "hidden") return;
+
+      inFlight = true;
+      try {
+        await apiGet("profile", { token });
+      } catch {
+        // 401 → apiRequest sudah memanggil handleSessionExpired() dan
+        // listener global mengarahkan ke login. Galat lain (jaringan,
+        // server 5xx) diabaikan dan dicoba ulang pada heartbeat berikutnya.
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    const armTtl = () => {
+      if (ttlTimeout !== undefined) {
+        window.clearTimeout(ttlTimeout);
+        ttlTimeout = undefined;
+      }
+
+      let token: string | null = null;
+      let rawExpiresAt: string | null = null;
+      try {
+        token = getAuthToken();
+        rawExpiresAt = localStorage.getItem(STORAGE_KEYS.tokenExpiresAt);
+      } catch {
+        // Penyimpanan tidak tersedia; tidak ada timer yang bisa ditata.
+      }
+      if (!token || !rawExpiresAt) return;
+
+      const delay = Number(rawExpiresAt) - Date.now();
+      if (!Number.isFinite(delay) || delay <= 0) {
+        // Sudah lewat: heartbeat atau request berikutnya menangani 401-nya.
+        return;
+      }
+
+      // Hanya aktif bila token belum diganti login baru.
+      ttlTimeout = window.setTimeout(() => {
+        ttlTimeout = undefined;
+        if (getAuthToken() === token) {
+          handleSessionExpired();
+        }
+      }, delay);
+    };
+
+    armTtl();
+
+    const intervalId = window.setInterval(() => {
+      void ping();
+    }, heartbeatMs);
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void ping();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    // Login ulang di tab ini: tata ulang timer TTL dengan batas baru.
+    const onSessionRestored = () => armTtl();
+    window.addEventListener(SESSION_RESTORED_EVENT, onSessionRestored);
+
+    // Login di tab lain (event storage hanya di-tab lain).
+    const onStorage = (event: StorageEvent) => {
+      if (
+        event.key === STORAGE_KEYS.token ||
+        event.key === STORAGE_KEYS.tokenExpiresAt
+      ) {
+        armTtl();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener(SESSION_RESTORED_EVENT, onSessionRestored);
+      window.removeEventListener("storage", onStorage);
+      if (ttlTimeout !== undefined) window.clearTimeout(ttlTimeout);
+    };
+  }, []);
+
+  return null;
+}

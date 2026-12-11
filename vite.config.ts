@@ -10,16 +10,4 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
-  server: {
-    allowedHosts: [
-      ".trycloudflare.com",
-      "org-gilbert-oasis-rotary.trycloudflare.com",
-    ],
-    proxy: {
-      "/api": {
-        target: process.env.VITE_DEV_API_PROXY ?? "http://127.0.0.1:8000",
-        changeOrigin: true,
-      },
-    },
-  },
 });

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { exchangeGoogleCode } from "@/features/auth/api";
-import { STORAGE_KEYS } from "@/shared/constants/storage";
 import { ApiError, formatError } from "@/shared/lib/api-client";
+import { persistAuthSession } from "@/shared/lib/auth";
 
 import "@/features/auth/styles/auth.css";
 
@@ -75,18 +75,14 @@ export default function GoogleCallbackPage() {
       .then((response) => {
         const data = response.data;
 
-        localStorage.setItem(STORAGE_KEYS.token, data.token);
-        localStorage.setItem(
-          STORAGE_KEYS.user,
-          JSON.stringify({
-            id: data.id,
-            username: data.username,
-            name: data.name,
-            email: data.email,
-            role: data.role,
-            is_fundraiser: data.is_fundraiser,
-          }),
-        );
+        persistAuthSession(data.token, {
+          id: data.id,
+          username: data.username,
+          name: data.name,
+          email: data.email,
+          role: data.role,
+          is_fundraiser: data.is_fundraiser,
+        });
 
         navigate("/", { replace: true });
       })

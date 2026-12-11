@@ -106,7 +106,7 @@
 .distribution-marquee-track {
   will-change: transform;
   padding-right: 1rem;
-  animation: distribution-marquee 1s linear infinite;
+  animation: distribution-marquee 32s linear infinite;
 }
 
 .distribution-marquee-viewport:hover .distribution-marquee-track,

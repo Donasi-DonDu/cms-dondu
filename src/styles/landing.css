@@ -363,11 +363,11 @@
 }
 
 .stepper-marquee-track--left {
-  animation: stepper-marquee-left 1s linear infinite;
+  animation: stepper-marquee-left 34s linear infinite;
 }
 
 .stepper-marquee-track--right {
-  animation: stepper-marquee-right 1s linear infinite;
+  animation: stepper-marquee-right 34s linear infinite;
 }
 
 .stepper-marquee-viewport:hover .stepper-marquee-track,
