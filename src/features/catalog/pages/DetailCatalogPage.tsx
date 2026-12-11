@@ -323,7 +323,7 @@ export default function DetailCatalogPage() {
               </div>
 
               <ScrollReveal direction="up" delayMs={60}>
-                <OrganizerCard organizer={campaign.organizer} />
+                <OrganizerCard organizer={campaign.organizer} campaignId={campaign.id} />
               </ScrollReveal>
               <ScrollReveal direction="up" delayMs={90}>
                 <PickupLocationsCard 

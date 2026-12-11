@@ -4,9 +4,10 @@ import { Button } from "@/shared/components/ui/Button";
 
 interface OrganizerCardProps {
   organizer: string;
+  campaignId?: string;
 }
 
-export function OrganizerCard({ organizer }: OrganizerCardProps) {
+export function OrganizerCard({ organizer, campaignId }: OrganizerCardProps) {
   const navigate = useNavigate();
 
   const initials = organizer
@@ -47,7 +48,13 @@ export function OrganizerCard({ organizer }: OrganizerCardProps) {
       <Button 
         size="md" 
         className="mt-4 w-full"
-        onClick={() => navigate("/katalog/chat")}
+        onClick={() =>
+          navigate(
+            campaignId
+              ? `/katalog/chat?campaign_id=${encodeURIComponent(campaignId)}`
+              : "/katalog/chat",
+          )
+        }
       >
         Hubungi Penggalang
       </Button>
