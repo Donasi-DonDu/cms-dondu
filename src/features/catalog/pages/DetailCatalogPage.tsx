@@ -1,6 +1,6 @@
 
-import { useEffect, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 
 import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
@@ -51,6 +51,7 @@ function toDetailCampaign(item: CatalogItem): CampaignDetailResult["campaign"] {
 
 export default function DetailCatalogPage() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   
   const [query, setQuery] = useState("");
   const [campaign, setCampaign] = useState<CampaignDetailResult["campaign"] | null>(null);
@@ -59,6 +60,12 @@ export default function DetailCatalogPage() {
   const [relatedApi, setRelatedApi] = useState<CatalogItem[]>([]);
   
   const donation = useDonationFlow();
+  const { start: startDonation } = donation;
+
+  // Tombol "Donasi Sekarang" (hero beranda/katalog & kartu campaign) membuka
+  // halaman ini dengan `?donasi=1` supaya modal pilihan donasi langsung muncul.
+  const donateHandledRef = useRef(false);
+  const shouldOpenDonation = searchParams.get("donasi") === "1";
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -134,6 +141,18 @@ export default function DetailCatalogPage() {
 
     return () => controller.abort();
   }, [id]);
+
+  // Setelah detail campaign siap, jalankan alur donasi lalu bersihkan param
+  // agar refresh/back tidak membuka modal dua kali.
+  useEffect(() => {
+    if (!shouldOpenDonation || loading || !campaign || donateHandledRef.current) {
+      return;
+    }
+
+    donateHandledRef.current = true;
+    startDonation(campaign);
+    setSearchParams({}, { replace: true });
+  }, [shouldOpenDonation, loading, campaign, startDonation, setSearchParams]);
 
   if (loading) {
     return (

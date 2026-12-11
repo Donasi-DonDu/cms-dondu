@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from "react";
-import { BrowserRouter, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, useNavigate } from "react-router-dom";
 
 import {
   ResourceLoadingGate,
@@ -12,25 +12,19 @@ import { SESSION_EXPIRED_EVENT } from "@/shared/lib/api-client";
 
 /**
  * Menangkap event sesi kedaluwarsa (401 global dari api-client) lalu
- * mengarahkan pengguna ke halaman login beserta rute asal dan pesan.
+ * mengarahkan pengguna kembali ke halaman beranda dalam keadaan belum
+ * login (bukan ke halaman login).
  */
 function SessionExpiredListener() {
   const navigate = useNavigate();
-  const location = useLocation();
 
   useEffect(() => {
     const onSessionExpired = () => {
-      navigate("/login", {
-        replace: true,
-        state: {
-          from: location.pathname,
-          notice: "Sesi kamu sudah berakhir. Silakan masuk kembali.",
-        },
-      });
+      navigate("/", { replace: true });
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
-  }, [navigate, location.pathname]);
+  }, [navigate]);
 
   return null;
 }

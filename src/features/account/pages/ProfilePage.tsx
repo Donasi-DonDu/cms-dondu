@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 
 import { AccountShell } from "@/features/account/components/AccountShell";
 import {
@@ -101,6 +102,11 @@ export default function ProfilePage() {
       value: formatDate(profile?.created_at ?? storedUser?.created_at),
     },
   ];
+
+  const isFundraiser =
+    profile?.role === "admin" ||
+    profile?.fundraiser_status === "approved" ||
+    Boolean(storedUser?.is_fundraiser);
 
   const handleEditToggle = () => {
     setFormError("");
@@ -282,6 +288,27 @@ export default function ProfilePage() {
                 </div>
               ))
             )}
+          </div>
+        )}
+
+        {!isEditing && !loading && !isFundraiser && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-black/15 bg-[#F5F5F5] px-5 py-4 lg:mt-5">
+            <div>
+              <p className="text-[14px] font-semibold text-black">
+                Ingin menjadi Penggalang Dana?
+              </p>
+              <p className="mt-1 text-[12px] leading-relaxed text-black/60">
+                Lengkapi proses verifikasi identitas untuk mendapatkan akses
+                membuat Open Donasi.
+              </p>
+            </div>
+
+            <Link
+              to="/pengajuan-penggalang-dana"
+              className="shrink-0 cursor-pointer rounded-[8px] bg-brand-500 px-5 py-2.5 text-center text-[14px] font-semibold text-white transition-all duration-200 hover:bg-brand-600 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+            >
+              Mulai Verifikasi
+            </Link>
           </div>
         )}
 

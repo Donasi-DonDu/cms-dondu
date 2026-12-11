@@ -4,7 +4,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import "@/styles/landing.css";
 
 import type { AuthMode } from "@/shared/types";
-import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
 
 import { SiteNavbar } from "@/app/layouts/SiteNavbar";
 import { SiteFooter } from "@/app/layouts/SiteFooter";
@@ -18,20 +17,11 @@ import { TestimonialSection } from "@/features/landing/components/TestimonialSec
 import { FAQSection } from "@/features/landing/components/FAQSection";
 import { CTASection } from "@/features/landing/components/CTASection";
 
-import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
-
 export default function LandingPage() {
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
 
   const [query, setQuery] = useState("");
-
-  const {
-    start: startDonation,
-    modals,
-    isLoginRequiredOpen,
-    closeLoginRequired,
-  } = useDonationFlow();
 
   // Mengatur posisi scroll ketika berpindah halaman atau section.
   useEffect(() => {
@@ -74,7 +64,6 @@ export default function LandingPage() {
 
         <CampaignSection
           query={query}
-          onDonate={startDonation}
           onResetQuery={() => setQuery("")}
         />
 
@@ -88,14 +77,6 @@ export default function LandingPage() {
       </main>
 
       <SiteFooter containerClassName="container-x" />
-
-      <LoginRequiredModal
-        isOpen={isLoginRequiredOpen}
-        onClose={closeLoginRequired}
-        action="berdonasi"
-      />
-
-      {modals}
     </div>
   );
 }

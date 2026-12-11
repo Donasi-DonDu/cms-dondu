@@ -18,7 +18,8 @@ const DEFAULT_HEARTBEAT_MS = 60_000;
  *
  * - **Heartbeat** — setiap 60 detik mengirim `GET /profile` dengan token.
  *   Respons 401 ditangani global oleh api-client (bersih storage + event
- *   sesi kedaluwarsa), lalu pengguna diarahkan ke halaman login.
+ *   sesi kedaluwarsa), lalu pengguna diarahkan ke halaman beranda sebagai
+ *   pengunjung yang belum login.
  * - **Fokus tab** — langsung ping begitu tab terlihat kembali, jadi
  *   pengguna yang berpindah tab tidak menunggu heartbeat.
  * - **TTL token** — logout otomatis di batas kedaluwarsa yang dicatat
@@ -41,8 +42,9 @@ export function SessionWatchdog() {
         await apiGet("profile", { token });
       } catch {
         // 401 → apiRequest sudah memanggil handleSessionExpired() dan
-        // listener global mengarahkan ke login. Galat lain (jaringan,
-        // server 5xx) diabaikan dan dicoba ulang pada heartbeat berikutnya.
+        // listener global mengarahkan ke beranda (status belum login).
+        // Galat lain (jaringan, server 5xx) diabaikan dan dicoba ulang
+        // pada heartbeat berikutnya.
       } finally {
         inFlight = false;
       }

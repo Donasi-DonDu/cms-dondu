@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
 
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
-import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
 import { SiteFooter } from "@/app/layouts/SiteFooter";
 import { SiteNavbar } from "@/app/layouts/SiteNavbar";
-import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
 import { CatalogHero } from "@/features/catalog/components/CatalogHero";
 import { CatalogFilters } from "@/features/catalog/components/CatalogFilters";
 import { CampaignCard } from "@/shared/components/ui/CampaignCard";
@@ -30,18 +28,12 @@ import {
 
 export default function CatalogPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   
   const [campaigns, setCampaigns] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pagination, setPagination] = useState({ current_page: 1, per_page: ITEMS_PER_PAGE, total: 0, last_page: 1 });
-
-  const {
-    start: startDonation,
-    modals,
-    isLoginRequiredOpen,
-    closeLoginRequired,
-  } = useDonationFlow();
 
   const [query, setQuery] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
@@ -192,7 +184,7 @@ export default function CatalogPage() {
           <div style={{ animation: "skeletonContentIn 480ms cubic-bezier(0.22, 1, 0.36, 1)" }}>
             <CatalogHero
               campaign={heroCampaign}
-              onDonate={() => startDonation(heroCampaign)}
+              onDonate={() => navigate(`/katalog/${heroCampaign.id}?donasi=1`)}
             />
           </div>
         ) : null}
@@ -317,13 +309,6 @@ export default function CatalogPage() {
       </main>
 
       <SiteFooter containerClassName="container-x" />
-
-      <LoginRequiredModal
-        isOpen={isLoginRequiredOpen}
-        onClose={closeLoginRequired}
-        action="berdonasi"
-      />
-      {modals}
     </div>
   );
 }

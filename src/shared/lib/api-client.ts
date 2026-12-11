@@ -249,7 +249,8 @@ async function apiRequest<T>(
     const message = normalizeApiMessage(response.status, rawMessage);
 
     // 401 pada request ber-token: sesi kedaluwarsa / dicabut — bersihkan
-    // sesi lokal dan beri tahu lapisan aplikasi untuk kembali ke login.
+    // sesi lokal dan beri tahu lapisan aplikasi untuk kembali ke beranda
+    // dalam keadaan belum login.
     if (response.status === 401 && options.token) {
       handleSessionExpired();
     }
@@ -282,16 +283,18 @@ export const SESSION_EXPIRED_EVENT = "dondu:session-expired";
 export const SESSION_RESTORED_EVENT = "dondu:session-restored";
 
 /**
- * Penanganan sesi kedaluwarsa: hapus token & user dari localStorage, lalu
- * dispatch {@link SESSION_EXPIRED_EVENT} agar listener aplikasi mengarahkan
- * pengguna ke halaman login. Aman dipanggil berulang (401 bersamaan):
- * sesi yang sudah dibersihkan tidak memicu event lagi.
+ * Penanganan sesi kedaluwarsa: hapus token, user, dan catatan masa berlaku
+ * token dari localStorage, lalu dispatch {@link SESSION_EXPIRED_EVENT} agar
+ * listener aplikasi mengarahkan pengguna kembali ke halaman beranda dalam
+ * keadaan belum login. Aman dipanggil berulang (401 bersamaan): sesi yang
+ * sudah dibersihkan tidak memicu event lagi.
  */
 export function handleSessionExpired(): void {
   try {
     if (!localStorage.getItem(STORAGE_KEYS.token)) return;
     localStorage.removeItem(STORAGE_KEYS.token);
     localStorage.removeItem(STORAGE_KEYS.user);
+    localStorage.removeItem(STORAGE_KEYS.tokenExpiresAt);
   } catch {
     // Penyimpanan tidak tersedia; tetap teruskan event ke listener.
   }

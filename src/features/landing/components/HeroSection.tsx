@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { ButtonLink } from "@/shared/components/ui/Button";
+import { buttonClass } from "@/shared/components/ui/buttonStyles";
 import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
 import type { CatalogItem } from "@/features/catalog/types";
 import { waitMinSkeletonDuration } from "@/shared/utils/skeletonDelay";
@@ -257,11 +259,13 @@ export function HeroSection() {
           </div>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <ButtonLink
-              href="#kampanye"
-              variant="white"
-              size="lg"
-              className="group px-7 py-3.5 transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+            <Link
+              to={`/katalog/${slide.id}?donasi=1`}
+              className={buttonClass(
+                "white",
+                "lg",
+                "group px-7 py-3.5 transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]",
+              )}
             >
               <img
                 src="/images/dondu-icon.svg"
@@ -269,16 +273,18 @@ export function HeroSection() {
                 className="size-4 object-contain transition-transform duration-200 group-hover:scale-110"
               />
               Donasi Sekarang
-            </ButtonLink>
+            </Link>
 
-            <ButtonLink
-              href="#kampanye"
-              variant="hero"
-              size="lg"
-              className="px-7 py-3.5 transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+            <Link
+              to={`/katalog/${slide.id}`}
+              className={buttonClass(
+                "hero",
+                "lg",
+                "px-7 py-3.5 transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]",
+              )}
             >
               Baca Selengkapnya
-            </ButtonLink>
+            </Link>
           </div>
         </div>
       </div>

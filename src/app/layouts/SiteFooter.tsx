@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -6,6 +7,11 @@ import {
   SOCIAL_LINKS,
 } from "@/shared/constants/site";
 import { Icon } from "@/shared/components/ui/Icon";
+
+const SOCIAL_URLS: Record<string, string> = {
+  instagram: "https://www.instagram.com/dondu.peduli?bqrl=dnNraG1zMDB2bHV1",
+  tiktok: "https://www.tiktok.com/@dondu.peduli?_r=1&_t=ZS-9C8DftHpsWa",
+};
 
 interface SiteFooterProps {
   /** Kelas kontainer mengikuti kontainer konten halaman agar tetap sejajar. */
@@ -37,19 +43,27 @@ export function SiteFooter({
 
             {/* Social Media */}
             <ul className="mt-[22px] flex gap-[10px]">
-              {SOCIAL_LINKS.map((social) => (
-                <li key={social.label}>
-                  <a
-                    href={social.href}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    aria-label={`Dondu di ${social.label}`}
-                    className="grid size-[34px] place-items-center rounded-full border border-line text-ink/60 transition hover:border-brand-300 hover:text-brand-600"
-                  >
-                    <Icon name={social.icon} size={15} />
-                  </a>
-                </li>
-              ))}
+              {SOCIAL_LINKS.map((social) => {
+                const key = social.icon.toLowerCase();
+                const href = SOCIAL_URLS[key] ?? social.href;
+
+                return (
+                  <li key={social.label}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      aria-label={`Dondu di ${social.label}`}
+                      className="grid size-[34px] place-items-center rounded-full border border-line text-ink/60 transition hover:border-brand-300 hover:text-brand-600"
+                    >
+                      <Icon
+                        name={social.icon as ComponentProps<typeof Icon>["name"]}
+                        size={15}
+                      />
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -102,8 +116,8 @@ export function SiteFooter({
 
         {/* Copyright */}
         <div className="mt-[14px] flex items-center justify-between gap-4 border-t border-line py-[16px]">
-         <p className="mt-[20px] max-w-[470px] text-[11.5px] leading-[1.8] text-brand-500">
-             © 2026 Dondu. Seluruh hak dilindungi undang-undang.
+          <p className="mt-[20px] max-w-[470px] text-[11.5px] leading-[1.8] text-brand-500">
+            © 2026 Dondu. Seluruh hak dilindungi undang-undang.
           </p>
         </div>
       </div>
