@@ -75,14 +75,22 @@ export default function GoogleCallbackPage() {
       .then((response) => {
         const data = response.data;
 
-        persistAuthSession(data.token, {
-          id: data.id,
-          username: data.username,
-          name: data.name,
-          email: data.email,
-          role: data.role,
-          is_fundraiser: data.is_fundraiser,
-        });
+        persistAuthSession(
+          data.token,
+          {
+            id: data.id,
+            username: data.username,
+            name: data.name,
+            email: data.email,
+            role: data.role,
+            is_fundraiser: data.is_fundraiser,
+          },
+          {
+            expires_at: data.expires_at,
+            refresh_token: data.refresh_token,
+            refresh_expires_at: data.refresh_expires_at,
+          },
+        );
 
         navigate("/", { replace: true });
       })

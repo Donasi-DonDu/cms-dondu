@@ -13,16 +13,18 @@ const DEFAULT_HEARTBEAT_MS = 60_000;
 
 /**
  * Menjaga sesi pengguna yang sudah login tetap hidup tanpa memuat ulang
- * halaman, sehingga token yang kedaluwarsa (1 jam) langsung mengeluar-
- * kan pengguna dari dashboard:
+ * halaman, dengan dukungan refresh token (14 hari) di backend:
  *
  * - **Heartbeat** — setiap 60 detik mengirim `GET /profile` dengan token.
- *   Respons 401 ditangani global oleh api-client (bersih storage + event
- *   sesi kedaluwarsa), lalu pengguna diarahkan ke halaman login.
+ *   Saat token 1 jam habis, respons 401 ditangani api-client: refresh
+ *   token ditukar secara otomatis lalu request diulang, sehingga pengguna
+ *   tidak tergeser dari dashboard.
  * - **Fokus tab** — langsung ping begitu tab terlihat kembali, jadi
  *   pengguna yang berpindah tab tidak menunggu heartbeat.
- * - **TTL token** — logout otomatis di batas kedaluwarsa yang dicatat
- *   saat login (`dondu_token_expires_at`), bahkan bila pengguna idle.
+ * - **TTL refresh** — logout otomatis hanya di batas kedaluwarsa refresh
+ *   token (`dondu_refresh_expires_at`), bukan di batas token 1 jam;
+ *   bahkan bila pengguna idle. Bila sesi lama tanpa refresh token,
+ *   jatuh kembali ke `dondu_token_expires_at`.
  */
 export function SessionWatchdog() {
   useEffect(() => {
@@ -40,9 +42,10 @@ export function SessionWatchdog() {
       try {
         await apiGet("profile", { token });
       } catch {
-        // 401 → apiRequest sudah memanggil handleSessionExpired() dan
-        // listener global mengarahkan ke login. Galat lain (jaringan,
-        // server 5xx) diabaikan dan dicoba ulang pada heartbeat berikutnya.
+        // 401 → apiRequest sudah mencoba refresh token dan/atau memanggil
+        // handleSessionExpired(); listener global mengarahkan ke login.
+        // Galat lain (jaringan, server 5xx) diabaikan dan dicoba ulang
+        // pada heartbeat berikutnya.
       } finally {
         inFlight = false;
       }
@@ -58,7 +61,9 @@ export function SessionWatchdog() {
       let rawExpiresAt: string | null = null;
       try {
         token = getAuthToken();
-        rawExpiresAt = localStorage.getItem(STORAGE_KEYS.tokenExpiresAt);
+        rawExpiresAt =
+          localStorage.getItem(STORAGE_KEYS.refreshExpiresAt) ??
+          localStorage.getItem(STORAGE_KEYS.tokenExpiresAt);
       } catch {
         // Penyimpanan tidak tersedia; tidak ada timer yang bisa ditata.
       }
@@ -94,11 +99,14 @@ export function SessionWatchdog() {
     const onSessionRestored = () => armTtl();
     window.addEventListener(SESSION_RESTORED_EVENT, onSessionRestored);
 
-    // Login di tab lain (event storage hanya di-tab lain).
+    // Perubahan sesi di tab lain (event storage hanya di-tab lain),
+    // termasuk refresh token yang baru ditukar tab lain.
     const onStorage = (event: StorageEvent) => {
       if (
         event.key === STORAGE_KEYS.token ||
-        event.key === STORAGE_KEYS.tokenExpiresAt
+        event.key === STORAGE_KEYS.tokenExpiresAt ||
+        event.key === STORAGE_KEYS.refreshToken ||
+        event.key === STORAGE_KEYS.refreshExpiresAt
       ) {
         armTtl();
       }

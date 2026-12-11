@@ -5,8 +5,8 @@ import { AccountShell } from "@/features/account/components/AccountShell";
 import { logout } from "@/features/auth/api";
 import AuthModal from "@/features/auth/components/AuthModal";
 import { Icon } from "@/shared/components/ui/Icon";
-import { STORAGE_KEYS } from "@/shared/constants/storage";
-import { getStoredAuthUser } from "@/shared/lib/auth";
+import { getAuthToken } from "@/shared/lib/api-client";
+import { clearAuthSession, getStoredAuthUser } from "@/shared/lib/auth";
 
 export default function AccountSettingsPage() {
   const navigate = useNavigate();
@@ -17,7 +17,7 @@ export default function AccountSettingsPage() {
   const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = async () => {
-    const token = localStorage.getItem(STORAGE_KEYS.token);
+    const token = getAuthToken();
     setLoggingOut(true);
 
     try {
@@ -27,8 +27,7 @@ export default function AccountSettingsPage() {
     } catch {
       // Sesi tetap dibersihkan secara lokal jika request gagal.
     } finally {
-      localStorage.removeItem(STORAGE_KEYS.token);
-      localStorage.removeItem(STORAGE_KEYS.user);
+      clearAuthSession();
       setLoggingOut(false);
       navigate("/");
     }

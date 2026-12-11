@@ -379,7 +379,7 @@ npm run build     # tsc -b && vite build
 | Form masuk & daftar | Terintegrasi penuh ke API backend (`/api/login`, `/api/register/*`) | Penambahan validasi lanjutan jika diperlukan |
 | Lupa password | Terintegrasi penuh ke API backend (`/api/forgot-password/*`, `/api/reset-password`) | Monitoring error rate |
 | Masuk dengan Google | Frontend siap (`/api/auth/google/redirect`, callback `/auth/google/callback?code=...` → tukar kode sekali pakai via `POST /api/auth/google/exchange` → simpan token & user di `localStorage` → redirect) | Sinkronisasi OAuth client ID & secret di backend dan Google Cloud Console |
-| Sesi pengguna | Token & user tersimpan di `localStorage` (`dondu_token`, `dondu_user`), navbar mendeteksi user aktif dan menyediakan fitur logout | Persistensi token + proteksi rute dashboard lanjutan |
+| Sesi pengguna | Token, refresh token (14 hari), & user tersimpan di `localStorage` (`dondu_token`, `dondu_refresh_token`, `dondu_user`); 401 ditangani interceptor di `api-client.ts` (tukar refresh token lalu ulangi request, dengan lock agar paralel 401 hanya memanggil `/api/auth/refresh` sekali), navbar mendeteksi user aktif dan menyediakan fitur logout | Persistensi token + proteksi rute dashboard lanjutan |
 | Data landing | Statis di `features/landing/data/`; data campaign & chrome situs di `shared/constants/` | Ambil dari API campaign jika backend sudah menyediakan endpoint |
 | Berkas sisa template | Berkas mati telah dibersihkan | Menjaga repositori tetap ringkas dan bebas dead code |
 | Styling global | `src/styles/index.css` masih memuat reset template | Dipindahkan ke `landing.css` / `auth.css` |
