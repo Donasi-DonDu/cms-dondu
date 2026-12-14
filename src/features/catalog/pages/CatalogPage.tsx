@@ -41,6 +41,7 @@ export default function CatalogPage() {
     { id: 0, name: "Semua", slug: "", icon: "" },
   ]);
   const [city, setCity] = useState<string>(LOCATION_OPTIONS[0]);
+  const [locationOptions, setLocationOptions] = useState<readonly string[]>(LOCATION_OPTIONS);
   const [sort, setSort] = useState<string>(SORT_OPTIONS[0]);
   const [page, setPage] = useState(1);
   const masterCategoriesLoadedRef = useRef(false);
@@ -52,6 +53,14 @@ export default function CatalogPage() {
     void getMasterData()
       .then((master) => {
         if (controller.signal.aborted) return;
+
+        // Kota dari master data menjadi opsi filter lokasi; bawaan reset ke
+        // "Semua Lokasi" karena label statis "Lokasi" tidak ada di daftar dinamis.
+        if (master.cities.length > 0) {
+          setLocationOptions(["Semua Lokasi", ...new Set(master.cities)]);
+          setCity("Semua Lokasi");
+        }
+
         const remote = master.campaign_categories;
         if (remote.length === 0) return;
         masterCategoriesLoadedRef.current = true;
@@ -235,6 +244,7 @@ export default function CatalogPage() {
                   setCity(value);
                   setPage(1);
                 }}
+                locationOptions={locationOptions}
                 sort={sort}
                 onSortChange={(value) => {
                   setSort(value);

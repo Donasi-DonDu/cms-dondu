@@ -3,10 +3,10 @@ import type { CatalogItem, DistributionItem } from '@/features/catalog/types'
 /**
  * Data halaman katalog.
  *
- * Isi campaign, kategori, dan nominal masih mengikuti artboard desain
- * (10 campaign identik) supaya tampilan sama persis dengan mockup.
- * Saat API katalog siap, cukup ganti sumber data di file ini — komponen
- * tidak perlu diubah.
+ * Isi campaign dan nominal masih mengikuti artboard desain (10 campaign
+ * identik) supaya tampilan sama persis dengan mockup. Opsi kategori dan
+ * kota sudah diambil dari `GET /master-data`; konstanta di sini tinggal
+ * fallback untuk mode offline.
  */
 
 const CAMPAIGN_IMAGE = '/landing/karhutla.jpg'
@@ -36,18 +36,6 @@ export const CATALOG_ITEMS: CatalogItem[] = Array.from({ length: 10 }, (_, index
   tags: [...BASE_CAMPAIGN.tags],
   id: `campaign-${index + 1}`,
 }))
-
-/** Pill kategori pada toolbar filter (mengikuti desain: 7 pill "Bencana Alam"). */
-export const CATALOG_CATEGORIES = [
-  'Semua',
-  'Bencana Alam',
-  'Bencana Alam',
-  'Bencana Alam',
-  'Bencana Alam',
-  'Bencana Alam',
-  'Bencana Alam',
-  'Bencana Alam',
-] as const
 
 export const LOCATION_OPTIONS = [
   'Lokasi',
