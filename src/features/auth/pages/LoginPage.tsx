@@ -71,14 +71,22 @@ export default function LoginPage() {
     try {
       const response = await login({ email: email.trim(), password });
 
-      persistAuthSession(response.data.token, {
-        id: response.data.id,
-        username: response.data.username,
-        name: response.data.name,
-        email: response.data.email,
-        role: response.data.role,
-        is_fundraiser: response.data.is_fundraiser,
-      });
+      persistAuthSession(
+        response.data.token,
+        {
+          id: response.data.id,
+          username: response.data.username,
+          name: response.data.name,
+          email: response.data.email,
+          role: response.data.role,
+          is_fundraiser: response.data.is_fundraiser,
+        },
+        {
+          expires_at: response.data.expires_at,
+          refresh_token: response.data.refresh_token,
+          refresh_expires_at: response.data.refresh_expires_at,
+        },
+      );
 
       navigate(redirectTarget, { replace: true });
     } catch (error) {
