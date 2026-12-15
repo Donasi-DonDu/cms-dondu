@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
@@ -24,6 +24,7 @@ import { saveSearchHistory } from "@/shared/lib/searchHistory";
  * serta penyimpanan riwayat pencarian terbaru.
  */
 export function CatalogSearchView() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = searchParams.get("q") ?? "";
 
@@ -136,6 +137,7 @@ export function CatalogSearchView() {
         query={query}
         onQueryChange={handleQueryChange}
         onSearchSubmit={handleSearchSubmit}
+        onSearchClear={() => navigate("/katalog")}
       />
 
       <main id="konten-utama">

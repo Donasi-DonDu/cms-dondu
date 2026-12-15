@@ -1,9 +1,7 @@
 
-import { useCallback, useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import "@/styles/landing.css";
-
-import type { AuthMode } from "@/shared/types";
 
 import { SiteNavbar } from "@/app/layouts/SiteNavbar";
 import { SiteFooter } from "@/app/layouts/SiteFooter";
@@ -18,7 +16,6 @@ import { FAQSection } from "@/features/landing/components/FAQSection";
 import { CTASection } from "@/features/landing/components/CTASection";
 
 export default function LandingPage() {
-  const navigate = useNavigate();
   const { pathname, hash } = useLocation();
 
   const [query, setQuery] = useState("");
@@ -36,13 +33,6 @@ export default function LandingPage() {
     // Beranda selalu dimulai dari posisi paling atas.
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [pathname, hash]);
-
-  const openAuth = useCallback(
-    (mode: AuthMode) => {
-      navigate(mode === "login" ? "/login" : "/register");
-    },
-    [navigate],
-  );
 
   return (
     <div className="landing-root">
@@ -73,7 +63,7 @@ export default function LandingPage() {
         <TestimonialSection />
         <FAQSection />
 
-        <CTASection onOpenAuth={openAuth} />
+        <CTASection />
       </main>
 
       <SiteFooter containerClassName="container-x" />

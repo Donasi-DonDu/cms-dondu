@@ -1,10 +1,9 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
 import {
   ApiError,
+  apiFetch,
   apiGet,
   apiPost,
-  buildUrl,
-  getDefaultApiHeaders,
   type ApiResponse,
 } from "@/shared/lib/api-client";
 import type {
@@ -317,13 +316,14 @@ export async function submitFundraiserVerification(
         formData.append("file", state.ktpFile);
         formData.append("type", "ktp");
 
-        const uploadResponse = await fetch(buildUrl("/uploads"), {
-          method: "POST",
-          headers: getDefaultApiHeaders({
-            Authorization: `Bearer ${token}`,
-          }),
-          body: formData,
-        });
+        const uploadResponse = await apiFetch(
+          "/uploads",
+          {
+            method: "POST",
+            body: formData,
+          },
+          { token },
+        );
 
         if (uploadResponse.ok) {
           const uploadPayload = (await uploadResponse
@@ -462,13 +462,14 @@ export async function submitAutomatedKyc(
   formData.append("ktp_image", payload.ktpFile);
   formData.append("selfie_image", payload.selfieFile);
 
-  const response = await fetch(buildUrl("/fundraiser-verifications"), {
-    method: "POST",
-    headers: getDefaultApiHeaders(
-      getAuthToken() ? { Authorization: `Bearer ${getAuthToken()}` } : {},
-    ),
-    body: formData,
-  });
+  const response = await apiFetch(
+    "/fundraiser-verifications",
+    {
+      method: "POST",
+      body: formData,
+    },
+    { token: getAuthToken() },
+  );
 
   if (response.ok) return;
 

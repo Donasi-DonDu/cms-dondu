@@ -1,10 +1,9 @@
 import {
+  apiFetch,
   apiGet,
   apiPost,
   apiPut,
-  buildUrl,
   getAuthToken,
-  getDefaultApiHeaders,
 } from "@/shared/lib/api-client";
 
 export interface CampaignDonationRow {
@@ -307,13 +306,14 @@ export async function createUsageReport(
       formData.append("file", input.receiptFile);
       formData.append("type", "usage_report");
 
-      const uploadResponse = await fetch(buildUrl("/uploads"), {
-        method: "POST",
-        headers: getDefaultApiHeaders({
-          Authorization: `Bearer ${token}`,
-        }),
-        body: formData,
-      });
+      const uploadResponse = await apiFetch(
+        "/uploads",
+        {
+          method: "POST",
+          body: formData,
+        },
+        { token },
+      );
 
       if (uploadResponse.ok) {
         const uploadPayload = (await uploadResponse.json().catch(() => null)) as {

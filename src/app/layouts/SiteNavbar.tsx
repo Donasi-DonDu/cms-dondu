@@ -68,6 +68,12 @@ interface SiteNavbarProps {
   query: string;
   onQueryChange: (value: string) => void;
   onSearchSubmit?: () => void;
+  /**
+   * Dipanggil saat tombol × (hapus kata pencarian) ditekan. Bila tidak
+   * disediakan, perilakunya kembali ke `onQueryChange("")` — membersihkan
+   * teks saja tanpa navigasi.
+   */
+  onSearchClear?: () => void;
   containerClassName?: string;
   hideNavLinks?: boolean;
 }
@@ -76,6 +82,7 @@ export function SiteNavbar({
   query,
   onQueryChange,
   onSearchSubmit,
+  onSearchClear,
   containerClassName = "site-container",
   hideNavLinks = false,
 }: SiteNavbarProps) {
@@ -366,6 +373,13 @@ export function SiteNavbar({
 
     if (!keyword) {
       setSearchSurface(null);
+
+      // Di halaman hasil pencarian, submit dengan kolom kosong dianggap
+      // membersihkan pencarian: kembali ke katalog, bukan tetap di mode search.
+      if (pathname.startsWith("/search")) {
+        navigate("/katalog");
+      }
+
       return;
     }
 
@@ -648,7 +662,7 @@ export function SiteNavbar({
             {query && (
               <button
                 type="button"
-                onClick={() => onQueryChange("")}
+                onClick={() => (onSearchClear ?? onQueryChange)("")}
                 aria-label="Hapus kata pencarian"
                 className="absolute top-1/2 right-10 -translate-y-1/2 text-muted hover:text-ink"
               >
@@ -792,7 +806,7 @@ export function SiteNavbar({
                 {query && (
                   <button
                     type="button"
-                    onClick={() => onQueryChange("")}
+                    onClick={() => (onSearchClear ?? onQueryChange)("")}
                     aria-label="Hapus kata pencarian"
                     className="absolute top-1/2 right-12 -translate-y-1/2 text-muted"
                   >

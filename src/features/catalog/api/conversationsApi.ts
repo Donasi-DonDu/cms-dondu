@@ -1,8 +1,8 @@
 import {
   apiDelete,
+  apiFetch,
   apiPost,
   apiPut,
-  buildUrl,
   getAuthToken,
   type ApiResponse,
 } from "@/shared/lib/api-client";
@@ -120,15 +120,14 @@ export async function getConversations(
     per_page: String(perPage),
   });
 
-  const res = await fetch(buildUrl(`conversations?${params.toString()}`), {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "ngrok-skip-browser-warning": "true",
-      Authorization: `Bearer ${token}`,
+  const res = await apiFetch(
+    `conversations?${params.toString()}`,
+    {
+      method: "GET",
+      signal,
     },
-    signal,
-  });
+    { token },
+  );
 
   if (!res.ok) {
     throw new Error(`Gagal memuat daftar percakapan (${res.status}).`);
@@ -172,17 +171,13 @@ export async function getConversationMessages(
   const token = requireToken();
   const params = new URLSearchParams({ per_page: String(perPage) });
 
-  const res = await fetch(
-    buildUrl(`conversations/${conversationId}/messages?${params.toString()}`),
+  const res = await apiFetch(
+    `conversations/${conversationId}/messages?${params.toString()}`,
     {
       method: "GET",
-      headers: {
-        Accept: "application/json",
-        "ngrok-skip-browser-warning": "true",
-        Authorization: `Bearer ${token}`,
-      },
       signal,
     },
+    { token },
   );
 
   if (!res.ok) {
