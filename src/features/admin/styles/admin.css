@@ -1,0 +1,137 @@
+/*
+ * Styles khusus Admin Dashboard DonDu.
+ * Desain minimalis futuristik berbasis hairline 1px (#E6EBE8),
+ * kanvas terang (#F8FAF9), dan aksen emerald DonDu (#06865D / #00CD8C).
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@import 'tailwindcss' important;
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-brand-50: #eefffa;
+  --color-brand-100: #edf9f6;
+  --color-brand-200: #b8ebd9;
+  --color-brand-300: #6fd4b5;
+  --color-brand-400: #00cd8c;
+  --color-brand-500: #06865d;
+  --color-brand-600: #056b4a;
+  --color-brand-900: #02593d;
+
+  --color-ink: #111815;
+  --color-muted: #5a6861;
+  --color-subtle: #8c9992;
+  --color-line: #e6ebe8;
+  --color-shell: #f8faf9;
+  --color-soft: #f2f5f3;
+}
+
+:root:has(.admin-root) {
+  font-size: 16px;
+}
+
+#root:has(> .admin-root) {
+  width: 100%;
+  max-width: none;
+  min-height: 100svh;
+  margin: 0;
+  border-inline: 0;
+  display: block;
+  text-align: left;
+}
+
+.admin-root {
+  min-height: 100svh;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background-color: var(--color-shell);
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.admin-root :where(h1, h2, h3, h4, p, figure, blockquote, dl, dd) {
+  margin: 0;
+}
+
+.admin-root :where(h1, h2, h3, h4) {
+  font-family: var(--font-sans);
+  color: inherit;
+}
+
+/* Aturan R-39: setiap kontrol interaktif aktif memakai cursor pointer. */
+.admin-root :where(
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true'])
+) {
+  cursor: pointer;
+}
+
+.admin-root :where(
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled='true']
+) {
+  cursor: not-allowed;
+}
+
+/* Aturan R-32: indikator fokus jelas dan kontras. */
+.admin-root :focus-visible {
+  outline: 2px solid #06865d;
+  outline-offset: 2px;
+}
+
+.admin-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-hairline-card {
+  background: #ffffff;
+  border: 1px solid #e6ebe8;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(17, 24, 21, 0.03);
+}
+
+.admin-elevated-shadow {
+  box-shadow: 0 20px 44px -16px rgba(17, 24, 21, 0.16), 0 4px 12px rgba(17, 24, 21, 0.06);
+}
+
+.admin-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.admin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-scroll::-webkit-scrollbar-thumb {
+  background: #d5dcd8;
+  border-radius: 9999px;
+}
+
+.admin-scroll::-webkit-scrollbar-thumb:hover {
+  background: #06865d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-root *,
+  .admin-root *::before,
+  .admin-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
