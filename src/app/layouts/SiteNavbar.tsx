@@ -1,4 +1,3 @@
-
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { MouseEvent } from "react";
@@ -63,6 +62,38 @@ const FUNDRAISE_NAV_LINK: SiteNavLink = {
   label: "Cara Menggalang Donasi",
   to: "/cara-menggalang-donasi",
 };
+
+const FUNDRAISER_APPLY_ROUTE = "/pengajuan-penggalang-dana";
+// TODO: Ganti route ini ke halaman khusus penggalang terdaftar jika sudah tersedia.
+const REGISTERED_FUNDRAISER_ROUTE = FUNDRAISER_APPLY_ROUTE;
+
+function isRegisteredFundraiserUser(user: StoredAuthUser | null): boolean {
+  if (!user) return false;
+  const record = user as unknown as Record<string, unknown>;
+  const hasApprovedStatus =
+    record.fundraiserStatus === "APPROVED" ||
+    record.fundraiserStatus === "VERIFIED";
+
+  return Boolean(
+    record.isFundraiser ??
+      record.is_fundraiser ??
+      record.hasFundraiserProfile ??
+      hasApprovedStatus,
+  );
+}
+
+function resolveProfileNavTarget(
+  defaultTo: string,
+  user: StoredAuthUser | null,
+): string {
+  if (defaultTo !== FUNDRAISER_APPLY_ROUTE) {
+    return defaultTo;
+  }
+
+  return isRegisteredFundraiserUser(user)
+    ? REGISTERED_FUNDRAISER_ROUTE
+    : FUNDRAISER_APPLY_ROUTE;
+}
 
 interface SiteNavbarProps {
   query: string;
@@ -854,7 +885,8 @@ export function SiteNavbar({
               {authUser ? (
                 <div className="flex flex-col gap-2">
                   {PROFILE_ACCOUNT_LINKS.map((item) => {
-                    const active = pathname === item.to;
+                    const targetTo = resolveProfileNavTarget(item.to, authUser);
+                    const active = pathname === targetTo;
 
                     return (
                       <button
@@ -863,7 +895,7 @@ export function SiteNavbar({
                         onClick={() => {
                           setIsMenuOpen(false);
                           setOpenMenu(null);
-                          navigate(item.to);
+                          navigate(targetTo);
                         }}
                         className={[
                           "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors",

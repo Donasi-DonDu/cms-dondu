@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 
@@ -52,18 +51,17 @@ function toDetailCampaign(item: CatalogItem): CampaignDetailResult["campaign"] {
 export default function DetailCatalogPage() {
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  
+
   const [query, setQuery] = useState("");
   const [campaign, setCampaign] = useState<CampaignDetailResult["campaign"] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [relatedApi, setRelatedApi] = useState<CatalogItem[]>([]);
-  
+  const [isContactLoginOpen, setIsContactLoginOpen] = useState(false);
+
   const donation = useDonationFlow();
   const { start: startDonation } = donation;
 
-  // Tombol "Donasi Sekarang" (hero beranda/katalog & kartu campaign) membuka
-  // halaman ini dengan `?donasi=1` supaya modal pilihan donasi langsung muncul.
   const donateHandledRef = useRef(false);
   const shouldOpenDonation = searchParams.get("donasi") === "1";
 
@@ -81,7 +79,6 @@ export default function DetailCatalogPage() {
       setLoading(true);
       setError(null);
 
-      // 1) API detail (data terlengkap: komentar, riwayat, kebutuhan barang)
       try {
         const token = getAuthToken() ?? "";
         const result = await getCampaignDetail(id, token);
@@ -93,7 +90,6 @@ export default function DetailCatalogPage() {
 
       if (cancelled) return;
 
-      // 2) API publik tanpa token (ringkas, tanpa data turunan)
       try {
         const item = await fetchCampaignById(id, controller.signal);
         if (item && !cancelled) {
@@ -123,8 +119,6 @@ export default function DetailCatalogPage() {
     };
   }, [id]);
 
-  // Campaign terkait dari API (kecuali yang sedang dibuka). Fallback statis
-  // dipertahankan bila API offline; hasil kosong dipercaya bila API aktif.
   useEffect(() => {
     if (!id) return;
 
@@ -142,8 +136,6 @@ export default function DetailCatalogPage() {
     return () => controller.abort();
   }, [id]);
 
-  // Setelah detail campaign siap, jalankan alur donasi lalu bersihkan param
-  // agar refresh/back tidak membuka modal dua kali.
   useEffect(() => {
     if (!shouldOpenDonation || loading || !campaign || donateHandledRef.current) {
       return;
@@ -195,7 +187,6 @@ export default function DetailCatalogPage() {
 
       <main id="konten-utama" className="pt-6 pb-10 sm:pt-8 sm:pb-12">
         <div className="container-x">
-          {/* Breadcrumb */}
           <nav
             aria-label="Breadcrumb"
             className="mb-6 flex flex-wrap items-center gap-2 text-[11.5px] text-muted"
@@ -211,66 +202,63 @@ export default function DetailCatalogPage() {
             </span>
           </nav>
 
-          {/* Layout dua kolom */}
           <section className={DETAIL_GRID}>
-            {/* Kolom kiri */}
             <div className="flex min-w-0 flex-col gap-6">
               <div className="min-w-0">
-              <div className="flex flex-wrap gap-2">
-                <span className="rounded-full bg-brand-50 px-3.5 py-1.5 text-[11px] font-medium text-brand-600">
-                  {campaign.category}
-                </span>
-                {campaign.tags.slice(1).map((tag) => (
-                  <span key={tag} className="rounded-full bg-brand-50 px-3.5 py-1.5 text-[11px] font-medium text-brand-600">
-                    {tag}
+                <div className="flex flex-wrap gap-2">
+                  <span className="rounded-full bg-brand-50 px-3.5 py-1.5 text-[11px] font-medium text-brand-600">
+                    {campaign.category}
                   </span>
-                ))}
+                  {campaign.tags.slice(1).map((tag) => (
+                    <span key={tag} className="rounded-full bg-brand-50 px-3.5 py-1.5 text-[11px] font-medium text-brand-600">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                <h1 className="mt-4 text-[24px] leading-tight font-bold text-ink sm:text-[28px] lg:text-[32px]">
+                  {campaign.title}
+                </h1>
+
+                <p className="mt-3 max-w-[56ch] text-[12.5px] leading-relaxed text-muted sm:text-[13px]">
+                  {campaign.excerpt}
+                </p>
+
+                <p className="mt-3.5 inline-flex items-center gap-2 text-[12px] text-muted">
+                  <span className="grid size-6 place-items-center rounded-full bg-brand-50 text-brand-500">
+                    <Icon name="badge-check" size={14} />
+                  </span>
+
+                  {campaign.organizer}
+                </p>
+
+                <dl className="mt-5 grid grid-cols-3 gap-3 rounded-2xl bg-brand-50 px-4 py-4 sm:px-5">
+                  <div className="min-w-0">
+                    <dt className="text-[11px] text-muted">Batas Donasi</dt>
+
+                    <dd className="mt-1 text-[12.5px] leading-snug font-medium text-ink">
+                      {campaign.deadline}
+                    </dd>
+                  </div>
+
+                  <div className="min-w-0">
+                    <dt className="text-[11px] text-muted">Sisa Hari</dt>
+
+                    <dd className="mt-1 text-[12.5px] leading-snug font-medium text-ink">
+                      {campaign.daysLeft} hari
+                    </dd>
+                  </div>
+
+                  <div className="min-w-0">
+                    <dt className="text-[11px] text-muted">Status</dt>
+
+                    <dd className="mt-1 text-[12.5px] leading-snug font-medium text-brand-500">
+                      {campaign.status}
+                    </dd>
+                  </div>
+                </dl>
               </div>
 
-              <h1 className="mt-4 text-[24px] leading-tight font-bold text-ink sm:text-[28px] lg:text-[32px]">
-                {campaign.title}
-              </h1>
-
-              <p className="mt-3 max-w-[56ch] text-[12.5px] leading-relaxed text-muted sm:text-[13px]">
-                {campaign.excerpt}
-              </p>
-
-              <p className="mt-3.5 inline-flex items-center gap-2 text-[12px] text-muted">
-                <span className="grid size-6 place-items-center rounded-full bg-brand-50 text-brand-500">
-                  <Icon name="badge-check" size={14} />
-                </span>
-
-                {campaign.organizer}
-              </p>
-
-              <dl className="mt-5 grid grid-cols-3 gap-3 rounded-2xl bg-brand-50 px-4 py-4 sm:px-5">
-                <div className="min-w-0">
-                  <dt className="text-[11px] text-muted">Batas Donasi</dt>
-
-                  <dd className="mt-1 text-[12.5px] leading-snug font-medium text-ink">
-                    {campaign.deadline}
-                  </dd>
-                </div>
-
-                <div className="min-w-0">
-                  <dt className="text-[11px] text-muted">Sisa Hari</dt>
-
-                  <dd className="mt-1 text-[12.5px] leading-snug font-medium text-ink">
-                    {campaign.daysLeft} hari
-                  </dd>
-                </div>
-
-                <div className="min-w-0">
-                  <dt className="text-[11px] text-muted">Status</dt>
-
-                  <dd className="mt-1 text-[12.5px] leading-snug font-medium text-brand-500">
-                    {campaign.status}
-                  </dd>
-                </div>
-              </dl>
-              </div>
-
-              {/* Kartu donasi layar kecil */}
               <div className="lg:hidden">
                 <DonationProgressCard
                   campaign={campaign}
@@ -278,7 +266,6 @@ export default function DetailCatalogPage() {
                 />
               </div>
 
-              {/* Tentang Campaign */}
               <ScrollReveal direction="up">
                 <article className="rounded-2xl border border-line bg-white p-4 shadow-card transition-shadow duration-300 hover:shadow-md sm:p-5">
                   <DetailSectionTitle title="Tentang Campaign" />
@@ -311,29 +298,27 @@ export default function DetailCatalogPage() {
               </ScrollReveal>
 
               <ScrollReveal direction="up" delayMs={60}>
-                <DonationItemsSection 
+                <DonationItemsSection
                   items={campaign.donationItems}
                 />
               </ScrollReveal>
               <ScrollReveal direction="up" delayMs={80}>
-                <DonationActivitiesCard 
+                <DonationActivitiesCard
                   activities={campaign.recentDonations}
                 />
               </ScrollReveal>
               <ScrollReveal direction="up" delayMs={100}>
-                <CommentSection 
+                <CommentSection
                   campaignId={campaign.id}
                   initialComments={campaign.comments}
                 />
               </ScrollReveal>
             </div>
 
-            {/* Kolom kanan */}
             <aside
               className="flex min-w-0 flex-col gap-6"
               aria-label="Ringkasan campaign"
             >
-              {/* Kartu donasi desktop */}
               <div className="hidden lg:block">
                 <DonationProgressCard
                   campaign={campaign}
@@ -342,10 +327,14 @@ export default function DetailCatalogPage() {
               </div>
 
               <ScrollReveal direction="up" delayMs={60}>
-                <OrganizerCard organizer={campaign.organizer} campaignId={campaign.id} />
+                <OrganizerCard
+                  organizer={campaign.organizer}
+                  campaignId={campaign.id}
+                  onRequireLogin={() => setIsContactLoginOpen(true)}
+                />
               </ScrollReveal>
               <ScrollReveal direction="up" delayMs={90}>
-                <PickupLocationsCard 
+                <PickupLocationsCard
                   locations={campaign.pickupLocations}
                 />
               </ScrollReveal>
@@ -376,11 +365,15 @@ export default function DetailCatalogPage() {
 
       <SiteFooter containerClassName="container-x" />
 
-      {/* Belum login → modal "Login diperlukan"; sudah login → pilihan jenis donasi */}
       <LoginRequiredModal
         isOpen={donation.isLoginRequiredOpen}
         onClose={donation.closeLoginRequired}
         action="berdonasi"
+      />
+      <LoginRequiredModal
+        isOpen={isContactLoginOpen}
+        onClose={() => setIsContactLoginOpen(false)}
+        action="menghubungi penggalang"
       />
       {donation.modals}
     </div>

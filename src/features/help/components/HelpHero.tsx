@@ -1,5 +1,3 @@
-import { Link } from "react-router-dom";
-
 import { HELP_CATEGORIES } from "@/features/help/data/help";
 import type { IconName } from "@/shared/types";
 
@@ -112,8 +110,6 @@ export function HelpHero() {
       <div className="container-x relative z-10 mt-6 pb-12 sm:mt-8 sm:pb-14">
         <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
           {HELP_CATEGORIES.map((category, index) => {
-            const isExternal = category.href.startsWith("http");
-            const isAnchor = category.href.startsWith("#");
             const imageSrc = resolveCategoryImage(category.id, category.icon);
             const isGuide = isGuideCategory(
               category.id,
@@ -137,8 +133,8 @@ export function HelpHero() {
               : "pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/75 to-transparent";
 
             const cardClassName = useExpandedRightLayout
-              ? "group help-card-glow relative flex h-full min-h-[132px] items-center justify-between overflow-hidden rounded-2xl bg-white text-left shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-lift active:translate-y-0"
-              : "group help-card-glow flex h-full min-h-[132px] items-center justify-between gap-3 rounded-2xl bg-white p-3.5 sm:p-4 text-left shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-lift active:translate-y-0";
+              ? "group help-card-glow relative flex h-full w-full min-h-[132px] cursor-default items-center justify-between overflow-hidden rounded-2xl bg-white text-left shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-lift active:translate-y-0"
+              : "group help-card-glow flex h-full w-full min-h-[132px] cursor-default items-center justify-between gap-3 rounded-2xl bg-white p-3.5 sm:p-4 text-left shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-lift active:translate-y-0";
 
             const content = useExpandedRightLayout ? (
               <>
@@ -192,25 +188,9 @@ export function HelpHero() {
                 key={category.id}
                 className="help-card-settle"
                 style={{ animationDelay: `${index * 75}ms` }}
+                aria-disabled="true"
               >
-                {isExternal ? (
-                  <a
-                    href={category.href}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className={cardClassName}
-                  >
-                    {content}
-                  </a>
-                ) : isAnchor ? (
-                  <a href={category.href} className={cardClassName}>
-                    {content}
-                  </a>
-                ) : (
-                  <Link to={category.href} className={cardClassName}>
-                    {content}
-                  </Link>
-                )}
+                <div className={cardClassName}>{content}</div>
               </li>
             );
           })}
