@@ -1,5 +1,8 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
-import { SESSION_RESTORED_EVENT } from "@/shared/lib/api-client";
+import {
+  clearSessionNotice,
+  SESSION_RESTORED_EVENT,
+} from "@/shared/lib/api-client";
 
 /** Masa berlaku token Sanctum di backend (1 jam). */
 export const SESSION_TTL_MS = 60 * 60 * 1000;
@@ -69,8 +72,16 @@ export function isUserAuthenticated(): boolean {
  * token (`SESSION_TTL_MS` dari sekarang) agar watchdog sesi bisa menata
  * ulang timer-nya. Juga menginformasikan lapisan aplikasi lewat
  * {@link SESSION_RESTORED_EVENT}.
+ *
+ * Refresh token ikut disimpan agar `POST /logout` bisa mencabutnya bersama
+ * access token. Jika tidak dikirimkan (mis. sisi BE tidak menyertakannya),
+ * kunci lama dibersihkan agar tidak menyimpan token yang sudah tidak sah.
  */
-export function persistAuthSession(token: string, user: object): void {
+export function persistAuthSession(
+  token: string,
+  user: object,
+  refreshToken?: string | null,
+): void {
   try {
     localStorage.setItem(STORAGE_KEYS.token, token);
     localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
@@ -78,9 +89,38 @@ export function persistAuthSession(token: string, user: object): void {
       STORAGE_KEYS.tokenExpiresAt,
       String(Date.now() + SESSION_TTL_MS),
     );
+    if (refreshToken) {
+      localStorage.setItem(STORAGE_KEYS.refreshToken, refreshToken);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.refreshToken);
+    }
   } catch {
     // Penyimpanan tidak tersedia (mis. mode privat); login tetap dilanjutkan.
   }
 
+  // Sesi baru tersimpan: alasan "sesi berakhir" tidak berlaku lagi.
+  clearSessionNotice();
+
   window.dispatchEvent(new Event(SESSION_RESTORED_EVENT));
+}
+
+/** Membaca refresh token pasangan sesi yang sedang aktif. */
+export function getStoredRefreshToken(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.refreshToken);
+  } catch {
+    return null;
+  }
+}
+
+/** Menghapus seluruh kunci sesi lokal: token, refresh token, profil, kedaluwarsa. */
+export function clearStoredSession(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.token);
+    localStorage.removeItem(STORAGE_KEYS.refreshToken);
+    localStorage.removeItem(STORAGE_KEYS.user);
+    localStorage.removeItem(STORAGE_KEYS.tokenExpiresAt);
+  } catch {
+    // Penyimpanan tidak tersedia.
+  }
 }

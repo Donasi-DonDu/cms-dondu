@@ -18,7 +18,7 @@ const DEFAULT_HEARTBEAT_MS = 60_000;
  *
  * - **Heartbeat** — setiap 60 detik mengirim `GET /profile` dengan token.
  *   Respons 401 ditangani global oleh api-client (bersih storage + event
- *   sesi kedaluwarsa), lalu pengguna diarahkan ke halaman login.
+ *   sesi kedaluwarsa), lalu pengguna diarahkan ke halaman beranda.
  * - **Fokus tab** — langsung ping begitu tab terlihat kembali, jadi
  *   pengguna yang berpindah tab tidak menunggu heartbeat.
  * - **TTL token** — logout otomatis di batas kedaluwarsa yang dicatat

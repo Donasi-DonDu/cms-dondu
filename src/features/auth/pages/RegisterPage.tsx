@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import RegisterEmailStep from "@/features/auth/components/register/RegisterEmailStep";
 import RegisterOtpModal from "@/features/auth/components/register/RegisterOtpModal";
@@ -22,6 +22,19 @@ type RegisterStep = "email" | "profile";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  /**
+   * Rute asal yang dibawa beranda saat pengguna datang dari halaman yang
+   * sesinya berakhir; diteruskan ke `/login` setelah registrasi selesai.
+   */
+  const { from: rawFrom } = (location.state ?? {}) as { from?: unknown };
+  const returnTo =
+    typeof rawFrom === "string" &&
+    rawFrom.startsWith("/") &&
+    !rawFrom.startsWith("//")
+      ? rawFrom
+      : undefined;
 
   const [step, setStep] = useState<RegisterStep>("email");
   const [email, setEmail] = useState("");
@@ -107,7 +120,10 @@ export default function RegisterPage() {
       });
 
       navigate("/login", {
-        state: { notice: "Registrasi berhasil. Silakan masuk ke akun Anda." },
+        state: {
+          ...(returnTo ? { from: returnTo } : {}),
+          notice: "Registrasi berhasil. Silakan masuk ke akun Anda.",
+        },
         replace: true,
       });
     } catch (err) {
