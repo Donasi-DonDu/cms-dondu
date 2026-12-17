@@ -1,5 +1,8 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
-import { SESSION_RESTORED_EVENT } from "@/shared/lib/api-client";
+import {
+  clearSessionNotice,
+  SESSION_RESTORED_EVENT,
+} from "@/shared/lib/api-client";
 
 /** Masa berlaku token Sanctum di backend (1 jam). */
 export const SESSION_TTL_MS = 60 * 60 * 1000;
@@ -94,6 +97,9 @@ export function persistAuthSession(
   } catch {
     // Penyimpanan tidak tersedia (mis. mode privat); login tetap dilanjutkan.
   }
+
+  // Sesi baru tersimpan: alasan "sesi berakhir" tidak berlaku lagi.
+  clearSessionNotice();
 
   window.dispatchEvent(new Event(SESSION_RESTORED_EVENT));
 }

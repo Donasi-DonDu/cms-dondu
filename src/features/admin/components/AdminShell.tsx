@@ -235,7 +235,7 @@ export function AdminShell({
       clearAdminSession()
       setLoggingOut(false)
       setLogoutModalOpen(false)
-      navigate('/login', {
+      navigate('/', {
         replace: true,
         state: { notice: 'Anda telah keluar dari Admin Dashboard DonDu.' },
       })
