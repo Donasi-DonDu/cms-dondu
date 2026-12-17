@@ -6,6 +6,7 @@ import TermsModal from "@/features/auth/components/modals/TermsModal";
 import PrivacyPolicyModal from "@/features/auth/components/modals/PrivacyPolicyModal";
 import {
   hasFieldErrors,
+  validateGoogleCompleteProfileForm,
   validateRegisterProfileForm,
   type FieldErrors,
 } from "@/features/auth/validation";
@@ -21,6 +22,8 @@ export interface RegisterProfileFormData {
 
 interface RegisterProfileStepProps {
   submitting?: boolean;
+  requirePassword?: boolean;
+  initialFullName?: string;
   serverError?: string | null;
   serverFieldErrors?: Record<string, string>;
   onResetError?: () => void;
@@ -29,6 +32,8 @@ interface RegisterProfileStepProps {
 
 export default function RegisterProfileStep({
   submitting = false,
+  requirePassword = true,
+  initialFullName = "",
   serverError = null,
   serverFieldErrors = {},
   onResetError,
@@ -36,7 +41,7 @@ export default function RegisterProfileStep({
 }: RegisterProfileStepProps) {
   const [documentType, setDocumentType] = useState<DocumentType>(null);
 
-  const [fullName, setFullName] = useState("");
+  const [fullName, setFullName] = useState(initialFullName);
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -76,14 +81,21 @@ export default function RegisterProfileStep({
     event.preventDefault();
     onResetError?.();
 
-    const errors = validateRegisterProfileForm({
-      fullName,
-      phone,
-      password,
-      confirmPassword,
-      openedTerms,
-      acceptedTerms,
-    });
+    const errors = requirePassword
+      ? validateRegisterProfileForm({
+          fullName,
+          phone,
+          password,
+          confirmPassword,
+          openedTerms,
+          acceptedTerms,
+        })
+      : validateGoogleCompleteProfileForm({
+          fullName,
+          phone,
+          openedTerms,
+          acceptedTerms,
+        });
 
     if (hasFieldErrors(errors)) {
       setFieldErrors(errors);
@@ -94,8 +106,8 @@ export default function RegisterProfileStep({
     onSave({
       fullName: fullName.trim(),
       phone: phone.trim(),
-      password,
-      confirmPassword,
+      password: requirePassword ? password : "",
+      confirmPassword: requirePassword ? confirmPassword : "",
     });
   };
 
@@ -154,35 +166,39 @@ export default function RegisterProfileStep({
           required
         />
 
-        <AuthInput
-          id="register-password"
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          placeholder="Buat password (min. 8 karakter)"
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value);
-            clearError("password");
-          }}
-          error={passwordError}
-          required
-        />
+        {requirePassword ? (
+          <>
+            <AuthInput
+              id="register-password"
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="Buat password (min. 8 karakter)"
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                clearError("password");
+              }}
+              error={passwordError}
+              required
+            />
 
-        <AuthInput
-          id="register-confirm-password"
-          label="Konfirmasi Password"
-          type="password"
-          autoComplete="new-password"
-          placeholder="Ulangi password"
-          value={confirmPassword}
-          onChange={(event) => {
-            setConfirmPassword(event.target.value);
-            clearError("confirmPassword");
-          }}
-          error={confirmPasswordError}
-          required
-        />
+            <AuthInput
+              id="register-confirm-password"
+              label="Konfirmasi Password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="Ulangi password"
+              value={confirmPassword}
+              onChange={(event) => {
+                setConfirmPassword(event.target.value);
+                clearError("confirmPassword");
+              }}
+              error={confirmPasswordError}
+              required
+            />
+          </>
+        ) : null}
 
         {/* TERMS AND PRIVACY */}
         <div className="pt-[2px]">
@@ -191,7 +207,7 @@ export default function RegisterProfileStep({
             <button
               type="button"
               onClick={() => openDocument("terms")}
-              className="font-semibold underline underline-offset-2 hover:text-[#06865d]"
+              className="cursor-pointer font-semibold underline underline-offset-2 hover:text-[#06865d]"
             >
               Syarat &amp; Ketentuan
             </button>{" "}
@@ -199,7 +215,7 @@ export default function RegisterProfileStep({
             <button
               type="button"
               onClick={() => openDocument("privacy")}
-              className="font-semibold underline underline-offset-2 hover:text-[#06865d]"
+              className="cursor-pointer font-semibold underline underline-offset-2 hover:text-[#06865d]"
             >
               Kebijakan Privasi
             </button>{" "}
@@ -241,7 +257,7 @@ export default function RegisterProfileStep({
         <button
           type="submit"
           disabled={submitting}
-          className="h-[clamp(36px,4.4vh,45px)] w-full rounded-[9px] bg-[#06865d] text-[clamp(12.5px,0.7vw,13px)] font-semibold text-white transition duration-200 hover:bg-[#05724f] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-[clamp(36px,4.4vh,45px)] w-full cursor-pointer rounded-[9px] bg-[#06865d] text-[clamp(12.5px,0.7vw,13px)] font-semibold text-white transition duration-200 hover:bg-[#05724f] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? "Menyimpan..." : "Simpan"}
         </button>

@@ -58,8 +58,42 @@ export interface RegisteredUser {
 
 export type LoginResponse = ApiResponse<AuthUser & { token: string }>;
 
-/** Respons POST /api/auth/google/exchange — kode sekali pakai ditukar menjadi token. */
-export type GoogleExchangeResponse = ApiResponse<AuthUser & { token: string }>;
+/** Respons user lama pada POST /api/auth/google/exchange atau /complete-registration. */
+export type GoogleExchangeAuthenticatedData = AuthUser & {
+  fundraiser_status?: string;
+  token: string;
+  token_type?: string;
+  expires_at?: string;
+  refresh_token?: string;
+  refresh_expires_at?: string;
+  requires_registration?: false;
+};
+
+/** Respons user baru pada POST /api/auth/google/exchange yang perlu melengkapi data diri. */
+export interface GoogleExchangeRegistrationData {
+  requires_registration: true;
+  registration_token: string;
+  email: string;
+  name: string;
+}
+
+export type GoogleExchangeData =
+  | GoogleExchangeAuthenticatedData
+  | GoogleExchangeRegistrationData;
+
+/** Respons POST /api/auth/google/exchange. */
+export type GoogleExchangeResponse = ApiResponse<GoogleExchangeData>;
+
+/** Payload POST /api/auth/google/complete-registration. */
+export interface GoogleCompleteRegistrationData {
+  registration_token: string;
+  name: string;
+  phone: string;
+}
+
+/** Respons POST /api/auth/google/complete-registration. */
+export type GoogleCompleteRegistrationResponse =
+  ApiResponse<GoogleExchangeAuthenticatedData>;
 export type LogoutResponse = ApiResponse<null>;
 export type RegisterResponse = ApiResponse<RegisteredUser>;
 

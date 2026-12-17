@@ -332,7 +332,8 @@ export function apiPatch<T>(
 
 export function apiDelete<T>(
   path: string,
-  options: ApiRequestOptions = {},
+  options: ApiRequestOptions & { body?: unknown } = {},
 ): Promise<T> {
-  return apiRequest<T>("DELETE", path, undefined, options);
+  const { body, ...requestOptions } = options;
+  return apiRequest<T>("DELETE", path, body, requestOptions);
 }

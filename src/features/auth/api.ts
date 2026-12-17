@@ -3,6 +3,8 @@ import type {
   ForgotPasswordResendOtpResponse,
   ForgotPasswordResponse,
   ForgotVerifyOtpResponse,
+  GoogleCompleteRegistrationData,
+  GoogleCompleteRegistrationResponse,
   GoogleExchangeResponse,
   LoginData,
   LoginResponse,
@@ -78,6 +80,19 @@ export function redirectToGoogle(): void {
  */
 export function exchangeGoogleCode(code: string): Promise<GoogleExchangeResponse> {
   return apiPost<GoogleExchangeResponse>("auth/google/exchange", { code });
+}
+
+/**
+ * POST /api/auth/google/complete-registration
+ * Menyelesaikan pendaftaran user baru via Google OAuth setelah mengisi nama & nomor telepon.
+ */
+export function completeGoogleRegistration(
+  data: GoogleCompleteRegistrationData,
+): Promise<GoogleCompleteRegistrationResponse> {
+  return apiPost<GoogleCompleteRegistrationResponse>(
+    "auth/google/complete-registration",
+    data,
+  );
 }
 
 /** POST /api/forgot-password — kirim OTP awal */
