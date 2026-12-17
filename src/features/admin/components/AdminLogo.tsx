@@ -49,14 +49,14 @@ export function AdminLogo({
         <span className="flex items-baseline gap-1.5">
           <span
             className={`text-[16px] font-semibold tracking-tight ${
-              onDark ? 'text-white' : 'text-[#111815]'
+              onDark ? 'text-white' : 'text-[#000000]'
             }`}
           >
             DonDu
           </span>
           <span
             className={`text-[12px] font-medium ${
-              onDark ? 'text-white/75' : 'text-[#5A6861]'
+              onDark ? 'text-white/75' : 'text-[#616161]'
             }`}
           >
             Admin

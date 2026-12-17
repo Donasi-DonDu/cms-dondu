@@ -51,9 +51,20 @@ export function login(data: LoginData): Promise<LoginResponse> {
   return apiPost<LoginResponse>("login", data);
 }
 
-/** POST /api/logout — butuh Authorization: Bearer <token> */
-export function logout(token: string): Promise<LogoutResponse> {
-  return apiPost<LogoutResponse>("logout", {}, { token });
+/**
+ * POST /api/logout — butuh Authorization: Bearer <token>.
+ * `refreshToken` dikirim pada body agar refresh token pasangan sesi ikut
+ * dicabut; bersifat opsional sesuai dokumen API.
+ */
+export function logout(
+  token: string,
+  refreshToken?: string | null,
+): Promise<LogoutResponse> {
+  return apiPost<LogoutResponse>(
+    "logout",
+    refreshToken ? { refresh_token: refreshToken } : {},
+    { token },
+  );
 }
 
 /**

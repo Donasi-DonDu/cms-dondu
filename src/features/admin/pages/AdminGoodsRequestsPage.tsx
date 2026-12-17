@@ -4,7 +4,10 @@ import { ActionReasonModal } from '@/features/admin/components/ActionReasonModal
 import { AdminShell } from '@/features/admin/components/AdminShell'
 import { AdminTableCard } from '@/features/admin/components/AdminTableCard'
 import { DataStateBoundary } from '@/features/admin/components/DataStateBoundary'
+import { FilterBar, FilterSearch } from '@/features/admin/components/FilterBar'
+import { PageHeader } from '@/features/admin/components/PageHeader'
 import { SlideOverDrawer } from '@/features/admin/components/SlideOverDrawer'
+import { StatCard } from '@/features/admin/components/StatCard'
 import { StatusBadge } from '@/features/admin/components/StatusBadge'
 import { UnderlineTabs } from '@/features/admin/components/UnderlineTabs'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
@@ -21,13 +24,21 @@ const REQUEST_STATUSES: Array<'Semua' | GoodsRequestStatus> = [
   'Cancelled',
 ]
 
+const TAB_LABELS: Record<'Semua' | GoodsRequestStatus, string> = {
+  Semua: 'Semua',
+  Pending: 'Menunggu',
+  Approved: 'Disetujui',
+  'In Handover': 'Penyerahan',
+  Completed: 'Selesai',
+  Disputed: 'Sengketa',
+  Rejected: 'Ditolak',
+  Cancelled: 'Dibatalkan',
+}
+
+/** Permintaan Barang (PRD 4.6): pantau permintaan penerima dan mediasi sengketa. */
 export default function AdminGoodsRequestsPage() {
-  const {
-    goodsRequests,
-    resolveGoodsRequestDispute,
-    viewStateOverride,
-    setViewStateOverride,
-  } = useAdminSimulation()
+  const { goodsRequests, resolveGoodsRequestDispute, viewStateOverride, setViewStateOverride } =
+    useAdminSimulation()
 
   const [statusFilter, setStatusFilter] = useState<'Semua' | GoodsRequestStatus>('Semua')
   const [search, setSearch] = useState('')
@@ -36,10 +47,7 @@ export default function AdminGoodsRequestsPage() {
 
   const summary = useMemo(() => {
     const inProgressCount = goodsRequests.filter(
-      (r) =>
-        r.status === 'Pending' ||
-        r.status === 'Approved' ||
-        r.status === 'In Handover',
+      (r) => r.status === 'Pending' || r.status === 'Approved' || r.status === 'In Handover',
     ).length
     const completedCount = goodsRequests.filter((r) => r.status === 'Completed').length
     const disputedCount = goodsRequests.filter((r) => r.status === 'Disputed').length
@@ -69,10 +77,7 @@ export default function AdminGoodsRequestsPage() {
   }, [goodsRequests, statusFilter, search])
 
   const selectedIndex = filtered.findIndex((r) => r.id === selectedId)
-  const selectedReq: GoodsRequest | null =
-    selectedIndex >= 0 ? filtered[selectedIndex] : null
-
-  const hasActiveFilter = statusFilter !== 'Semua' || Boolean(search.trim())
+  const selectedReq: GoodsRequest | null = selectedIndex >= 0 ? filtered[selectedIndex] : null
 
   const resetFilters = () => {
     setStatusFilter('Semua')
@@ -88,157 +93,136 @@ export default function AdminGoodsRequestsPage() {
         : 'normal'
 
   return (
-    <AdminShell
-      title="Permintaan Barang"
-      subtitle="Persetujuan permintaan dilakukan langsung oleh pendonasi. Admin memantau penyerahan dan menangani status Disputed."
-    >
+    <AdminShell title="Permintaan Barang">
+      <PageHeader
+        title="Permintaan Barang"
+        description="Pantau seluruh permintaan barang dari penerima manfaat. Persetujuan awal dilakukan pendonasi; Admin memantau proses penyerahan dan menangani permintaan yang masuk status sengketa."
+      />
+
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard
+          label="Total Permintaan"
+          value={String(summary.total)}
+          hint="Seluruh pengajuan barang"
+        />
+        <StatCard
+          label="Dalam Proses"
+          value={String(summary.inProgressCount)}
+          hint="Menunggu, disetujui, & penyerahan"
+          accent={summary.inProgressCount > 0}
+        />
+        <StatCard
+          label="Selesai"
+          value={String(summary.completedCount)}
+          hint="Diterima oleh penerima"
+        />
+        <StatCard
+          label="Sengketa"
+          value={String(summary.disputedCount)}
+          hint="Memerlukan mediasi Admin"
+          accent={summary.disputedCount > 0}
+        />
+      </div>
+
+      <div className="mb-4 rounded-xl border border-[#E6E6E6] border-l-2 border-l-[#06865D] bg-white px-4 py-3 text-[13px] text-[#616161]">
+        Kebijakan alur serah terima: keputusan persetujuan berada di pihak pendonasi. Admin hanya
+        melakukan intervensi apabila permintaan masuk ke status{' '}
+        <span className="font-medium text-[#000000]">Sengketa</span> untuk mediasi bukti.
+      </div>
+
       <div className="space-y-4">
-        <div className="admin-hairline-card overflow-hidden">
-          <div className="grid grid-cols-2 divide-y divide-[#E6EBE8] lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-            <div className="px-5 py-4">
-              <p className="text-[12px] font-medium text-[#5A6861]">Total Permintaan</p>
-              <p className="admin-tabular mt-1 text-[22px] font-semibold tracking-tight text-[#111815]">
-                {summary.total}
-              </p>
-              <p className="mt-0.5 text-[12px] text-[#8C9992]">Seluruh pengajuan barang</p>
-            </div>
-            <div className="px-5 py-4">
-              <p className="text-[12px] font-medium text-[#5A6861]">Dalam Proses</p>
-              <p className="admin-tabular mt-1 text-[22px] font-semibold tracking-tight text-[#1652C7]">
-                {summary.inProgressCount}
-              </p>
-              <p className="mt-0.5 text-[12px] text-[#8C9992]">Pending, disetujui, & serah terima</p>
-            </div>
-            <div className="px-5 py-4">
-              <p className="text-[12px] font-medium text-[#5A6861]">Selesai (Completed)</p>
-              <p className="admin-tabular mt-1 text-[22px] font-semibold tracking-tight text-[#056B4A]">
-                {summary.completedCount}
-              </p>
-              <p className="mt-0.5 text-[12px] text-[#8C9992]">Diterima oleh penerima</p>
-            </div>
-            <div className="px-5 py-4">
-              <p className="text-[12px] font-medium text-[#5A6861]">Sengketa (Disputed)</p>
-              <p className="admin-tabular mt-1 text-[22px] font-semibold tracking-tight text-[#B42318]">
-                {summary.disputedCount}
-              </p>
-              <p className="mt-0.5 text-[12px] text-[#8C9992]">Memerlukan mediasi admin</p>
-            </div>
-          </div>
-        </div>
+        <UnderlineTabs
+          ariaLabel="Filter status permintaan barang"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          items={REQUEST_STATUSES.map((st) => ({
+            id: st,
+            label: TAB_LABELS[st],
+            count:
+              st === 'Semua'
+                ? goodsRequests.length
+                : goodsRequests.filter((r) => r.status === st).length,
+          }))}
+        />
 
-        <div className="rounded-xl border border-[#E6EBE8] border-l-2 border-l-[#06865D] bg-white px-4 py-3 text-[13px] text-[#5A6861]">
-          Kebijakan alur serah terima: keputusan persetujuan berada di pihak pendonasi. Admin hanya melakukan intervensi apabila permintaan masuk ke status{' '}
-          <span className="font-medium text-[#111815]">Disputed</span> untuk mediasi bukti.
-        </div>
-
-        <AdminTableCard
-          tabs={
-            <UnderlineTabs
-              value={statusFilter}
-              onChange={setStatusFilter}
-              items={REQUEST_STATUSES.map((st) => ({
-                id: st,
-                label: st,
-                count:
-                  st === 'Semua'
-                    ? goodsRequests.length
-                    : goodsRequests.filter((r) => r.status === st).length,
-              }))}
-            />
+        <FilterBar
+          onReset={resetFilters}
+          meta={
+            <span className="text-[12.5px] text-[#616161]">
+              {filtered.length} dari {goodsRequests.length} permintaan
+            </span>
           }
-          toolbar={
-            <>
-              <input
-                type="search"
-                aria-label="Cari ID permintaan, barang, pendonasi, atau penerima"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari ID permintaan, barang, atau penerima..."
-                className="h-[36px] w-full rounded-[10px] border border-[#E6EBE8] bg-[#F8FAF9] px-3 text-[13px] text-[#111815] placeholder:text-[#8C9992] focus:border-[#06865D] focus:bg-white focus:outline-none sm:w-[300px]"
-              />
-              {hasActiveFilter && (
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="text-[13px] font-medium text-[#056B4A] hover:underline"
-                >
-                  Atur ulang
-                </button>
-              )}
-            </>
-          }
-          footerText={`Menampilkan ${filtered.length} dari ${goodsRequests.length} permintaan`}
         >
-          <div className={effectiveState === 'normal' ? undefined : 'p-4'}>
-            <DataStateBoundary
-              state={effectiveState}
-              loadingLabel="Memuat daftar permintaan barang..."
-              emptyTitle="Tidak ada permintaan pada status ini"
-              onEmptyAction={resetFilters}
-              onRetry={() => setViewStateOverride('normal')}
-            >
-              <table className="w-full min-w-[860px] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-[#E6EBE8] bg-[#F8FAF9]/70 text-[11.5px] font-medium uppercase tracking-wider text-[#5A6861]">
-                    <th className="px-5 py-3">ID & Barang</th>
-                    <th className="px-4 py-3">Pendonasi</th>
-                    <th className="px-4 py-3">Penerima</th>
-                    <th className="px-4 py-3 text-right">Jumlah</th>
-                    <th className="px-4 py-3">Metode</th>
-                    <th className="px-4 py-3">Tanggal</th>
-                    <th className="px-5 py-3">Status</th>
+          <FilterSearch
+            label="Cari ID permintaan, barang, pendonasi, atau penerima"
+            value={search}
+            onChange={setSearch}
+            placeholder="Cari ID permintaan, barang, atau penerima..."
+          />
+        </FilterBar>
+
+        <DataStateBoundary
+          state={effectiveState}
+          loadingLabel="Memuat daftar permintaan barang..."
+          emptyTitle="Tidak ada permintaan pada status ini"
+          emptyDescription="Ubah kata kunci pencarian atau pilih tab status permintaan lain."
+          onEmptyAction={resetFilters}
+          onRetry={() => setViewStateOverride('normal')}
+        >
+          <AdminTableCard
+            footerText={`Menampilkan ${filtered.length} dari ${goodsRequests.length} permintaan`}
+          >
+            <table className="admin-table admin-table--clickable min-w-[900px]">
+              <thead>
+                <tr>
+                  <th scope="col">Barang</th>
+                  <th scope="col">Pendonasi</th>
+                  <th scope="col">Penerima</th>
+                  <th scope="col" className="text-right">
+                    Jumlah
+                  </th>
+                  <th scope="col">Metode</th>
+                  <th scope="col">Tanggal</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((req) => (
+                  <tr
+                    key={req.id}
+                    tabIndex={0}
+                    onClick={() => setSelectedId(req.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') setSelectedId(req.id)
+                    }}
+                  >
+                    <td>
+                      <p className="font-medium">{req.itemName}</p>
+                      <p className="admin-table__sub admin-tabular">{req.id}</p>
+                    </td>
+                    <td className="text-[#616161]">{req.donorName}</td>
+                    <td>{req.recipientName}</td>
+                    <td className="admin-tabular text-right font-medium">{req.quantity}</td>
+                    <td className="text-[#616161]">{req.handoverMethod}</td>
+                    <td className="admin-tabular text-[13px] text-[#616161]">
+                      {req.requestedAt}
+                    </td>
+                    <td>
+                      <StatusBadge status={req.status} />
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F0F3F1] text-[13.5px]">
-                  {filtered.map((req) => (
-                    <tr
-                      key={req.id}
-                      onClick={() => setSelectedId(req.id)}
-                      className="group cursor-pointer transition-colors hover:bg-[#F4F8F6]"
-                    >
-                      <td className="px-5 py-4">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setSelectedId(req.id)
-                          }}
-                          className="text-left focus-visible:underline"
-                        >
-                          <p className="font-medium text-[#111815] group-hover:text-[#06865D]">
-                            {req.itemName}
-                          </p>
-                          <p className="admin-tabular mt-0.5 text-[12px] text-[#5A6861]">
-                            {req.id}
-                          </p>
-                        </button>
-                      </td>
-                      <td className="px-4 py-4 text-[#5A6861]">{req.donorName}</td>
-                      <td className="px-4 py-4 text-[#111815]">{req.recipientName}</td>
-                      <td className="admin-tabular px-4 py-4 text-right font-medium text-[#111815]">
-                        {req.quantity}
-                      </td>
-                      <td className="px-4 py-4 text-[#5A6861]">{req.handoverMethod}</td>
-                      <td className="admin-tabular px-4 py-4 text-[12.5px] text-[#5A6861]">
-                        {req.requestedAt}
-                      </td>
-                      <td className="px-5 py-4">
-                        <StatusBadge status={req.status} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </DataStateBoundary>
-          </div>
-        </AdminTableCard>
+                ))}
+              </tbody>
+            </table>
+          </AdminTableCard>
+        </DataStateBoundary>
       </div>
 
       <SlideOverDrawer
         isOpen={Boolean(selectedReq)}
         onClose={() => setSelectedId(null)}
-        title={selectedReq ? `${selectedReq.id} · ${selectedReq.itemName}` : ''}
-        subtitle={selectedReq ? `Diajukan ${selectedReq.requestedAt}` : ''}
+        title={selectedReq ? selectedReq.itemName : ''}
+        subtitle={selectedReq ? `${selectedReq.id} · Diajukan ${selectedReq.requestedAt}` : ''}
         status={selectedReq?.status}
         hasPrev={selectedIndex > 0}
         hasNext={selectedIndex >= 0 && selectedIndex < filtered.length - 1}
@@ -248,83 +232,80 @@ export default function AdminGoodsRequestsPage() {
         }
         footer={
           selectedReq?.status === 'Disputed' ? (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-[12.5px] font-medium text-[#B42318]">
-                Transaksi dalam sengketa.
-              </p>
-              <button
-                type="button"
-                onClick={() => setDisputeModalOpen(true)}
-                className="min-h-[38px] shrink-0 rounded-[10px] bg-[#06865D] px-4 text-[13.5px] font-semibold text-white hover:bg-[#056B4A]"
-              >
-                Catat Penyelesaian
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setDisputeModalOpen(true)}
+              className="admin-btn admin-btn--sm admin-btn--primary"
+            >
+              Catat Penyelesaian
+            </button>
           ) : undefined
         }
       >
         {selectedReq && (
           <div className="space-y-5">
-            <dl className="grid grid-cols-1 gap-3 rounded-xl border border-[#E6EBE8] bg-[#F8FAF9] p-4 sm:grid-cols-2">
+            <dl className="admin-panel grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
               <div>
-                <dt className="text-[12px] text-[#5A6861]">Pendonasi</dt>
-                <dd className="mt-0.5 text-[13.5px] font-medium text-[#111815]">
+                <dt className="admin-eyebrow">Pendonasi</dt>
+                <dd className="mt-1 text-[14px] font-medium text-black">
                   {selectedReq.donorName}
                 </dd>
               </div>
               <div>
-                <dt className="text-[12px] text-[#5A6861]">Penerima</dt>
-                <dd className="mt-0.5 text-[13.5px] font-medium text-[#111815]">
+                <dt className="admin-eyebrow">Penerima</dt>
+                <dd className="mt-1 text-[14px] font-medium text-black">
                   {selectedReq.recipientName}
                 </dd>
               </div>
               <div>
-                <dt className="text-[12px] text-[#5A6861]">Jumlah</dt>
-                <dd className="admin-tabular mt-0.5 text-[13.5px] font-medium text-[#111815]">
+                <dt className="admin-eyebrow">Jumlah</dt>
+                <dd className="admin-tabular mt-1 text-[14px] font-medium text-black">
                   {selectedReq.quantity} unit/paket
                 </dd>
               </div>
               <div>
-                <dt className="text-[12px] text-[#5A6861]">Metode Penyerahan</dt>
-                <dd className="mt-0.5 text-[13.5px] font-medium text-[#111815]">
+                <dt className="admin-eyebrow">Metode Penyerahan</dt>
+                <dd className="mt-1 text-[14px] font-medium text-black">
                   {selectedReq.handoverMethod}
                 </dd>
               </div>
             </dl>
 
-            <div>
-              <h3 className="text-[13px] font-semibold text-[#111815]">Alasan Permintaan</h3>
-              <p className="mt-1 text-[13.5px] text-[#5A6861]">{selectedReq.reason}</p>
+            <div className="admin-panel px-4 py-3">
+              <p className="admin-eyebrow">Alasan Permintaan</p>
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-black">
+                {selectedReq.reason}
+              </p>
             </div>
 
             {selectedReq.disputeNote && (
-              <div className="rounded-[10px] border border-[#D92D20]/25 bg-[#FFF1F1] p-3.5">
-                <p className="text-[12px] font-semibold text-[#B42318]">Catatan Sengketa</p>
-                <p className="mt-1 text-[13.5px] text-[#111815]">{selectedReq.disputeNote}</p>
+              <div className="rounded-xl border border-[#F5C2C2] bg-[#FFF1F1] px-4 py-3">
+                <p className="admin-eyebrow text-[#B42318]">Catatan Sengketa</p>
+                <p className="mt-1.5 text-[13.5px] text-[#B42318]">
+                  {selectedReq.disputeNote}
+                </p>
               </div>
             )}
 
             {selectedReq.adminResolution && (
-              <div className="rounded-xl border border-[#E6EBE8] border-l-2 border-l-[#06865D] bg-white px-4 py-3">
-                <p className="text-[12px] font-semibold text-[#056B4A]">Hasil Penanganan Admin</p>
-                <p className="mt-1 text-[13.5px] text-[#111815]">{selectedReq.adminResolution}</p>
+              <div className="rounded-xl border border-[#B8EBD9] border-l-2 border-l-[#06865D] bg-white px-4 py-3">
+                <p className="admin-eyebrow text-[#056B4A]">Hasil Penanganan Admin</p>
+                <p className="mt-1.5 text-[13.5px] text-black">{selectedReq.adminResolution}</p>
               </div>
             )}
 
             <div>
-              <h3 className="mb-3 text-[13px] font-semibold text-[#111815]">
-                Riwayat Status
-              </h3>
-              <ol className="space-y-3 border-l border-[#E6EBE8] pl-4">
+              <p className="admin-eyebrow mb-2">Riwayat Status</p>
+              <ol className="space-y-3">
                 {selectedReq.timeline.map((step, idx) => (
-                  <li key={`${step.status}-${idx}`}>
-                    <div className="flex flex-wrap items-center gap-2">
+                  <li key={`${step.status}-${idx}`} className="admin-panel px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <StatusBadge status={step.status} />
-                      <span className="admin-tabular text-[12px] text-[#5A6861]">
+                      <span className="admin-tabular text-[12px] text-[#616161]">
                         {step.timestamp}
                       </span>
                     </div>
-                    <p className="mt-1 text-[13px] text-[#111815]">{step.note}</p>
+                    <p className="mt-1.5 text-[13px] text-black">{step.note}</p>
                   </li>
                 ))}
               </ol>

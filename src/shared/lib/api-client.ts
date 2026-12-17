@@ -291,7 +291,9 @@ export function handleSessionExpired(): void {
   try {
     if (!localStorage.getItem(STORAGE_KEYS.token)) return;
     localStorage.removeItem(STORAGE_KEYS.token);
+    localStorage.removeItem(STORAGE_KEYS.refreshToken);
     localStorage.removeItem(STORAGE_KEYS.user);
+    localStorage.removeItem(STORAGE_KEYS.tokenExpiresAt);
   } catch {
     // Penyimpanan tidak tersedia; tetap teruskan event ke listener.
   }

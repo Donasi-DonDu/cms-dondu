@@ -4,7 +4,9 @@ import { ActionReasonModal } from '@/features/admin/components/ActionReasonModal
 import { AdminShell } from '@/features/admin/components/AdminShell'
 import { AdminTableCard } from '@/features/admin/components/AdminTableCard'
 import { DataStateBoundary } from '@/features/admin/components/DataStateBoundary'
+import { PageHeader } from '@/features/admin/components/PageHeader'
 import { SlideOverDrawer } from '@/features/admin/components/SlideOverDrawer'
+import { StatCard } from '@/features/admin/components/StatCard'
 import { StatusBadge } from '@/features/admin/components/StatusBadge'
 import { UnderlineTabs } from '@/features/admin/components/UnderlineTabs'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
@@ -20,10 +22,21 @@ const WITHDRAWAL_TABS: Array<'Semua' | WithdrawalStatus> = [
   'Rejected',
 ]
 
+const TAB_LABELS: Record<'Semua' | WithdrawalStatus, string> = {
+  Semua: 'Semua',
+  Pending: 'Menunggu',
+  Approved: 'Disetujui',
+  Processing: 'Diproses',
+  Completed: 'Selesai',
+  Rejected: 'Ditolak',
+}
+
 export default function AdminWithdrawalsPage() {
   const {
     withdrawals,
+    settings,
     updateWithdrawalStatus,
+    pushToast,
     viewStateOverride,
     setViewStateOverride,
   } = useAdminSimulation()
@@ -74,7 +87,11 @@ export default function AdminWithdrawalsPage() {
   )
 
   const selected: WithdrawalRequest | null =
-    filtered.find((w) => w.id === selectedId) ?? null
+    withdrawals.find((w) => w.id === selectedId) ?? null
+
+  const priorWithdrawals = selected
+    ? withdrawals.filter((w) => w.fundraiserName === selected.fundraiserName)
+    : []
 
   const effectiveState =
     viewStateOverride !== 'normal'
@@ -84,45 +101,41 @@ export default function AdminWithdrawalsPage() {
         : 'normal'
 
   return (
-    <AdminShell
-      title="Penarikan Dana"
-      subtitle="Klik pengajuan pencairan untuk memeriksa rekening penggalang dan mencatat bukti transfer."
-    >
-      <div className="space-y-4">
-        <div className="admin-hairline-card grid grid-cols-1 divide-y divide-[#E6EBE8] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          <div className="px-5 py-4">
-            <p className="text-[12px] font-medium text-[#5A6861]">Menunggu Verifikasi</p>
-            <p className="admin-tabular mt-1 text-[20px] font-semibold tracking-tight text-[#111815]">
-              {formatRupiah(summary.pendingAmount)}
-            </p>
-            <p className="admin-tabular mt-0.5 text-[12px] text-[#5A6861]">
-              {summary.pendingCount} pengajuan menunggu
-            </p>
-          </div>
-          <div className="px-5 py-4">
-            <p className="text-[12px] font-medium text-[#5A6861]">Sudah Dicairkan</p>
-            <p className="admin-tabular mt-1 text-[20px] font-semibold tracking-tight text-[#056B4A]">
-              {formatRupiah(summary.completedAmount)}
-            </p>
-            <p className="admin-tabular mt-0.5 text-[12px] text-[#5A6861]">
-              {summary.completedCount} pencairan selesai
-            </p>
-          </div>
-          <div className="px-5 py-4">
-            <p className="text-[12px] font-medium text-[#5A6861]">Total Pengajuan</p>
-            <p className="admin-tabular mt-1 text-[20px] font-semibold tracking-tight text-[#111815]">
-              {formatRupiah(summary.totalAmount)}
-            </p>
-            <p className="admin-tabular mt-0.5 text-[12px] text-[#5A6861]">
-              {withdrawals.length} pengajuan tercatat
-            </p>
-          </div>
+    <AdminShell title="Pencairan Dana">
+      <PageHeader
+        title="Pencairan Dana"
+        description="Verifikasi pengajuan pencairan dana penggalang: cocokkan rekening tujuan, setujui, proses transfer, lalu catat bukti transfer sebelum pengajuan ditandai selesai."
+      />
+
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatCard
+            label="Menunggu Verifikasi"
+            value={formatRupiah(summary.pendingAmount)}
+            hint={`${summary.pendingCount} pengajuan menunggu`}
+            accent={summary.pendingCount > 0}
+          />
+          <StatCard
+            label="Sudah Dicairkan"
+            value={formatRupiah(summary.completedAmount)}
+            hint={`${summary.completedCount} pencairan selesai`}
+          />
+          <StatCard
+            label="Total Pengajuan"
+            value={formatRupiah(summary.totalAmount)}
+            hint={`${withdrawals.length} pengajuan tercatat`}
+          />
+          <StatCard
+            label="Batas Minimum"
+            value={formatRupiah(settings.minWithdrawalAmount)}
+            hint="Batas pencairan platform"
+          />
         </div>
 
         <DataStateBoundary
           state={effectiveState}
-          loadingLabel="Memuat pengajuan penarikan dana..."
-          emptyTitle="Tidak ada pengajuan penarikan pada status ini"
+          loadingLabel="Memuat pengajuan pencairan dana..."
+          emptyTitle="Tidak ada pengajuan pada status ini"
           onEmptyAction={() => {
             setStatusFilter('Semua')
             setViewStateOverride('normal')
@@ -132,11 +145,12 @@ export default function AdminWithdrawalsPage() {
           <AdminTableCard
             tabs={
               <UnderlineTabs
+                ariaLabel="Filter status pencairan dana"
                 value={statusFilter}
                 onChange={setStatusFilter}
                 items={WITHDRAWAL_TABS.map((tab) => ({
                   id: tab,
-                  label: tab,
+                  label: TAB_LABELS[tab],
                   count:
                     tab === 'Semua'
                       ? withdrawals.length
@@ -146,63 +160,87 @@ export default function AdminWithdrawalsPage() {
             }
             footerText={`Menampilkan ${filtered.length} pengajuan`}
             footerRight={
-              <span className="admin-tabular font-medium text-[#111815]">
+              <span className="admin-tabular font-semibold text-black">
                 Total terfilter: {formatRupiah(filteredTotal)}
               </span>
             }
           >
-            <table className="w-full min-w-[820px] border-collapse text-left">
+            <table className="admin-table admin-table--clickable min-w-[820px]">
               <thead>
-                <tr className="border-b border-[#E6EBE8] bg-[#F8FAF9]/70 text-[11.5px] font-medium uppercase tracking-wider text-[#5A6861]">
-                  <th className="px-5 py-3">Campaign & Penggalang</th>
-                  <th className="px-4 py-3">Rekening</th>
-                  <th className="px-4 py-3 text-right">Nominal</th>
-                  <th className="px-4 py-3">Diajukan</th>
-                  <th className="px-4 py-3">Status</th>
+                <tr>
+                  <th scope="col">Campaign &amp; Penggalang</th>
+                  <th scope="col">Rekening</th>
+                  <th scope="col" className="text-right">
+                    Nominal
+                  </th>
+                  <th scope="col">Diajukan</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="text-right">
+                    Aksi
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F0F3F1] text-[13.5px]">
+              <tbody>
                 {filtered.map((w) => (
                   <tr
                     key={w.id}
+                    tabIndex={0}
                     onClick={() => {
                       setSelectedId(w.id)
                       setProofRef(w.transferProofRef ?? '')
                     }}
-                    className="group cursor-pointer transition-colors hover:bg-[#F4F8F6]"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        setSelectedId(w.id)
+                        setProofRef(w.transferProofRef ?? '')
+                      }
+                    }}
                   >
-                    <td className="px-5 py-4">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setSelectedId(w.id)
-                          setProofRef(w.transferProofRef ?? '')
-                        }}
-                        className="text-left focus-visible:underline"
-                      >
-                        <p className="font-medium text-[#111815] group-hover:text-[#06865D]">
-                          {w.campaignTitle}
-                        </p>
-                        <p className="admin-tabular text-[12px] text-[#5A6861]">
-                          {w.id} · {w.fundraiserName}
-                        </p>
-                      </button>
+                    <td>
+                      <p className="font-medium">{w.campaignTitle}</p>
+                      <p className="admin-table__sub admin-tabular">
+                        {w.id} · {w.fundraiserName}
+                      </p>
                     </td>
-                    <td className="px-4 py-4">
-                      <p className="text-[#111815]">{w.bankName}</p>
-                      <p className="admin-tabular text-[12px] text-[#5A6861]">
+                    <td>
+                      <p>{w.bankName}</p>
+                      <p className="admin-table__sub admin-tabular">
                         {w.accountNumberMasked} · {w.accountHolder}
                       </p>
                     </td>
-                    <td className="admin-tabular px-4 py-4 text-right font-semibold text-[#056B4A]">
+                    <td className="admin-tabular text-right font-semibold text-[#056B4A]">
                       {formatRupiah(w.amount)}
                     </td>
-                    <td className="admin-tabular px-4 py-4 text-[12.5px] text-[#5A6861]">
-                      {w.requestedAt}
-                    </td>
-                    <td className="px-4 py-4">
+                    <td className="admin-tabular text-[13px] text-[#616161]">{w.requestedAt}</td>
+                    <td>
                       <StatusBadge status={w.status} />
+                    </td>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--sm admin-btn--quiet"
+                          onClick={() => {
+                            setSelectedId(w.id)
+                            setProofRef(w.transferProofRef ?? '')
+                          }}
+                        >
+                          Detail
+                        </button>
+                        {w.status === 'Pending' && (
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn--sm admin-btn--primary"
+                            onClick={() => {
+                              setSelectedId(w.id)
+                              setProofRef(w.transferProofRef ?? '')
+                              setNextModalStatus('Approved')
+                            }}
+                          >
+                            Setujui
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -220,22 +258,22 @@ export default function AdminWithdrawalsPage() {
         status={selected?.status}
         footer={
           selected && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {selected.status === 'Pending' && (
                 <>
                   <button
                     type="button"
-                    onClick={() => setNextModalStatus('Approved')}
-                    className="min-h-[38px] rounded-[10px] bg-[#06865D] px-4 text-[13.5px] font-semibold text-white hover:bg-[#056B4A]"
+                    onClick={() => setNextModalStatus('Rejected')}
+                    className="admin-btn admin-btn--sm admin-btn--danger-quiet"
                   >
-                    Setujui
+                    Tolak
                   </button>
                   <button
                     type="button"
-                    onClick={() => setNextModalStatus('Rejected')}
-                    className="min-h-[38px] rounded-[10px] border border-[#E6EBE8] bg-white px-3.5 text-[13.5px] font-medium text-[#B42318]"
+                    onClick={() => setNextModalStatus('Approved')}
+                    className="admin-btn admin-btn--sm admin-btn--primary"
                   >
-                    Tolak
+                    Setujui
                   </button>
                 </>
               )}
@@ -249,7 +287,7 @@ export default function AdminWithdrawalsPage() {
                       'Pencairan dana masuk proses transfer.',
                     )
                   }
-                  className="min-h-[38px] rounded-[10px] bg-[#1652C7] px-4 text-[13.5px] font-semibold text-white"
+                  className="admin-btn admin-btn--sm admin-btn--secondary"
                 >
                   Proses Transfer
                 </button>
@@ -257,8 +295,14 @@ export default function AdminWithdrawalsPage() {
               {(selected.status === 'Approved' || selected.status === 'Processing') && (
                 <button
                   type="button"
-                  onClick={() => setNextModalStatus('Completed')}
-                  className="min-h-[38px] rounded-[10px] bg-[#06865D] px-4 text-[13.5px] font-semibold text-white hover:bg-[#056B4A]"
+                  onClick={() => {
+                    if (!proofRef.trim()) {
+                      pushToast('error', 'Isi referensi bukti transfer sebelum menandai selesai.')
+                      return
+                    }
+                    setNextModalStatus('Completed')
+                  }}
+                  className="admin-btn admin-btn--sm admin-btn--primary"
                 >
                   Tandai Selesai
                 </button>
@@ -269,35 +313,35 @@ export default function AdminWithdrawalsPage() {
       >
         {selected && (
           <div className="space-y-5">
-            <dl className="grid gap-3 rounded-xl border border-[#E6EBE8] bg-[#F8FAF9] p-4 sm:grid-cols-2">
+            <dl className="admin-panel grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
               <div>
-                <dt className="text-[12px] text-[#5A6861]">Penggalang</dt>
-                <dd className="mt-0.5 text-[13.5px] font-medium text-[#111815]">
+                <dt className="admin-eyebrow">Penggalang</dt>
+                <dd className="mt-1 text-[14px] font-medium text-black">
                   {selected.fundraiserName}
                 </dd>
               </div>
               <div>
-                <dt className="text-[12px] text-[#5A6861]">Campaign</dt>
-                <dd className="mt-0.5 text-[13.5px] font-medium text-[#111815]">
+                <dt className="admin-eyebrow">Campaign</dt>
+                <dd className="mt-1 text-[14px] font-medium text-black">
                   {selected.campaignTitle}
                 </dd>
               </div>
               <div>
-                <dt className="text-[12px] text-[#5A6861]">Rekening Tujuan</dt>
-                <dd className="admin-tabular mt-0.5 text-[13.5px] font-medium text-[#111815]">
+                <dt className="admin-eyebrow">Rekening Tujuan</dt>
+                <dd className="admin-tabular mt-1 text-[14px] font-medium text-black">
                   {selected.bankName} · {selected.accountNumberMasked}
                 </dd>
               </div>
               <div>
-                <dt className="text-[12px] text-[#5A6861]">Pemilik Rekening</dt>
-                <dd className="mt-0.5 text-[13.5px] font-medium text-[#111815]">
+                <dt className="admin-eyebrow">Pemilik Rekening</dt>
+                <dd className="mt-1 text-[14px] font-medium text-black">
                   {selected.accountHolder}
                 </dd>
               </div>
             </dl>
 
             <div>
-              <label htmlFor="proof-ref" className="mb-1.5 block text-[13px] font-medium text-[#111815]">
+              <label htmlFor="proof-ref" className="admin-field-label">
                 Referensi Bukti Transfer
               </label>
               <input
@@ -306,16 +350,41 @@ export default function AdminWithdrawalsPage() {
                 value={proofRef}
                 onChange={(e) => setProofRef(e.target.value)}
                 placeholder="Contoh: TRF-MND-20261214-001"
-                className="h-[42px] w-full rounded-[10px] border border-[#E6EBE8] px-3.5 text-[13.5px] text-[#111815] placeholder:text-[#8C9992] focus:border-[#06865D] focus:outline-none"
+                className="admin-input"
               />
+              <p className="admin-field-hint">
+                Wajib diisi saat menandai pengajuan sebagai selesai.
+              </p>
             </div>
 
             {selected.adminNote && (
-              <div className="rounded-xl border border-[#E6EBE8] bg-[#F8FAF9] p-4">
-                <p className="text-[12px] font-medium text-[#5A6861]">Catatan Admin</p>
-                <p className="mt-1 text-[13.5px] text-[#111815]">{selected.adminNote}</p>
+              <div className="admin-panel px-4 py-3">
+                <p className="admin-eyebrow">Catatan Admin</p>
+                <p className="mt-1.5 text-[13.5px] text-black">{selected.adminNote}</p>
               </div>
             )}
+
+            <div>
+              <p className="admin-eyebrow mb-2">Riwayat Pencairan Penggalang Ini</p>
+              <ul className="divide-y divide-[#F0F0F0] rounded-xl border border-[#E6E6E6]">
+                {priorWithdrawals.map((w) => (
+                  <li
+                    key={w.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-[13.5px] font-medium text-black">
+                        {formatRupiah(w.amount)}
+                      </p>
+                      <p className="admin-table__sub admin-tabular">
+                        {w.id} · {w.requestedAt}
+                      </p>
+                    </div>
+                    <StatusBadge status={w.status} />
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         )}
       </SlideOverDrawer>
@@ -323,13 +392,29 @@ export default function AdminWithdrawalsPage() {
       <ActionReasonModal
         isOpen={Boolean(nextModalStatus && selected)}
         onClose={() => setNextModalStatus(null)}
-        title={`Konfirmasi Status ${nextModalStatus ?? ''}`}
+        title={
+          nextModalStatus === 'Approved'
+            ? 'Setujui Pencairan Dana'
+            : nextModalStatus === 'Rejected'
+              ? 'Tolak Pencairan Dana'
+              : nextModalStatus === 'Completed'
+                ? 'Tandai Pencairan Selesai'
+                : 'Proses Transfer Pencairan'
+        }
         description={
           selected
             ? `${selected.id} sebesar ${formatRupiah(selected.amount)} ke ${selected.bankName}`
             : ''
         }
-        confirmLabel="Simpan"
+        confirmLabel={
+          nextModalStatus === 'Approved'
+            ? 'Setujui'
+            : nextModalStatus === 'Rejected'
+              ? 'Tolak'
+              : nextModalStatus === 'Completed'
+                ? 'Tandai Selesai'
+                : 'Proses Transfer'
+        }
         tone={nextModalStatus === 'Rejected' ? 'danger' : 'primary'}
         requireReason={nextModalStatus === 'Rejected'}
         onConfirm={(note) => {

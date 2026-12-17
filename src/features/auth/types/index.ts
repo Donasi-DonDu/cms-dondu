@@ -54,12 +54,20 @@ export interface RegisteredUser {
   role: string;
 }
 
+/** Pasangan token yang dikembalikan `POST /login` dan Google exchange. */
+export interface TokenPair {
+  token: string;
+  expires_at?: string;
+  refresh_token?: string;
+  refresh_expires_at?: string;
+}
+
 // ---- Bentuk respons tiap endpoint (dokumentasi AUTH API DonDu) ----
 
-export type LoginResponse = ApiResponse<AuthUser & { token: string }>;
+export type LoginResponse = ApiResponse<AuthUser & TokenPair>;
 
 /** Respons POST /api/auth/google/exchange — kode sekali pakai ditukar menjadi token. */
-export type GoogleExchangeResponse = ApiResponse<AuthUser & { token: string }>;
+export type GoogleExchangeResponse = ApiResponse<AuthUser & TokenPair>;
 export type LogoutResponse = ApiResponse<null>;
 export type RegisterResponse = ApiResponse<RegisteredUser>;
 

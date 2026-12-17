@@ -12,7 +12,12 @@ import {
 } from "@/shared/lib/api-client";
 import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
-import { getStoredAuthUser, type StoredAuthUser } from "@/shared/lib/auth";
+import {
+  clearStoredSession,
+  getStoredAuthUser,
+  getStoredRefreshToken,
+  type StoredAuthUser,
+} from "@/shared/lib/auth";
 import {
   clearSearchHistory,
   getSearchHistory,
@@ -425,17 +430,17 @@ export function SiteNavbar({
 
   const handleLogout = async () => {
     const token = localStorage.getItem(STORAGE_KEYS.token);
+    const refreshToken = getStoredRefreshToken();
 
     setIsMenuOpen(false);
     setOpenMenu(null);
 
     try {
-      if (token) await logout(token);
+      if (token) await logout(token, refreshToken);
     } catch {
       // Sesi tetap dibersihkan secara lokal.
     } finally {
-      localStorage.removeItem(STORAGE_KEYS.token);
-      localStorage.removeItem(STORAGE_KEYS.user);
+      clearStoredSession();
       setAuthUser(null);
       navigate("/");
     }

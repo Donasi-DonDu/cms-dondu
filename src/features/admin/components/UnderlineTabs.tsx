@@ -1,5 +1,6 @@
 /**
- * Tab garis bawah minimalis untuk menggantikan barisan tombol kapsul di atas tabel.
+ * Tab garis bawah untuk membagi status di dalam satu halaman.
+ * Item aktif memakai teks emerald + garis 2px, tanpa kapsul tebal.
  */
 export interface UnderlineTabItem<T extends string> {
   id: T
@@ -11,15 +12,18 @@ export function UnderlineTabs<T extends string>({
   items,
   value,
   onChange,
+  ariaLabel,
 }: {
   items: Array<UnderlineTabItem<T>>
   value: T
   onChange: (next: T) => void
+  ariaLabel?: string
 }) {
   return (
     <div
       role="tablist"
-      className="admin-scroll flex items-center gap-5 overflow-x-auto border-b border-[#E6EBE8]"
+      aria-label={ariaLabel}
+      className="admin-scroll flex items-center gap-5 overflow-x-auto border-b border-[#F0F0F0]"
     >
       {items.map((item) => {
         const active = value === item.id
@@ -30,27 +34,11 @@ export function UnderlineTabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.id)}
-            className={`relative flex min-h-[42px] shrink-0 items-center gap-1.5 pb-2.5 text-[13.5px] transition-colors ${
-              active
-                ? 'font-semibold text-[#06865D]'
-                : 'font-medium text-[#5A6861] hover:text-[#111815]'
-            }`}
+            className={`admin-tab shrink-0 ${active ? 'admin-tab--active' : ''}`}
           >
             <span>{item.label}</span>
             {typeof item.count === 'number' && (
-              <span
-                className={`admin-tabular text-[12px] ${
-                  active ? 'text-[#056B4A]' : 'text-[#8C9992]'
-                }`}
-              >
-                {item.count}
-              </span>
-            )}
-            {active && (
-              <span
-                aria-hidden="true"
-                className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-[#06865D]"
-              />
+              <span className="admin-tab-count">{item.count}</span>
             )}
           </button>
         )

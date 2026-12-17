@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import AuthModal from "@/features/auth/components/AuthModal";
@@ -15,7 +15,11 @@ import {
   type FieldErrors,
 } from "@/features/auth/validation";
 import { getApiFieldErrors } from "@/shared/lib/api-client";
-import { persistAuthSession } from "@/shared/lib/auth";
+import {
+  getStoredAuthUser,
+  persistAuthSession,
+} from "@/shared/lib/auth";
+import { STORAGE_KEYS } from "@/shared/constants/storage";
 
 import "@/features/auth/styles/auth.css";
 
@@ -35,17 +39,38 @@ export default function LoginPage() {
   const [modalNotice, setModalNotice] = useState<string | null>(null);
 
   // Pesan sukses (mis. setelah registrasi) atau rute asal dikirim lewat state.
+  // AdminGate mengirim rute asal /admin/... supaya pengguna kembali ke sana
+  // setelah berhasil masuk.
   const locationState = location.state as {
     notice?: string;
     from?: string;
   } | null;
   const notice = modalNotice ?? locationState?.notice ?? null;
-  const redirectTarget =
+  const requestedFrom =
     locationState?.from &&
     locationState.from.startsWith("/") &&
     !locationState.from.startsWith("//")
       ? locationState.from
-      : "/";
+      : null;
+
+  // Pengguna yang sudah masuk tidak perlu melihat form login lagi: langsung
+  // dilanjutkan ke rute asal, atau ke dashboard Admin / beranda sesuai peran.
+  useEffect(() => {
+    const token = localStorage.getItem(STORAGE_KEYS.token);
+    const user = getStoredAuthUser();
+    if (!token || !user) return;
+
+    const isAdmin = user.role === "admin";
+    const wantsAdmin =
+      requestedFrom === "/admin" ||
+      (requestedFrom?.startsWith("/admin/") ?? false);
+
+    // Akun non-admin tidak dikirim balik ke /admin agar tidak berputar dengan
+    // AdminGate; ia tetap di halaman login dengan pesan penolakan.
+    if (wantsAdmin && !isAdmin) return;
+
+    navigate(requestedFrom ?? (isAdmin ? "/admin" : "/"), { replace: true });
+  }, [navigate, requestedFrom]);
 
   const clearFieldError = (field: "email" | "password") => {
     setFormError(null);
@@ -71,16 +96,24 @@ export default function LoginPage() {
     try {
       const response = await login({ email: email.trim(), password });
 
-      persistAuthSession(response.data.token, {
-        id: response.data.id,
-        username: response.data.username,
-        name: response.data.name,
-        email: response.data.email,
-        role: response.data.role,
-        is_fundraiser: response.data.is_fundraiser,
-      });
+      persistAuthSession(
+        response.data.token,
+        {
+          id: response.data.id,
+          username: response.data.username,
+          name: response.data.name,
+          email: response.data.email,
+          role: response.data.role,
+          is_fundraiser: response.data.is_fundraiser,
+        },
+        response.data.refresh_token,
+      );
 
-      navigate(redirectTarget, { replace: true });
+      // Tanpa rute asal, akun admin langsung ke dashboard Admin dan
+      // pengguna biasa ke beranda.
+      const target =
+        requestedFrom ?? (response.data.role === "admin" ? "/admin" : "/");
+      navigate(target, { replace: true });
     } catch (error) {
       const apiFields = getApiFieldErrors(error);
       const nextFieldErrors: FieldErrors<"email" | "password"> = {

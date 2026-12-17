@@ -1,47 +1,48 @@
 /**
- * Indikator status tenang (titik 6px + teks kontras WCAG AA),
- * menggantikan kotak warna tebal agar tabel tetap bersih dan mudah dipindai.
+ * Status Badge DonDu: pil warna lembut dengan titik 6px dan teks kontras WCAG AA.
+ * Lima keluarga warna resmi (DESIGN.md bagian 7), tidak ada warna status baru.
  */
 
 type BadgeTone = 'emerald' | 'amber' | 'orange' | 'red' | 'blue' | 'neutral'
 
-const TONE_STYLES: Record<BadgeTone, { text: string; dot: string }> = {
-  emerald: { text: '#056B4A', dot: '#06865D' },
-  amber: { text: '#945B00', dot: '#D98A00' },
-  orange: { text: '#B54103', dot: '#E8590C' },
-  red: { text: '#B42318', dot: '#D92D20' },
-  blue: { text: '#1652C7', dot: '#1C64F2' },
-  neutral: { text: '#5A6861', dot: '#8C9992' },
+const TONE_STYLES: Record<BadgeTone, { text: string; dot: string; bg: string }> = {
+  emerald: { text: '#056B4A', dot: '#06865D', bg: '#EEFFFA' },
+  amber: { text: '#945B00', dot: '#D98A00', bg: '#FFF7E0' },
+  orange: { text: '#B54103', dot: '#E8590C', bg: '#FFF1E6' },
+  red: { text: '#B42318', dot: '#D92D20', bg: '#FFF1F1' },
+  blue: { text: '#1652C7', dot: '#1C64F2', bg: '#EAF1FF' },
+  neutral: { text: '#616161', dot: '#9E9E9E', bg: '#EFEFEF' },
 }
 
 const STATUS_TONE_MAP: Record<string, { tone: BadgeTone; label?: string }> = {
-  Available: { tone: 'emerald', label: 'Available' },
-  Approved: { tone: 'emerald', label: 'Approved' },
-  Completed: { tone: 'emerald', label: 'Completed' },
-  Resolved: { tone: 'emerald', label: 'Resolved' },
+  Available: { tone: 'emerald', label: 'Tampil' },
+  Approved: { tone: 'emerald', label: 'Disetujui' },
+  Completed: { tone: 'emerald', label: 'Selesai' },
+  Resolved: { tone: 'emerald', label: 'Selesai' },
   Aktif: { tone: 'emerald', label: 'Aktif' },
-  Success: { tone: 'emerald', label: 'Success' },
+  Success: { tone: 'emerald', label: 'Berhasil' },
   Terverifikasi: { tone: 'emerald', label: 'Terverifikasi' },
 
-  Pending: { tone: 'amber', label: 'Pending' },
+  Pending: { tone: 'amber', label: 'Menunggu' },
   'Menunggu Verifikasi': { tone: 'amber', label: 'Menunggu Verifikasi' },
 
-  Revision: { tone: 'orange', label: 'Revision' },
+  Revision: { tone: 'orange', label: 'Perlu Revisi' },
   'Perlu Revisi': { tone: 'orange', label: 'Perlu Revisi' },
-  'In Review': { tone: 'orange', label: 'In Review' },
+  'In Review': { tone: 'orange', label: 'Sedang Ditangani' },
 
-  'In Handover': { tone: 'blue', label: 'In Handover' },
-  Processing: { tone: 'blue', label: 'Processing' },
+  'In Handover': { tone: 'blue', label: 'Penyerahan' },
+  Processing: { tone: 'blue', label: 'Diproses' },
 
-  Rejected: { tone: 'red', label: 'Rejected' },
-  Disputed: { tone: 'red', label: 'Disputed' },
-  Failed: { tone: 'red', label: 'Failed' },
+  Rejected: { tone: 'red', label: 'Ditolak' },
+  Disputed: { tone: 'red', label: 'Sengketa' },
+  Failed: { tone: 'red', label: 'Gagal' },
+  Diblokir: { tone: 'red', label: 'Diblokir' },
 
-  Inactive: { tone: 'neutral', label: 'Inactive' },
-  Archived: { tone: 'neutral', label: 'Archived' },
-  Cancelled: { tone: 'neutral', label: 'Cancelled' },
+  Inactive: { tone: 'neutral', label: 'Nonaktif' },
+  Archived: { tone: 'neutral', label: 'Arsip' },
+  Cancelled: { tone: 'neutral', label: 'Dibatalkan' },
   Nonaktif: { tone: 'neutral', label: 'Nonaktif' },
-  Draft: { tone: 'neutral', label: 'Draft' },
+  Draft: { tone: 'neutral', label: 'Draf' },
 }
 
 export function StatusBadge({
@@ -56,11 +57,11 @@ export function StatusBadge({
 
   return (
     <span
-      className="inline-flex items-center gap-2 text-[13px] font-medium whitespace-nowrap"
-      style={{ color: palette.text }}
+      className="admin-badge"
+      style={{ backgroundColor: palette.bg, color: palette.text }}
     >
       <span
-        className="h-1.5 w-1.5 rounded-full shrink-0"
+        className="admin-badge__dot"
         style={{ backgroundColor: palette.dot }}
         aria-hidden="true"
       />
