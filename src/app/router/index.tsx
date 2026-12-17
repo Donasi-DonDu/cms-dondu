@@ -55,6 +55,9 @@ const MyCampaignMonitoringPage = lazy(
 const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage"));
 const RegisterPage = lazy(() => import("@/features/auth/pages/RegisterPage"));
 const GoogleCallbackPage = lazy(() => import("@/features/auth/pages/GoogleCallbackPage"));
+const GoogleCompleteRegistrationPage = lazy(
+  () => import("@/features/auth/pages/GoogleCompleteRegistrationPage"),
+);
 
 const AdminDashboardPage = lazy(() => import("@/features/admin/pages/AdminDashboardPage"));
 const AdminGoodsListPage = lazy(() => import("@/features/admin/pages/AdminGoodsListPage"));
@@ -157,6 +160,10 @@ export function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
+      <Route
+        path="/auth/google/complete-registration"
+        element={<GoogleCompleteRegistrationPage />}
+      />
 
       {/* Admin Dashboard Routes */}
       <Route

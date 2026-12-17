@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { exchangeGoogleCode } from "@/features/auth/api";
+import { savePendingGoogleRegistration } from "@/features/auth/utils/googleRegistration";
 import { ApiError, formatError } from "@/shared/lib/api-client";
 import { persistAuthSession } from "@/shared/lib/auth";
 
@@ -74,6 +75,20 @@ export default function GoogleCallbackPage() {
     exchangeGoogleCode(code)
       .then((response) => {
         const data = response.data;
+
+        if ("requires_registration" in data && data.requires_registration) {
+          const pendingRegistration = {
+            registration_token: data.registration_token,
+            email: data.email,
+            name: data.name,
+          };
+          savePendingGoogleRegistration(pendingRegistration);
+          navigate("/auth/google/complete-registration", {
+            replace: true,
+            state: pendingRegistration,
+          });
+          return;
+        }
 
         persistAuthSession(
           data.token,
