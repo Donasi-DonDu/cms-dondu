@@ -54,20 +54,25 @@ export interface RegisteredUser {
   role: string;
 }
 
-// ---- Bentuk respons tiap endpoint (dokumentasi AUTH API DonDu) ----
-
-export type LoginResponse = ApiResponse<AuthUser & { token: string }>;
-
-/** Respons user lama pada POST /api/auth/google/exchange atau /complete-registration. */
-export type GoogleExchangeAuthenticatedData = AuthUser & {
-  fundraiser_status?: string;
+/** Pasangan token yang dikembalikan `POST /login` dan Google exchange. */
+export interface TokenPair {
   token: string;
-  token_type?: string;
   expires_at?: string;
   refresh_token?: string;
   refresh_expires_at?: string;
-  requires_registration?: false;
-};
+}
+
+// ---- Bentuk respons tiap endpoint (dokumentasi AUTH API DonDu) ----
+
+export type LoginResponse = ApiResponse<AuthUser & TokenPair>;
+
+/** Respons user lama pada POST /api/auth/google/exchange atau /complete-registration. */
+export type GoogleExchangeAuthenticatedData = AuthUser &
+  TokenPair & {
+    fundraiser_status?: string;
+    token_type?: string;
+    requires_registration?: false;
+  };
 
 /** Respons user baru pada POST /api/auth/google/exchange yang perlu melengkapi data diri. */
 export interface GoogleExchangeRegistrationData {

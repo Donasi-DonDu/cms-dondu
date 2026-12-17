@@ -59,7 +59,6 @@ const GoogleCompleteRegistrationPage = lazy(
   () => import("@/features/auth/pages/GoogleCompleteRegistrationPage"),
 );
 
-const AdminLoginPage = lazy(() => import("@/features/admin/pages/AdminLoginPage"));
 const AdminDashboardPage = lazy(() => import("@/features/admin/pages/AdminDashboardPage"));
 const AdminGoodsListPage = lazy(() => import("@/features/admin/pages/AdminGoodsListPage"));
 const AdminCategoriesPage = lazy(() => import("@/features/admin/pages/AdminCategoriesPage"));
@@ -68,7 +67,15 @@ const AdminCampaignsPage = lazy(() => import("@/features/admin/pages/AdminCampai
 const AdminUsersPage = lazy(() => import("@/features/admin/pages/AdminUsersPage"));
 const AdminMoneyDonationsPage = lazy(() => import("@/features/admin/pages/AdminMoneyDonationsPage"));
 const AdminWithdrawalsPage = lazy(() => import("@/features/admin/pages/AdminWithdrawalsPage"));
-const AdminReportsPage = lazy(() => import("@/features/admin/pages/AdminReportsPage"));
+const AdminUserReportsPage = lazy(() => import("@/features/admin/pages/AdminUserReportsPage"));
+const AdminTransparencyPage = lazy(() => import("@/features/admin/pages/AdminTransparencyPage"));
+const AdminFundraiserVerificationPage = lazy(
+  () => import("@/features/admin/pages/AdminFundraiserVerificationPage"),
+);
+const AdminGoodsModerationPage = lazy(
+  () => import("@/features/admin/pages/AdminGoodsModerationPage"),
+);
+const AdminProfilePage = lazy(() => import("@/features/admin/pages/AdminProfilePage"));
 const AdminNotificationsPage = lazy(() => import("@/features/admin/pages/AdminNotificationsPage"));
 const AdminActivityLogsPage = lazy(() => import("@/features/admin/pages/AdminActivityLogsPage"));
 const AdminSettingsPage = lazy(() => import("@/features/admin/pages/AdminSettingsPage"));
@@ -159,7 +166,6 @@ export function AppRoutes() {
       />
 
       {/* Admin Dashboard Routes */}
-      <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route
         path="/admin"
         element={
@@ -171,17 +177,28 @@ export function AppRoutes() {
         }
       >
         <Route index element={<AdminDashboardPage />} />
+        <Route path="pengguna" element={<AdminUsersPage />} />
+        <Route path="penggalang-dana" element={<AdminFundraiserVerificationPage />} />
+        <Route path="campaign" element={<AdminCampaignsPage />} />
         <Route path="barang" element={<AdminGoodsListPage />} />
+        <Route path="barang/moderasi" element={<AdminGoodsModerationPage />} />
         <Route path="barang/kategori" element={<AdminCategoriesPage />} />
         <Route path="permintaan-barang" element={<AdminGoodsRequestsPage />} />
-        <Route path="campaign" element={<AdminCampaignsPage />} />
-        <Route path="pengguna" element={<AdminUsersPage />} />
         <Route path="donasi-uang" element={<AdminMoneyDonationsPage />} />
-        <Route path="penarikan-dana" element={<AdminWithdrawalsPage />} />
-        <Route path="laporan" element={<AdminReportsPage />} />
+        <Route path="pencairan-dana" element={<AdminWithdrawalsPage />} />
+        <Route path="laporan-pengguna" element={<AdminUserReportsPage />} />
+        <Route path="transparansi" element={<AdminTransparencyPage />} />
         <Route path="notifikasi" element={<AdminNotificationsPage />} />
-        <Route path="log-aktivitas" element={<AdminActivityLogsPage />} />
+        <Route path="profil" element={<AdminProfilePage />} />
         <Route path="pengaturan" element={<AdminSettingsPage />} />
+        <Route path="log-aktivitas" element={<AdminActivityLogsPage />} />
+
+        {/* Rute lama dialihkan agar tautan tersimpan tetap berfungsi. */}
+        <Route
+          path="penarikan-dana"
+          element={<Navigate to="/admin/pencairan-dana" replace />}
+        />
+        <Route path="laporan" element={<Navigate to="/admin/laporan-pengguna" replace />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

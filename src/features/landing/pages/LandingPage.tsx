@@ -9,6 +9,8 @@ import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
 import { SiteNavbar } from "@/app/layouts/SiteNavbar";
 import { SiteFooter } from "@/app/layouts/SiteFooter";
 
+import { SessionNoticeBanner } from "@/features/landing/components/SessionNoticeBanner";
+
 import { HeroSection } from "@/features/landing/components/HeroSection";
 import { CampaignSection } from "@/features/landing/components/CampaignSection";
 import { DonationInfoSection } from "@/features/landing/components/DonationInfoSection";
@@ -22,7 +24,17 @@ import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModa
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, state } = useLocation();
+
+  /**
+   * Rute asal dari `location.state` (halaman yang terbuka saat sesi
+   * berakhir), diteruskan ke `/login` agar pengguna kembali ke sana
+   * setelah masuk lagi.
+   */
+  const returnTo =
+    typeof (state as { from?: unknown } | null)?.from === "string"
+      ? (state as { from: string }).from
+      : undefined;
 
   const [query, setQuery] = useState("");
 
@@ -49,9 +61,11 @@ export default function LandingPage() {
 
   const openAuth = useCallback(
     (mode: AuthMode) => {
-      navigate(mode === "login" ? "/login" : "/register");
+      navigate(mode === "login" ? "/login" : "/register", {
+        state: returnTo ? { from: returnTo } : undefined,
+      });
     },
-    [navigate],
+    [navigate, returnTo],
   );
 
   return (
@@ -68,6 +82,8 @@ export default function LandingPage() {
         onQueryChange={setQuery}
         containerClassName="container-x"
       />
+
+      <SessionNoticeBanner />
 
       <main id="konten-utama">
         <HeroSection />

@@ -8,15 +8,16 @@ export interface AdminSessionUser {
   name: string
   email: string
   role: 'admin'
-  isSimulation: boolean
 }
 
 /**
- * Membersihkan token simulasi lama jika masih tersisa di `dondu_token`
- * agar tidak memicu heartbeat 401 pada SessionWatchdog global.
+ * Membersihkan jejak sesi simulasi Admin lama: kunci `dondu_admin_sim_session`
+ * dan token `sim-admin-token` yang masih tersisa di `dondu_token`.
+ * Tanpa pembersihan ini, /admin masih bisa dibuka lewat localStorage tanpa login.
  */
-function clearLegacySimToken(): void {
+function clearLegacySimulation(): void {
   try {
+    localStorage.removeItem(SIM_ADMIN_STORAGE_KEY)
     if (localStorage.getItem(STORAGE_KEYS.token) === LEGACY_SIM_TOKEN) {
       localStorage.removeItem(STORAGE_KEYS.token)
       localStorage.removeItem(STORAGE_KEYS.user)
@@ -27,66 +28,31 @@ function clearLegacySimToken(): void {
   }
 }
 
-export function startSimulatedAdminSession(): void {
-  clearLegacySimToken()
-  try {
-    localStorage.setItem(
-      SIM_ADMIN_STORAGE_KEY,
-      JSON.stringify({
-        name: 'Admin Utama DonDu',
-        email: 'admin@dondu.id',
-        role: 'admin',
-        isSimulation: true,
-      }),
-    )
-  } catch {
-    // Abaikan jika penyimpanan lokal tidak tersedia.
-  }
-}
-
 export function clearAdminSession(): void {
-  clearLegacySimToken()
+  clearLegacySimulation()
   try {
-    localStorage.removeItem(SIM_ADMIN_STORAGE_KEY)
-    const user = getStoredAuthUser()
-    if (user?.role === 'admin') {
-      localStorage.removeItem(STORAGE_KEYS.token)
-      localStorage.removeItem(STORAGE_KEYS.user)
-      localStorage.removeItem(STORAGE_KEYS.tokenExpiresAt)
-    }
+    localStorage.removeItem(STORAGE_KEYS.token)
+    localStorage.removeItem(STORAGE_KEYS.refreshToken)
+    localStorage.removeItem(STORAGE_KEYS.user)
+    localStorage.removeItem(STORAGE_KEYS.tokenExpiresAt)
   } catch {
     // Abaikan jika penyimpanan lokal tidak tersedia.
   }
 }
 
+/**
+ * Sesi Admin yang sah hanya berasal dari login backend dengan `role === 'admin'`.
+ * Tidak ada pintu masuk lain.
+ */
 export function getActiveAdminSession(): AdminSessionUser | null {
-  clearLegacySimToken()
+  clearLegacySimulation()
 
   const realUser = getStoredAuthUser()
-  if (realUser?.role === 'admin') {
-    return {
-      name: realUser.name,
-      email: realUser.email ?? 'admin@dondu.id',
-      role: 'admin',
-      isSimulation: false,
-    }
-  }
+  if (realUser?.role !== 'admin') return null
 
-  try {
-    const raw = localStorage.getItem(SIM_ADMIN_STORAGE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<AdminSessionUser>
-    if (parsed.role === 'admin') {
-      return {
-        name: parsed.name ?? 'Admin Utama DonDu',
-        email: parsed.email ?? 'admin@dondu.id',
-        role: 'admin',
-        isSimulation: true,
-      }
-    }
-  } catch {
-    // Abaikan JSON korup.
+  return {
+    name: realUser.name,
+    email: realUser.email ?? 'admin@dondu.id',
+    role: 'admin',
   }
-
-  return null
 }

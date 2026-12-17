@@ -26,12 +26,13 @@ import type {
   MoneyTransaction,
   ReportStatus,
   UsageReportItem,
+  UserAccountStatus,
   ViewDataState,
   WithdrawalRequest,
   WithdrawalStatus,
 } from '@/features/admin/types/admin'
 
-const STORAGE_KEY = 'dondu_admin_simulation_v1'
+const STORAGE_KEY = 'dondu_admin_simulation_v2'
 
 export interface AdminToast {
   id: string
@@ -117,9 +118,37 @@ function createInitialState(): AdminSimulationState {
         status: 'Nonaktif',
         isFundraiser: false,
         statusReason: 'Terindikasi mengunggah foto barang yang tidak sesuai kondisi asli.',
+        statusHistory: [
+          { status: 'Aktif', timestamp: '2026-11-22 08:00', note: 'Akun terdaftar dan aktif.', by: 'Sistem' },
+          {
+            status: 'Nonaktif',
+            timestamp: '2026-12-06 13:25',
+            note: 'Terindikasi mengunggah foto barang yang tidak sesuai kondisi asli.',
+            by: 'Admin Utama DonDu',
+          },
+        ],
       },
     ],
     fundraiserApps: [
+      {
+        id: 'FND-102',
+        userId: 'USR-001',
+        applicantName: 'Raka Pratama',
+        email: 'raka.pratama@simulasi.dondu.id',
+        nikMasked: '3573••••••••0091',
+        bankName: 'Bank BRI',
+        bankAccountMasked: '0091••••••2277',
+        accountHolder: 'Raka Pratama',
+        organizationType: 'Perorangan',
+        submittedAt: '2026-12-13 14:05',
+        agreedTerms: true,
+        status: 'Pending',
+        ktpLabel: 'Foto KTP (2 sisi, terbaca)',
+        faceCheckLabel: 'Verifikasi wajah lulus 1 kali',
+        statusHistory: [
+          { status: 'Pending', timestamp: '2026-12-13 14:05', note: 'Pengajuan dikirim dan menunggu pemeriksaan Admin.', by: 'Pemohon' },
+        ],
+      },
       {
         id: 'FND-101',
         userId: 'USR-002',
@@ -133,6 +162,11 @@ function createInitialState(): AdminSimulationState {
         submittedAt: '2026-12-12 09:30',
         agreedTerms: true,
         status: 'Pending',
+        ktpLabel: 'Foto KTP (2 sisi, terbaca)',
+        faceCheckLabel: 'Verifikasi wajah lulus 2 kali percobaan',
+        statusHistory: [
+          { status: 'Pending', timestamp: '2026-12-12 09:30', note: 'Pengajuan dikirim dan menunggu pemeriksaan Admin.', by: 'Pemohon' },
+        ],
       },
       {
         id: 'FND-100',
@@ -148,17 +182,49 @@ function createInitialState(): AdminSimulationState {
         agreedTerms: true,
         status: 'Approved',
         adminNote: 'Identitas KTP dan rekening organisasi terverifikasi.',
+        ktpLabel: 'Foto KTP penanggung jawab + NPWP lembaga',
+        faceCheckLabel: 'Verifikasi wajah lulus',
+        statusHistory: [
+          { status: 'Pending', timestamp: '2026-11-18 14:15', note: 'Pengajuan dikirim.', by: 'Pemohon' },
+          { status: 'Approved', timestamp: '2026-11-19 10:02', note: 'Identitas KTP dan rekening organisasi terverifikasi.', by: 'Admin Utama DonDu' },
+        ],
+      },
+      {
+        id: 'FND-099',
+        userId: 'USR-004',
+        applicantName: 'Bima Wijaya',
+        email: 'bima.wijaya@simulasi.dondu.id',
+        nikMasked: '3579••••••••0310',
+        bankName: 'Bank Danamon',
+        bankAccountMasked: '0310••••••5512',
+        accountHolder: 'Bima Wijaya',
+        organizationType: 'Perorangan',
+        submittedAt: '2026-12-02 16:40',
+        agreedTerms: true,
+        status: 'Rejected',
+        adminNote: 'Foto KTP buram dan nama pemilik rekening tidak sesuai dengan data diri.',
+        ktpLabel: 'Foto KTP (sisi depan, buram)',
+        faceCheckLabel: 'Verifikasi wajah gagal 3 kali',
+        statusHistory: [
+          { status: 'Pending', timestamp: '2026-12-02 16:40', note: 'Pengajuan dikirim.', by: 'Pemohon' },
+          { status: 'Rejected', timestamp: '2026-12-03 09:15', note: 'Foto KTP buram dan nama pemilik rekening tidak sesuai.', by: 'Admin Utama DonDu' },
+        ],
       },
     ],
     categories: [
-      { id: 'CAT-01', name: 'Pakaian', description: 'Pakaian layak pakai anak hingga dewasa', itemCount: 2, active: true, updatedAt: '2026-12-01' },
-      { id: 'CAT-02', name: 'Makanan dan Kebutuhan Pokok', description: 'Sembako kemasan tertutup dan tahan simpan', itemCount: 1, active: true, updatedAt: '2026-12-01' },
-      { id: 'CAT-03', name: 'Buku dan Alat Tulis', description: 'Buku pelajaran, bacaan anak, serta perlengkapan sekolah', itemCount: 1, active: true, updatedAt: '2026-12-02' },
-      { id: 'CAT-04', name: 'Elektronik', description: 'Perangkat belajar atau rumah tangga berfungsi normal', itemCount: 1, active: true, updatedAt: '2026-12-04' },
-      { id: 'CAT-05', name: 'Perlengkapan Rumah Tangga', description: 'Alat masak, selimut, dan perlengkapan harian', itemCount: 1, active: true, updatedAt: '2026-12-05' },
-      { id: 'CAT-06', name: 'Perlengkapan Bayi', description: 'Kereta dorong, selimut bayi, dan perlengkapan balita', itemCount: 0, active: true, updatedAt: '2026-12-05' },
-      { id: 'CAT-07', name: 'Kesehatan', description: 'Alat bantu mobilitas dan kotak P3K tersegel', itemCount: 1, active: true, updatedAt: '2026-12-06' },
-      { id: 'CAT-08', name: 'Lainnya', description: 'Barang layak guna di luar kategori utama', itemCount: 0, active: false, updatedAt: '2026-12-06' },
+      { id: 'CAT-01', type: 'Barang', name: 'Pakaian', description: 'Pakaian layak pakai anak hingga dewasa', itemCount: 2, active: true, updatedAt: '2026-12-01' },
+      { id: 'CAT-02', type: 'Barang', name: 'Makanan dan Kebutuhan Pokok', description: 'Sembako kemasan tertutup dan tahan simpan', itemCount: 1, active: true, updatedAt: '2026-12-01' },
+      { id: 'CAT-03', type: 'Barang', name: 'Buku dan Alat Tulis', description: 'Buku pelajaran, bacaan anak, serta perlengkapan sekolah', itemCount: 1, active: true, updatedAt: '2026-12-02' },
+      { id: 'CAT-04', type: 'Barang', name: 'Elektronik', description: 'Perangkat belajar atau rumah tangga berfungsi normal', itemCount: 1, active: true, updatedAt: '2026-12-04' },
+      { id: 'CAT-05', type: 'Barang', name: 'Perlengkapan Rumah Tangga', description: 'Alat masak, selimut, dan perlengkapan harian', itemCount: 1, active: true, updatedAt: '2026-12-05' },
+      { id: 'CAT-06', type: 'Barang', name: 'Perlengkapan Bayi', description: 'Kereta dorong, selimut bayi, dan perlengkapan balita', itemCount: 0, active: true, updatedAt: '2026-12-05' },
+      { id: 'CAT-07', type: 'Barang', name: 'Kesehatan', description: 'Alat bantu mobilitas dan kotak P3K tersegel', itemCount: 1, active: true, updatedAt: '2026-12-06' },
+      { id: 'CAT-08', type: 'Barang', name: 'Lainnya', description: 'Barang layak guna di luar kategori utama', itemCount: 0, active: false, updatedAt: '2026-12-06' },
+      { id: 'CAT-09', type: 'Campaign', name: 'Pendidikan', description: 'Sekolah, beasiswa, dan fasilitas belajar', itemCount: 1, active: true, updatedAt: '2026-12-01' },
+      { id: 'CAT-10', type: 'Campaign', name: 'Bencana', description: 'Tanggap darurat bencana alam dan sosial', itemCount: 1, active: true, updatedAt: '2026-12-03' },
+      { id: 'CAT-11', type: 'Campaign', name: 'Kesehatan', description: 'Pengobatan, alat kesehatan, dan bantuan medis', itemCount: 1, active: true, updatedAt: '2026-12-04' },
+      { id: 'CAT-12', type: 'Campaign', name: 'Sosial dan Kemanusiaan', description: 'Bantuan hidup dasar bagi keluarga prasejahtera', itemCount: 0, active: true, updatedAt: '2026-12-05' },
+      { id: 'CAT-13', type: 'Campaign', name: 'Lingkungan', description: 'Konservasi, kebersihan, dan penghijauan', itemCount: 0, active: false, updatedAt: '2026-12-06' },
     ],
     goods: [
       {
@@ -328,6 +394,13 @@ function createInitialState(): AdminSimulationState {
         status: 'Approved',
         beneficiaries: '185 siswa sekolah dasar di Kecamatan Poncokusumo',
         summary: 'Pengadaan rak buku, perbaikan atap ruang baca, dan pengumpulan buku bacaan layak pakai.',
+        posterLabel: 'Poster ruang perpustakaan sebelum renovasi',
+        fundUsagePlan: '45% bahan bangunan, 30% jasa tukang, 25% pengadaan buku dan rak.',
+        documentLabel: 'Surat permohonan sekolah + rincian anggaran',
+        statusHistory: [
+          { status: 'Pending', timestamp: '2026-12-01 09:00', note: 'Campaign diajukan oleh penggalang.', by: 'Raka Pratama' },
+          { status: 'Approved', timestamp: '2026-12-02 10:30', note: 'Dokumen sekolah dan rencana penggunaan dana lengkap.', by: 'Admin Utama DonDu' },
+        ],
       },
       {
         id: 'CMP-302',
@@ -341,6 +414,12 @@ function createInitialState(): AdminSimulationState {
         status: 'Pending',
         beneficiaries: '120 kepala keluarga di Kecamatan Tanggulangin',
         summary: 'Penggalangan dana darurat pangan serta barang selimut dan kotak P3K.',
+        posterLabel: 'Foto posko tanggap darurat Tanggulangin',
+        fundUsagePlan: '50% bahan pangan, 30% alat kesehatan, 20% transportasi penyaluran.',
+        documentLabel: 'Surat rekomendasi BPBD kecamatan',
+        statusHistory: [
+          { status: 'Pending', timestamp: '2026-12-13 08:20', note: 'Campaign diajukan dan menunggu verifikasi Admin.', by: 'Komunitas Peduli Timur' },
+        ],
       },
       {
         id: 'CMP-303',
@@ -354,7 +433,34 @@ function createInitialState(): AdminSimulationState {
         status: 'Revision',
         beneficiaries: '90 warga lansia pesisir',
         summary: 'Pemeriksaan tekanan darah dan obat dasar bulanan.',
+        posterLabel: 'Foto tim kesehatan saat kegiatan sebelumnya',
+        fundUsagePlan: 'Rincian anggaran per kegiatan belum dilampirkan.',
+        documentLabel: 'Proposal kegiatan (belum lengkap)',
         moderationNote: 'Lampirkan rincian rencana anggaran biaya pemeriksaan.',
+        statusHistory: [
+          { status: 'Pending', timestamp: '2026-12-11 11:00', note: 'Campaign diajukan.', by: 'Raka Pratama' },
+          { status: 'Revision', timestamp: '2026-12-12 09:40', note: 'Lampirkan rincian rencana anggaran biaya pemeriksaan.', by: 'Admin Utama DonDu' },
+        ],
+      },
+      {
+        id: 'CMP-304',
+        title: 'Paket Sembako Bulanan Lansia Terlantar',
+        fundraiserName: 'Komunitas Peduli Timur',
+        category: 'Sosial dan Kemanusiaan',
+        donationType: 'Uang',
+        targetAmount: 12000000,
+        collectedAmount: 3750000,
+        submittedAt: '2026-11-25',
+        status: 'Approved',
+        beneficiaries: '45 lansia terlantar di 3 kelurahan',
+        summary: 'Paket beras, minyak, telur, dan susu bulanan selama enam bulan.',
+        posterLabel: 'Foto penyaluran paket sembako periode lalu',
+        fundUsagePlan: '70% pembelian paket sembako, 20% distribusi, 10% admin kegiatan.',
+        documentLabel: 'Data penerima + nota pembelian periode lalu',
+        statusHistory: [
+          { status: 'Pending', timestamp: '2026-11-25 10:00', note: 'Campaign diajukan.', by: 'Komunitas Peduli Timur' },
+          { status: 'Approved', timestamp: '2026-11-26 13:15', note: 'Data penerima dan anggaran terverifikasi.', by: 'Admin Utama DonDu' },
+        ],
       },
     ],
     moneyTransactions: [
@@ -505,16 +611,16 @@ function createInitialState(): AdminSimulationState {
         title: '2 barang baru menunggu moderasi',
         detail: 'BRG-204 (Paket Buku SD) dan BRG-203 (Kursi Roda Lipat) perlu diperiksa sebelum tampil di katalog.',
         category: 'Moderasi',
-        targetRoute: '/admin/barang',
+        targetRoute: '/admin/barang/moderasi',
         createdAt: '2026-12-13 10:15',
         read: false,
       },
       {
         id: 'NTF-02',
-        title: 'Pengajuan penarikan dana Rp 5.000.000',
+        title: 'Pengajuan pencairan dana Rp 5.000.000',
         detail: 'WDR-401 dari Raka Pratama untuk campaign Renovasi Perpustakaan menunggu verifikasi.',
         category: 'Pencairan',
-        targetRoute: '/admin/penarikan-dana',
+        targetRoute: '/admin/pencairan-dana',
         createdAt: '2026-12-13 09:50',
         read: false,
       },
@@ -523,7 +629,7 @@ function createInitialState(): AdminSimulationState {
         title: 'Laporan sengketa permintaan REQ-500',
         detail: 'RPT-701 dilaporkan terkait kelengkapan charger pada penyerahan barang.',
         category: 'Laporan',
-        targetRoute: '/admin/laporan',
+        targetRoute: '/admin/laporan-pengguna',
         createdAt: '2026-12-13 11:35',
         read: false,
       },
@@ -534,6 +640,33 @@ function createInitialState(): AdminSimulationState {
         category: 'Campaign',
         targetRoute: '/admin/campaign',
         createdAt: '2026-12-13 08:20',
+        read: false,
+      },
+      {
+        id: 'NTF-05',
+        title: '2 pengajuan penggalang dana menunggu verifikasi',
+        detail: 'FND-102 (Raka Pratama) dan FND-101 (Siti Aminah) perlu diperiksa KTP serta rekeningnya.',
+        category: 'Penggalang',
+        targetRoute: '/admin/penggalang-dana',
+        createdAt: '2026-12-13 14:05',
+        read: false,
+      },
+      {
+        id: 'NTF-06',
+        title: 'Laporan penggunaan dana menunggu verifikasi',
+        detail: 'USG-902 (Penyaluran 120 buku bacaan) belum diverifikasi Admin.',
+        category: 'Transaksi',
+        targetRoute: '/admin/transparansi',
+        createdAt: '2026-12-12 14:20',
+        read: true,
+      },
+      {
+        id: 'NTF-07',
+        title: 'Koneksi Midtrans Sandbox aktif',
+        detail: 'Tidak ada gangguan webhook pada 24 jam terakhir.',
+        category: 'Sistem',
+        targetRoute: '/admin/pengaturan',
+        createdAt: '2026-12-12 07:00',
         read: true,
       },
     ],
@@ -573,8 +706,26 @@ function createInitialState(): AdminSimulationState {
       name: 'Admin Utama DonDu',
       email: 'admin@dondu.id',
       roleLabel: 'Administrator Platform',
+      phone: '0812-0000-9001',
+      lastLoginAt: '2026-12-13 07:42',
     },
     settings: {
+      platformName: 'Dondu: Money & Goods Donation Platform',
+      platformDescription:
+        'Platform donasi uang berbasis campaign dengan Midtrans dan marketplace donasi barang gratis antar pengguna.',
+      contactEmail: 'halo@dondu.id',
+      contactPhone: '0812-0000-9000',
+      goodsModerationPolicy:
+        'Semua unggahan barang diperiksa Admin sebelum tampil di katalog. Penolakan dan permintaan revisi wajib disertai alasan.',
+      withdrawalPolicy:
+        'Pencairan dana diverifikasi Admin, lalu bukti transfer diunggah sebelum status menjadi Completed.',
+      reportHandlingPolicy:
+        'Laporan ditangani maksimal 24 jam kerja. Setiap penyelesaian wajib menyimpan catatan dan tercatat di log aktivitas.',
+      requireTwoFactor: true,
+      sessionTimeoutMinutes: 30,
+      allowedAdminEmails: 'admin@dondu.id, moderasi@dondu.id',
+      midtransConnected: true,
+      midtransMode: 'Sandbox',
       requireManualGoodsModeration: true,
       minWithdrawalAmount: 100000,
       autoMaskCitizenId: true,
@@ -587,7 +738,16 @@ function loadStoredState(): AdminSimulationState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return createInitialState()
-    return JSON.parse(raw) as AdminSimulationState
+    const initial = createInitialState()
+    const parsed = JSON.parse(raw) as Partial<AdminSimulationState>
+    // Gabungkan dengan data awal agar penambahan field baru tidak membuat data lama patah.
+    // Profil dan pengaturan digabung per-field karena kedua objek ini paling sering bertambah field.
+    return {
+      ...initial,
+      ...parsed,
+      profile: { ...initial.profile, ...(parsed.profile ?? {}) },
+      settings: { ...initial.settings, ...(parsed.settings ?? {}) },
+    }
   } catch {
     return createInitialState()
   }
@@ -607,12 +767,17 @@ interface AdminSimulationContextValue extends AdminSimulationState {
   deleteGoods: (itemId: string, reason: string) => void
   saveCategory: (payload: {
     id?: string
+    type: 'Campaign' | 'Barang'
     name: string
     description: string
     active: boolean
   }) => void
   deleteCategory: (categoryId: string, reason: string) => void
-  toggleUserStatus: (userId: string, reason: string) => void
+  setUserAccountStatus: (
+    userId: string,
+    nextStatus: UserAccountStatus,
+    reason: string,
+  ) => void
   decideFundraiserApp: (
     appId: string,
     status: Exclude<FundraiserAppStatus, 'Pending'>,
@@ -756,7 +921,13 @@ export function AdminSimulationProvider({ children }: { children: ReactNode }) {
   )
 
   const saveCategory = useCallback(
-    (payload: { id?: string; name: string; description: string; active: boolean }) => {
+    (payload: {
+      id?: string
+      type: 'Campaign' | 'Barang'
+      name: string
+      description: string
+      active: boolean
+    }) => {
       setState((prev) => {
         const exists = payload.id
           ? prev.categories.find((cat) => cat.id === payload.id)
@@ -766,6 +937,7 @@ export function AdminSimulationProvider({ children }: { children: ReactNode }) {
               cat.id === payload.id
                 ? {
                     ...cat,
+                    type: payload.type,
                     name: payload.name,
                     description: payload.description,
                     active: payload.active,
@@ -777,6 +949,7 @@ export function AdminSimulationProvider({ children }: { children: ReactNode }) {
               ...prev.categories,
               {
                 id: `CAT-${String(prev.categories.length + 1).padStart(2, '0')}`,
+                type: payload.type,
                 name: payload.name,
                 description: payload.description,
                 itemCount: 0,
@@ -792,8 +965,10 @@ export function AdminSimulationProvider({ children }: { children: ReactNode }) {
             makeLog(
               prev.profile.name,
               'Perubahan Kategori',
-              payload.name,
-              exists ? 'Pembaruan detail atau status kategori barang.' : 'Penambahan kategori barang baru.',
+              `${payload.type}: ${payload.name}`,
+              exists
+                ? 'Pembaruan detail atau status kategori.'
+                : `Penambahan kategori ${payload.type.toLowerCase()} baru.`,
             ),
             ...prev.activityLogs,
           ],
@@ -823,26 +998,41 @@ export function AdminSimulationProvider({ children }: { children: ReactNode }) {
     [pushToast],
   )
 
-  const toggleUserStatus = useCallback(
-    (userId: string, reason: string) => {
+  const setUserAccountStatus = useCallback(
+    (userId: string, nextStatus: UserAccountStatus, reason: string) => {
       setState((prev) => {
         const target = prev.users.find((u) => u.id === userId)
-        if (!target) return prev
-        const nextStatus = target.status === 'Aktif' ? 'Nonaktif' : 'Aktif'
+        if (!target || target.status === nextStatus) return prev
+
+        const logType: ActivityLogEntry['activityType'] =
+          nextStatus === 'Diblokir'
+            ? 'Pemblokiran Akun'
+            : nextStatus === 'Nonaktif'
+              ? 'Penonaktifan Akun'
+              : 'Pengaktifan Akun'
+
         return {
           ...prev,
           users: prev.users.map((u) =>
-            u.id === userId ? { ...u, status: nextStatus, statusReason: reason } : u,
+            u.id === userId
+              ? {
+                  ...u,
+                  status: nextStatus,
+                  statusReason: reason,
+                  statusHistory: [
+                    ...(u.statusHistory ?? []),
+                    {
+                      status: nextStatus,
+                      timestamp: nowTimestamp(),
+                      note: reason,
+                      by: prev.profile.name,
+                    },
+                  ],
+                }
+              : u,
           ),
           activityLogs: [
-            makeLog(
-              prev.profile.name,
-              nextStatus === 'Nonaktif' ? 'Penonaktifan Akun' : 'Pengaktifan Akun',
-              `${target.id} (${target.name})`,
-              reason,
-              target.status,
-              nextStatus,
-            ),
+            makeLog(prev.profile.name, logType, `${target.id} (${target.name})`, reason, target.status, nextStatus),
             ...prev.activityLogs,
           ],
         }
@@ -860,14 +1050,21 @@ export function AdminSimulationProvider({ children }: { children: ReactNode }) {
         return {
           ...prev,
           fundraiserApps: prev.fundraiserApps.map((item) =>
-            item.id === appId ? { ...item, status, adminNote: note } : item,
+            item.id === appId
+              ? {
+                  ...item,
+                  status,
+                  adminNote: note,
+                  statusHistory: [
+                    ...item.statusHistory,
+                    { status, timestamp: nowTimestamp(), note, by: prev.profile.name },
+                  ],
+                }
+              : item,
           ),
-          users:
-            status === 'Approved'
-              ? prev.users.map((u) =>
-                  u.id === app.userId ? { ...u, isFundraiser: true } : u,
-                )
-              : prev.users,
+          users: prev.users.map((u) =>
+            u.id === app.userId ? { ...u, isFundraiser: status === 'Approved' } : u,
+          ),
           activityLogs: [
             makeLog(
               prev.profile.name,
@@ -891,15 +1088,35 @@ export function AdminSimulationProvider({ children }: { children: ReactNode }) {
       setState((prev) => {
         const cmp = prev.campaigns.find((item) => item.id === campaignId)
         if (!cmp) return prev
+
+        const logType: ActivityLogEntry['activityType'] =
+          nextStatus === 'Approved'
+            ? 'Persetujuan Campaign'
+            : nextStatus === 'Revision'
+              ? 'Permintaan Revisi Campaign'
+              : nextStatus === 'Inactive'
+                ? 'Penonaktifan Campaign'
+                : 'Penolakan Campaign'
+
         return {
           ...prev,
           campaigns: prev.campaigns.map((item) =>
-            item.id === campaignId ? { ...item, status: nextStatus, moderationNote: note } : item,
+            item.id === campaignId
+              ? {
+                  ...item,
+                  status: nextStatus,
+                  moderationNote: note,
+                  statusHistory: [
+                    ...item.statusHistory,
+                    { status: nextStatus, timestamp: nowTimestamp(), note, by: prev.profile.name },
+                  ],
+                }
+              : item,
           ),
           activityLogs: [
             makeLog(
               prev.profile.name,
-              nextStatus === 'Approved' ? 'Persetujuan Campaign' : 'Penolakan Campaign',
+              logType,
               `${cmp.id} (${cmp.title})`,
               note || 'Campaign memenuhi persyaratan publikasi.',
               cmp.status,
@@ -1111,7 +1328,7 @@ export function AdminSimulationProvider({ children }: { children: ReactNode }) {
       deleteGoods,
       saveCategory,
       deleteCategory,
-      toggleUserStatus,
+      setUserAccountStatus,
       decideFundraiserApp,
       moderateCampaign,
       resolveGoodsRequestDispute,
@@ -1134,7 +1351,7 @@ export function AdminSimulationProvider({ children }: { children: ReactNode }) {
       deleteGoods,
       saveCategory,
       deleteCategory,
-      toggleUserStatus,
+      setUserAccountStatus,
       decideFundraiserApp,
       moderateCampaign,
       resolveGoodsRequestDispute,

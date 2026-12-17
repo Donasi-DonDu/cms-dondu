@@ -3,15 +3,20 @@ import { useMemo, useState } from 'react'
 import { AdminShell } from '@/features/admin/components/AdminShell'
 import { AdminTableCard } from '@/features/admin/components/AdminTableCard'
 import { DataStateBoundary } from '@/features/admin/components/DataStateBoundary'
+import { FilterBar, FilterSearch, FilterSelect } from '@/features/admin/components/FilterBar'
+import { PageHeader } from '@/features/admin/components/PageHeader'
 import { SlideOverDrawer } from '@/features/admin/components/SlideOverDrawer'
+import { StatCard } from '@/features/admin/components/StatCard'
 import { StatusBadge } from '@/features/admin/components/StatusBadge'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
 import type { ActivityLogEntry } from '@/features/admin/types/admin'
 
+/** Log Aktivitas (PRD 4.13): catatan audit permanen dan read-only. */
 export default function AdminActivityLogsPage() {
   const { activityLogs, viewStateOverride, setViewStateOverride } = useAdminSimulation()
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('Semua')
+  const [adminFilter, setAdminFilter] = useState('Semua')
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const activityTypes = useMemo(
@@ -19,10 +24,26 @@ export default function AdminActivityLogsPage() {
     [activityLogs],
   )
 
+  const admins = useMemo(
+    () => ['Semua', ...Array.from(new Set(activityLogs.map((l) => l.adminName)))],
+    [activityLogs],
+  )
+
+  const stats = useMemo(
+    () => ({
+      total: activityLogs.length,
+      admins: new Set(activityLogs.map((l) => l.adminName)).size,
+      latest: activityLogs[0]?.timestamp ?? 'Belum ada',
+      changes: activityLogs.filter((l) => l.previousStatus && l.nextStatus).length,
+    }),
+    [activityLogs],
+  )
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return activityLogs.filter((log) => {
       if (typeFilter !== 'Semua' && log.activityType !== typeFilter) return false
+      if (adminFilter !== 'Semua' && log.adminName !== adminFilter) return false
       if (
         q &&
         !log.targetObject.toLowerCase().includes(q) &&
@@ -34,11 +55,17 @@ export default function AdminActivityLogsPage() {
       }
       return true
     })
-  }, [activityLogs, typeFilter, search])
+  }, [activityLogs, typeFilter, adminFilter, search])
 
   const selectedIndex = filtered.findIndex((l) => l.id === selectedId)
-  const selectedLog: ActivityLogEntry | null =
-    selectedIndex >= 0 ? filtered[selectedIndex] : null
+  const selectedLog: ActivityLogEntry | null = selectedIndex >= 0 ? filtered[selectedIndex] : null
+
+  const resetFilters = () => {
+    setSearch('')
+    setTypeFilter('Semua')
+    setAdminFilter('Semua')
+    setViewStateOverride('normal')
+  }
 
   const effectiveState =
     viewStateOverride !== 'normal'
@@ -47,119 +74,99 @@ export default function AdminActivityLogsPage() {
         ? 'empty'
         : 'normal'
 
-  const hasFilters = search.trim() !== '' || typeFilter !== 'Semua'
-
   return (
-    <AdminShell
-      title="Log Aktivitas"
-      subtitle="Catatan audit permanen (read-only) untuk seluruh tindakan moderasi, verifikasi, dan perubahan akun."
-    >
+    <AdminShell title="Log Aktivitas">
+      <PageHeader
+        title="Log Aktivitas"
+        description="Catatan audit permanen (read-only) untuk seluruh tindakan moderasi, verifikasi, perubahan status, dan penanganan laporan. Entri tidak dapat diubah atau dihapus."
+      />
+
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Total Entri" value={String(stats.total)} hint="Seluruh tindakan tercatat" />
+        <StatCard label="Admin Aktif" value={String(stats.admins)} hint="Pemilik tindakan" />
+        <StatCard label="Perubahan Status" value={String(stats.changes)} hint="Transisi status objek" />
+        <StatCard label="Entri Terbaru" value={stats.latest} hint="Waktu audit terakhir" />
+      </div>
+
+      <FilterBar
+        onReset={resetFilters}
+        meta={<span className="text-[12.5px] text-[#616161]">{filtered.length} entri</span>}
+      >
+        <FilterSearch
+          label="Cari objek, alasan, atau Admin"
+          value={search}
+          onChange={setSearch}
+          placeholder="Cari objek, alasan, atau Admin..."
+        />
+        <FilterSelect
+          label="Filter jenis aktivitas"
+          value={typeFilter}
+          onChange={setTypeFilter}
+          options={activityTypes.map((t) => ({
+            value: t,
+            label: t === 'Semua' ? 'Semua Aktivitas' : t,
+          }))}
+        />
+        <FilterSelect
+          label="Filter Admin"
+          value={adminFilter}
+          onChange={setAdminFilter}
+          options={admins.map((a) => ({
+            value: a,
+            label: a === 'Semua' ? 'Semua Admin' : a,
+          }))}
+        />
+      </FilterBar>
+
       <DataStateBoundary
         state={effectiveState}
         loadingLabel="Memuat audit log aktivitas..."
         emptyTitle="Belum ada entri log yang sesuai filter"
-        onEmptyAction={() => {
-          setSearch('')
-          setTypeFilter('Semua')
-          setViewStateOverride('normal')
-        }}
+        emptyDescription="Ubah kata kunci pencarian atau atur ulang filter jenis aktivitas dan Admin."
+        onEmptyAction={resetFilters}
         onRetry={() => setViewStateOverride('normal')}
       >
-        <AdminTableCard
-          toolbar={
-            <>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <input
-                  type="search"
-                  aria-label="Cari objek, alasan, atau Admin"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Cari objek, alasan, atau Admin..."
-                  className="h-[36px] w-full rounded-[10px] border border-[#E6EBE8] bg-white px-3 text-[13px] text-[#111815] placeholder:text-[#8C9992] focus:border-[#06865D] focus:outline-none sm:w-[280px]"
-                />
-
-                <select
-                  aria-label="Filter jenis aktivitas"
-                  value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value)}
-                  className="h-[36px] rounded-[10px] border border-[#E6EBE8] bg-white px-3 text-[13px] text-[#111815] focus:border-[#06865D] focus:outline-none"
-                >
-                  {activityTypes.map((t) => (
-                    <option key={t} value={t}>
-                      {t === 'Semua' ? 'Semua Aktivitas' : t}
-                    </option>
-                  ))}
-                </select>
-
-                {hasFilters && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearch('')
-                      setTypeFilter('Semua')
-                    }}
-                    className="text-[12.5px] font-medium text-[#056B4A] hover:underline"
-                  >
-                    Atur ulang
-                  </button>
-                )}
-              </div>
-
-              <span className="admin-tabular text-[12px] text-[#5A6861]">
-                {filtered.length} entri tercatat
-              </span>
-            </>
-          }
-          footerText={`Menampilkan ${filtered.length} dari ${activityLogs.length} entri log audit`}
-        >
-          <table className="w-full min-w-[840px] border-collapse text-left">
+        <AdminTableCard footerText={`Menampilkan ${filtered.length} dari ${activityLogs.length} entri log audit`}>
+          <table className="admin-table admin-table--clickable min-w-[900px]">
             <thead>
-              <tr className="border-b border-[#E6EBE8] bg-[#F8FAF9]/70 text-[11.5px] font-medium uppercase tracking-wider text-[#5A6861]">
-                <th className="px-5 py-3">Waktu</th>
-                <th className="px-4 py-3">Admin</th>
-                <th className="px-4 py-3">Aktivitas</th>
-                <th className="px-4 py-3">Objek</th>
-                <th className="px-4 py-3">Perubahan</th>
-                <th className="px-5 py-3">Alasan</th>
+              <tr>
+                <th scope="col">Waktu</th>
+                <th scope="col">Admin</th>
+                <th scope="col">Aktivitas</th>
+                <th scope="col">Objek</th>
+                <th scope="col">Perubahan</th>
+                <th scope="col">Alasan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F0F3F1] text-[13.5px]">
+            <tbody>
               {filtered.map((log) => (
                 <tr
                   key={log.id}
+                  tabIndex={0}
                   onClick={() => setSelectedId(log.id)}
-                  className="group cursor-pointer transition-colors hover:bg-[#F4F8F6]"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') setSelectedId(log.id)
+                  }}
                 >
-                  <td className="px-5 py-4">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setSelectedId(log.id)
-                      }}
-                      className="text-left focus-visible:underline"
-                    >
-                      <p className="admin-tabular text-[12.5px] font-medium text-[#111815] group-hover:text-[#06865D]">
-                        {log.timestamp}
-                      </p>
-                      <p className="admin-tabular mt-0.5 text-[12px] text-[#5A6861]">{log.id}</p>
-                    </button>
+                  <td>
+                    <p className="admin-tabular text-[12.5px] font-medium">{log.timestamp}</p>
+                    <p className="admin-table__sub admin-tabular">{log.id}</p>
                   </td>
-                  <td className="px-4 py-4 text-[#111815]">{log.adminName}</td>
-                  <td className="px-4 py-4 font-medium text-[#056B4A]">{log.activityType}</td>
-                  <td className="px-4 py-4 text-[#111815]">{log.targetObject}</td>
-                  <td className="px-4 py-4">
+                  <td>{log.adminName}</td>
+                  <td className="font-medium text-[#06865D]">{log.activityType}</td>
+                  <td className="text-[#616161]">{log.targetObject}</td>
+                  <td>
                     {log.previousStatus && log.nextStatus ? (
                       <div className="flex flex-wrap items-center gap-1.5">
                         <StatusBadge status={log.previousStatus} />
-                        <span className="text-[12px] text-[#8C9992]">ke</span>
+                        <span className="text-[12px] text-[#616161]">ke</span>
                         <StatusBadge status={log.nextStatus} />
                       </div>
                     ) : (
-                      <span className="text-[12.5px] text-[#5A6861]">Tercatat</span>
+                      <span className="text-[12.5px] text-[#616161]">Tercatat</span>
                     )}
                   </td>
-                  <td className="max-w-[260px] truncate px-5 py-4 text-[13px] text-[#5A6861]">
+                  <td className="max-w-[260px] truncate text-[13px] text-[#616161]">
                     {log.reason}
                   </td>
                 </tr>
@@ -179,72 +186,69 @@ export default function AdminActivityLogsPage() {
         hasNext={selectedIndex >= 0 && selectedIndex < filtered.length - 1}
         onPrev={() => selectedIndex > 0 && setSelectedId(filtered[selectedIndex - 1].id)}
         onNext={() =>
-          selectedIndex < filtered.length - 1 &&
-          setSelectedId(filtered[selectedIndex + 1].id)
+          selectedIndex < filtered.length - 1 && setSelectedId(filtered[selectedIndex + 1].id)
         }
       >
         {selectedLog && (
           <div className="space-y-5">
-            <dl className="grid gap-3 rounded-xl border border-[#E6EBE8] bg-[#F8FAF9] p-4 sm:grid-cols-2">
+            <dl className="admin-panel grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
               <div>
-                <dt className="text-[12px] text-[#5A6861]">Waktu Tercatat</dt>
-                <dd className="admin-tabular mt-0.5 text-[13.5px] font-medium text-[#111815]">
+                <dt className="admin-eyebrow">Waktu Tercatat</dt>
+                <dd className="admin-tabular mt-1 text-[14px] font-medium text-black">
                   {selectedLog.timestamp}
                 </dd>
               </div>
               <div>
-                <dt className="text-[12px] text-[#5A6861]">Pelaku Admin</dt>
-                <dd className="mt-0.5 text-[13.5px] font-medium text-[#111815]">
+                <dt className="admin-eyebrow">Pelaku Admin</dt>
+                <dd className="mt-1 text-[14px] font-medium text-black">
                   {selectedLog.adminName}
                 </dd>
               </div>
               <div>
-                <dt className="text-[12px] text-[#5A6861]">Jenis Aktivitas</dt>
-                <dd className="mt-0.5 text-[13.5px] font-medium text-[#056B4A]">
+                <dt className="admin-eyebrow">Jenis Aktivitas</dt>
+                <dd className="mt-1 text-[14px] font-medium text-black">
                   {selectedLog.activityType}
                 </dd>
               </div>
               <div>
-                <dt className="text-[12px] text-[#5A6861]">Objek Terkait</dt>
-                <dd className="mt-0.5 text-[13.5px] font-medium text-[#111815]">
+                <dt className="admin-eyebrow">Objek Terkait</dt>
+                <dd className="mt-1 text-[14px] font-medium text-black">
                   {selectedLog.targetObject}
                 </dd>
               </div>
             </dl>
 
-            <div className="rounded-xl border border-[#E6EBE8] bg-white p-4">
-              <p className="text-[12px] font-medium text-[#5A6861]">Perubahan Status</p>
+            <div className="admin-panel px-4 py-3">
+              <p className="admin-eyebrow">Perubahan Status</p>
               {selectedLog.previousStatus && selectedLog.nextStatus ? (
                 <div className="mt-2.5 flex flex-wrap items-center gap-3">
-                  <div className="rounded-lg border border-[#E6EBE8] bg-[#F8FAF9] px-3 py-1.5">
-                    <span className="mr-2 text-[11.5px] text-[#5A6861]">Sebelum:</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11.5px] text-[#616161]">Sebelum:</span>
                     <StatusBadge status={selectedLog.previousStatus} />
                   </div>
-                  <span className="text-[12px] text-[#8C9992]">menjadi</span>
-                  <div className="rounded-lg border border-[#E6EBE8] bg-[#F8FAF9] px-3 py-1.5">
-                    <span className="mr-2 text-[11.5px] text-[#5A6861]">Sesudah:</span>
+                  <span className="text-[12px] text-[#616161]">menjadi</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11.5px] text-[#616161]">Sesudah:</span>
                     <StatusBadge status={selectedLog.nextStatus} />
                   </div>
                 </div>
               ) : (
-                <p className="mt-1.5 text-[13.5px] text-[#5A6861]">
+                <p className="mt-1.5 text-[13.5px] text-[#616161]">
                   Tindakan administratif tercatat tanpa perubahan status objek.
                 </p>
               )}
             </div>
 
             <div>
-              <h3 className="text-[13px] font-semibold text-[#111815]">Alasan Tindakan</h3>
-              <p className="mt-1.5 rounded-xl border border-[#E6EBE8] bg-[#F8FAF9] p-4 text-[13.5px] leading-relaxed text-[#111815]">
+              <h3 className="admin-section-title">Alasan Tindakan</h3>
+              <p className="admin-panel mt-2 px-4 py-3 text-[13.5px] leading-relaxed text-black">
                 {selectedLog.reason}
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#E6EBE8] bg-[#F8FAF9] p-4">
-              <p className="text-[12.5px] font-semibold text-[#111815]">
-                Catatan Audit Permanen (Read-Only)
-              </p>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-[#5A6861]">
+            <div className="admin-panel px-4 py-3">
+              <p className="admin-eyebrow">Catatan Audit Permanen</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#616161]">
                 Entri log aktivitas ini bersifat permanen dan tidak dapat diubah atau dihapus demi
                 menjaga integritas audit operasional platform DonDu.
               </p>

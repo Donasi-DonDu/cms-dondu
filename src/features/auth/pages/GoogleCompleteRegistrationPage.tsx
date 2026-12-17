@@ -63,16 +63,20 @@ export default function GoogleCompleteRegistrationPage() {
       });
       const data = response.data;
 
-      persistAuthSession(data.token, {
-        id: data.id,
-        username: data.username,
-        name: data.name,
-        email: data.email,
-        role: data.role,
-        is_fundraiser: data.is_fundraiser,
-      });
+      persistAuthSession(
+        data.token,
+        {
+          id: data.id,
+          username: data.username,
+          name: data.name,
+          email: data.email,
+          role: data.role,
+          is_fundraiser: data.is_fundraiser,
+        },
+        data.refresh_token,
+      );
       clearPendingGoogleRegistration();
-      navigate("/", { replace: true });
+      navigate(data.role === "admin" ? "/admin" : "/", { replace: true });
     } catch (err) {
       const apiFields = getApiFieldErrors(err);
       if (apiFields.name || apiFields.phone) {

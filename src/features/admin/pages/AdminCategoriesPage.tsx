@@ -4,22 +4,29 @@ import { ActionReasonModal } from '@/features/admin/components/ActionReasonModal
 import { AdminShell } from '@/features/admin/components/AdminShell'
 import { AdminTableCard } from '@/features/admin/components/AdminTableCard'
 import { DataStateBoundary } from '@/features/admin/components/DataStateBoundary'
+import { FilterBar, FilterSearch, FilterSelect } from '@/features/admin/components/FilterBar'
+import { PageHeader } from '@/features/admin/components/PageHeader'
+import { StatCard } from '@/features/admin/components/StatCard'
 import { StatusBadge } from '@/features/admin/components/StatusBadge'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
 import type { GoodsCategory } from '@/features/admin/types/admin'
 
+type CategoryType = 'Campaign' | 'Barang'
+type TypeFilter = 'Semua' | CategoryType
+
+/**
+ * Kelola Kategori (PRD 4.7): dua kelompok kategori, kategori Campaign untuk
+ * penggalangan dana, dan kategori Barang untuk marketplace donasi.
+ */
 export default function AdminCategoriesPage() {
-  const {
-    categories,
-    saveCategory,
-    deleteCategory,
-    viewStateOverride,
-    setViewStateOverride,
-  } = useAdminSimulation()
+  const { categories, saveCategory, deleteCategory, viewStateOverride, setViewStateOverride } =
+    useAdminSimulation()
 
   const [search, setSearch] = useState('')
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>('Semua')
   const [editing, setEditing] = useState<GoodsCategory | null>(null)
   const [formOpen, setFormOpen] = useState(false)
+  const [formType, setFormType] = useState<CategoryType>('Barang')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [active, setActive] = useState(true)
@@ -37,22 +44,20 @@ export default function AdminCategoriesPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return categories
-    return categories.filter(
-      (cat) =>
-        cat.name.toLowerCase().includes(q) ||
-        cat.description.toLowerCase().includes(q) ||
-        cat.id.toLowerCase().includes(q),
-    )
-  }, [categories, search])
+    return categories.filter((cat) => {
+      if (typeFilter !== 'Semua' && cat.type !== typeFilter) return false
+      if (q && !cat.name.toLowerCase().includes(q) && !cat.description.toLowerCase().includes(q))
+        return false
+      return true
+    })
+  }, [categories, search, typeFilter])
 
-  const activeCount = useMemo(
-    () => categories.filter((cat) => cat.active).length,
-    [categories],
-  )
+  const campaignCategories = filtered.filter((c) => c.type === 'Campaign')
+  const goodsCategories = filtered.filter((c) => c.type === 'Barang')
 
-  const openCreate = () => {
+  const openCreate = (type: CategoryType = 'Barang') => {
     setEditing(null)
+    setFormType(type)
     setName('')
     setDescription('')
     setActive(true)
@@ -62,6 +67,7 @@ export default function AdminCategoriesPage() {
 
   const openEdit = (cat: GoodsCategory) => {
     setEditing(cat)
+    setFormType(cat.type)
     setName(cat.name)
     setDescription(cat.description)
     setActive(cat.active)
@@ -77,11 +83,18 @@ export default function AdminCategoriesPage() {
     }
     saveCategory({
       id: editing?.id,
+      type: formType,
       name: name.trim(),
-      description: description.trim() || 'Kategori donasi barang DonDu',
+      description: description.trim() || `Kategori ${formType.toLowerCase()} DonDu`,
       active,
     })
     setFormOpen(false)
+  }
+
+  const resetFilters = () => {
+    setSearch('')
+    setTypeFilter('Semua')
+    setViewStateOverride('normal')
   }
 
   const effectiveState =
@@ -91,171 +104,254 @@ export default function AdminCategoriesPage() {
         ? 'empty'
         : 'normal'
 
-  return (
-    <AdminShell
-      title="Kategori Barang"
-      subtitle="Kelola klasifikasi barang marketplace Donasi Barang."
-      actions={
-        <button
-          type="button"
-          onClick={openCreate}
-          className="h-9 rounded-[10px] bg-[#06865D] px-3.5 text-[13px] font-semibold text-white hover:bg-[#056B4A]"
-        >
-          + Kategori
-        </button>
-      }
-    >
-      <AdminTableCard
-        toolbar={
-          <>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <input
-                type="search"
-                aria-label="Cari kategori barang"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari kategori atau deskripsi..."
-                className="h-[36px] w-full rounded-[10px] border border-[#E6EBE8] bg-[#F8FAF9] px-3 text-[13px] text-[#111815] placeholder:text-[#8C9992] focus:border-[#06865D] focus:bg-white focus:outline-none sm:w-[280px]"
-              />
-              {search.trim() && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearch('')
-                    setViewStateOverride('normal')
-                  }}
-                  className="text-[13px] font-medium text-[#056B4A] hover:underline"
-                >
-                  Atur ulang
-                </button>
-              )}
-            </div>
+  const renderRows = (rows: GoodsCategory[]) =>
+    rows.map((cat) => (
+      <tr key={cat.id} className="group cursor-pointer" onClick={() => openEdit(cat)}>
+        <td>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              openEdit(cat)
+            }}
+            className="text-left"
+          >
+            <p className="font-medium group-hover:text-[#06865D]">{cat.name}</p>
+            <p className="admin-table__sub admin-tabular">{cat.id}</p>
+          </button>
+        </td>
+        <td className="max-w-[320px] text-[#616161]">
+          <span className="line-clamp-2">{cat.description}</span>
+        </td>
+        <td className="admin-tabular text-right font-medium">{cat.itemCount}</td>
+        <td>
+          <StatusBadge status={cat.active ? 'Aktif' : 'Nonaktif'} />
+        </td>
+        <td onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              className="admin-btn admin-btn--sm admin-btn--quiet"
+              onClick={() =>
+                saveCategory({
+                  id: cat.id,
+                  type: cat.type,
+                  name: cat.name,
+                  description: cat.description,
+                  active: !cat.active,
+                })
+              }
+            >
+              {cat.active ? 'Nonaktifkan' : 'Aktifkan'}
+            </button>
+            <button
+              type="button"
+              className="admin-btn admin-btn--sm admin-btn--danger-quiet"
+              onClick={() => setDeleteTarget(cat)}
+            >
+              Hapus
+            </button>
+          </div>
+        </td>
+      </tr>
+    ))
 
-            <span className="admin-tabular text-[12.5px] text-[#5A6861]">
-              {activeCount} aktif dari {categories.length} kategori
-            </span>
+  const tableHead = (
+    <thead>
+      <tr>
+        <th scope="col">Kategori</th>
+        <th scope="col">Deskripsi</th>
+        <th scope="col" className="text-right">
+          Item
+        </th>
+        <th scope="col">Status</th>
+        <th scope="col" className="text-right">
+          Aksi
+        </th>
+      </tr>
+    </thead>
+  )
+
+  return (
+    <AdminShell title="Kelola Kategori">
+      <PageHeader
+        title="Kelola Kategori"
+        description="Dua kelompok kategori dipakai DonDu: kategori Campaign untuk penggalangan dana, dan kategori Barang untuk marketplace donasi. Ubah, tambah, atau nonaktifkan kategori sesuai kebutuhan platform."
+        actions={
+          <>
+            <button
+              type="button"
+              className="admin-btn admin-btn--quiet"
+              onClick={() => openCreate('Campaign')}
+            >
+              + Kategori Campaign
+            </button>
+            <button type="button" className="admin-btn admin-btn--primary" onClick={() => openCreate('Barang')}>
+              + Kategori Barang
+            </button>
           </>
         }
-        footerText={`Menampilkan ${filtered.length} dari ${categories.length} kategori`}
+      />
+
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard
+          label="Total Kategori"
+          value={String(categories.length)}
+          hint={`${campaignCategories.length + goodsCategories.length} tampil pada filter ini`}
+        />
+        <StatCard
+          label="Kategori Campaign"
+          value={String(categories.filter((c) => c.type === 'Campaign').length)}
+          hint="Untuk penggalangan dana"
+        />
+        <StatCard
+          label="Kategori Barang"
+          value={String(categories.filter((c) => c.type === 'Barang').length)}
+          hint="Untuk marketplace donasi"
+        />
+        <StatCard
+          label="Kategori Aktif"
+          value={String(categories.filter((c) => c.active).length)}
+          hint="Dapat dipilih saat unggah"
+        />
+      </div>
+
+      <FilterBar
+        onReset={resetFilters}
+        meta={
+          <span className="text-[12.5px] text-[#616161]">{filtered.length} kategori</span>
+        }
       >
-        <div className={effectiveState === 'normal' ? undefined : 'p-4'}>
-          <DataStateBoundary
-            state={effectiveState}
-            loadingLabel="Memuat kategori barang..."
-            emptyTitle={
-              categories.length === 0
-                ? 'Belum ada kategori barang'
-                : 'Kategori tidak ditemukan'
-            }
-            emptyActionLabel={
-              categories.length === 0 ? 'Tambah Kategori' : 'Atur Ulang Pencarian'
-            }
-            onEmptyAction={
-              categories.length === 0
-                ? openCreate
-                : () => {
-                    setSearch('')
-                    setViewStateOverride('normal')
-                  }
-            }
-            onRetry={() => setViewStateOverride('normal')}
-          >
-            <table className="w-full min-w-[720px] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-[#E6EBE8] bg-[#F8FAF9]/70 text-[11.5px] font-medium uppercase tracking-wider text-[#5A6861]">
-                  <th className="px-5 py-3">Kategori</th>
-                  <th className="px-4 py-3">Deskripsi</th>
-                  <th className="px-4 py-3 text-right">Barang</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-5 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F0F3F1] text-[13.5px]">
-                {filtered.map((cat) => (
-                  <tr
-                    key={cat.id}
-                    onClick={() => openEdit(cat)}
-                    className="group cursor-pointer transition-colors hover:bg-[#F4F8F6]"
-                  >
-                    <td className="px-5 py-4">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          openEdit(cat)
-                        }}
-                        className="text-left focus-visible:underline"
-                      >
-                        <p className="font-medium text-[#111815] group-hover:text-[#06865D]">
-                          {cat.name}
-                        </p>
-                        <p className="admin-tabular mt-0.5 text-[12px] text-[#5A6861]">
-                          {cat.id}
-                        </p>
-                      </button>
-                    </td>
-                    <td className="px-4 py-4 text-[#5A6861]">{cat.description}</td>
-                    <td className="admin-tabular px-4 py-4 text-right font-medium text-[#111815]">
-                      {cat.itemCount}
-                    </td>
-                    <td className="px-4 py-4">
-                      <StatusBadge status={cat.active ? 'Aktif' : 'Nonaktif'} />
-                    </td>
-                    <td
-                      className="px-5 py-4 text-right"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="inline-flex items-center gap-3 text-[12.5px] font-medium opacity-75 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            saveCategory({
-                              id: cat.id,
-                              name: cat.name,
-                              description: cat.description,
-                              active: !cat.active,
-                            })
-                          }
-                          className="text-[#5A6861] hover:text-[#111815]"
-                        >
-                          {cat.active ? 'Nonaktifkan' : 'Aktifkan'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(cat)}
-                          className="text-[#B42318] hover:underline"
-                        >
-                          Hapus
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </DataStateBoundary>
+        <FilterSearch
+          label="Cari kategori"
+          value={search}
+          onChange={setSearch}
+          placeholder="Cari nama atau deskripsi..."
+        />
+        <FilterSelect
+          label="Filter jenis kategori"
+          value={typeFilter}
+          onChange={(v) => setTypeFilter(v as TypeFilter)}
+          options={[
+            { value: 'Semua', label: 'Semua Jenis' },
+            { value: 'Campaign', label: 'Kategori Campaign' },
+            { value: 'Barang', label: 'Kategori Barang' },
+          ]}
+        />
+      </FilterBar>
+
+      <DataStateBoundary
+        state={effectiveState}
+        loadingLabel="Memuat daftar kategori..."
+        emptyTitle="Tidak ada kategori yang cocok"
+        emptyDescription="Ubah kata kunci pencarian atau atur ulang filter jenis kategori."
+        onEmptyAction={resetFilters}
+        onRetry={() => setViewStateOverride('normal')}
+      >
+        <div className="space-y-6">
+          {(typeFilter === 'Semua' || typeFilter === 'Campaign') && (
+            <AdminTableCard
+              toolbar={
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="admin-section-title">Kategori Campaign</p>
+                    <p className="text-[12.5px] text-[#616161]">
+                      Dipilih penggalang saat membuat penggalangan dana
+                    </p>
+                  </div>
+                  <span className="admin-tabular text-[12.5px] text-[#616161]">
+                    {campaignCategories.length} kategori
+                  </span>
+                </div>
+              }
+              footerText="Klik baris untuk mengubah detail kategori"
+            >
+              {campaignCategories.length === 0 ? (
+                <div className="p-6 text-[13.5px] text-[#616161]">
+                  Belum ada kategori Campaign pada filter ini.
+                </div>
+              ) : (
+                <table className="admin-table admin-table--clickable min-w-[720px]">
+                  {tableHead}
+                  <tbody>{renderRows(campaignCategories)}</tbody>
+                </table>
+              )}
+            </AdminTableCard>
+          )}
+
+          {(typeFilter === 'Semua' || typeFilter === 'Barang') && (
+            <AdminTableCard
+              toolbar={
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="admin-section-title">Kategori Barang</p>
+                    <p className="text-[12.5px] text-[#616161]">
+                      Dipilih donatur saat mengunggah barang ke marketplace
+                    </p>
+                  </div>
+                  <span className="admin-tabular text-[12.5px] text-[#616161]">
+                    {goodsCategories.length} kategori
+                  </span>
+                </div>
+              }
+              footerText="Klik baris untuk mengubah detail kategori"
+            >
+              {goodsCategories.length === 0 ? (
+                <div className="p-6 text-[13.5px] text-[#616161]">
+                  Belum ada kategori Barang pada filter ini.
+                </div>
+              ) : (
+                <table className="admin-table admin-table--clickable min-w-[720px]">
+                  {tableHead}
+                  <tbody>{renderRows(goodsCategories)}</tbody>
+                </table>
+              )}
+            </AdminTableCard>
+          )}
         </div>
-      </AdminTableCard>
+      </DataStateBoundary>
 
       {formOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-[#111815]/40"
+            className="absolute inset-0 bg-black/40"
             onClick={() => setFormOpen(false)}
             aria-hidden="true"
           />
           <div
             role="dialog"
             aria-modal="true"
-            aria-label={editing ? 'Edit Kategori Barang' : 'Tambah Kategori Barang'}
-            className="admin-elevated-shadow relative z-10 w-full max-w-[460px] rounded-2xl border border-[#E6EBE8] bg-white p-6"
+            aria-label={editing ? 'Ubah Kategori' : 'Tambah Kategori'}
+            className="admin-elevated-shadow relative z-10 w-full max-w-[460px] rounded-2xl bg-white p-6"
           >
-            <h2 className="text-[18px] font-semibold text-[#111815]">
-              {editing ? 'Edit Kategori Barang' : 'Tambah Kategori Baru'}
+            <h2 className="text-[18px] font-semibold text-black">
+              {editing ? 'Ubah Kategori' : 'Tambah Kategori Baru'}
             </h2>
+
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               <div>
-                <label htmlFor="cat-name" className="mb-1.5 block text-[13px] font-medium text-[#111815]">
+                <label htmlFor="cat-type" className="admin-field-label">
+                  Jenis Kategori
+                </label>
+                <select
+                  id="cat-type"
+                  className="admin-select"
+                  value={formType}
+                  onChange={(e) => setFormType(e.target.value as CategoryType)}
+                  disabled={Boolean(editing)}
+                >
+                  <option value="Barang">Kategori Barang</option>
+                  <option value="Campaign">Kategori Campaign</option>
+                </select>
+                {editing && (
+                  <p className="admin-field-hint">
+                    Jenis kategori tidak dapat diubah setelah dibuat.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="cat-name" className="admin-field-label">
                   Nama Kategori
                 </label>
                 <input
@@ -267,15 +363,18 @@ export default function AdminCategoriesPage() {
                     setFormError('')
                   }}
                   placeholder="Contoh: Perlengkapan Sekolah"
-                  className="h-[42px] w-full rounded-[10px] border border-[#E6EBE8] px-3.5 text-[14px] text-[#111815] focus:border-[#06865D] focus:outline-none"
+                  className="admin-input"
+                  aria-invalid={Boolean(formError)}
                 />
                 {formError && (
-                  <p className="mt-1 text-[12px] font-medium text-[#D92D20]">{formError}</p>
+                  <p role="alert" className="admin-field-hint text-[#B42318]">
+                    {formError}
+                  </p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="cat-desc" className="mb-1.5 block text-[13px] font-medium text-[#111815]">
+                <label htmlFor="cat-desc" className="admin-field-label">
                   Deskripsi
                 </label>
                 <textarea
@@ -283,33 +382,34 @@ export default function AdminCategoriesPage() {
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Jelaskan jenis barang dalam kategori ini..."
-                  className="w-full rounded-[10px] border border-[#E6EBE8] px-3.5 py-2.5 text-[13.5px] text-[#111815] focus:border-[#06865D] focus:outline-none"
+                  placeholder={
+                    formType === 'Campaign'
+                      ? 'Contoh: penggalangan biaya pengobatan pasien'
+                      : 'Contoh: pakaian layak pakai anak hingga dewasa'
+                  }
+                  className="admin-textarea"
                 />
               </div>
 
-              <label className="inline-flex items-center gap-2 text-[13.5px] font-medium text-[#111815]">
+              <label className="flex items-center gap-2 text-[13.5px] font-medium text-black">
                 <input
                   type="checkbox"
                   checked={active}
                   onChange={(e) => setActive(e.target.checked)}
                   className="h-4 w-4 accent-[#06865D]"
                 />
-                <span>Aktif di marketplace</span>
+                <span>Aktif dan dapat dipilih pengguna</span>
               </label>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setFormOpen(false)}
-                  className="min-h-[40px] rounded-[10px] px-4 text-[13.5px] font-medium text-[#5A6861] hover:bg-[#F2F5F3]"
+                  className="admin-btn admin-btn--quiet"
                 >
                   Batal
                 </button>
-                <button
-                  type="submit"
-                  className="min-h-[40px] rounded-[10px] bg-[#06865D] px-5 text-[13.5px] font-semibold text-white hover:bg-[#056B4A]"
-                >
+                <button type="submit" className="admin-btn admin-btn--primary">
                   Simpan
                 </button>
               </div>
@@ -321,15 +421,14 @@ export default function AdminCategoriesPage() {
       <ActionReasonModal
         isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
-        title="Hapus Kategori Barang"
-        description={
-          deleteTarget ? `Kategori "${deleteTarget.name}" akan dihapus dari daftar.` : ''
-        }
+        title="Hapus Kategori"
+        description={deleteTarget ? `Kategori "${deleteTarget.name}" akan dihapus permanen.` : ''}
         confirmLabel="Hapus"
         tone="danger"
         onConfirm={(reason) => {
           if (!deleteTarget) return
           deleteCategory(deleteTarget.id, reason)
+          setDeleteTarget(null)
         }}
       />
     </AdminShell>

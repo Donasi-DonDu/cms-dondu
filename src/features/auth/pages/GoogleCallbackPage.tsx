@@ -90,16 +90,21 @@ export default function GoogleCallbackPage() {
           return;
         }
 
-        persistAuthSession(data.token, {
-          id: data.id,
-          username: data.username,
-          name: data.name,
-          email: data.email,
-          role: data.role,
-          is_fundraiser: data.is_fundraiser,
-        });
+        persistAuthSession(
+          data.token,
+          {
+            id: data.id,
+            username: data.username,
+            name: data.name,
+            email: data.email,
+            role: data.role,
+            is_fundraiser: data.is_fundraiser,
+          },
+          data.refresh_token,
+        );
 
-        navigate("/", { replace: true });
+        // Selaras dengan form login biasa: akun admin menuju dashboard Admin.
+        navigate(data.role === "admin" ? "/admin" : "/", { replace: true });
       })
       .catch((err: unknown) => {
         // Gagal koneksi (status 0) atau galat server: pesan sudah dinormalisasi

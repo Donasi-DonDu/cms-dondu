@@ -6,18 +6,44 @@ import {
   type ReactNode,
 } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
+import type { LucideIcon } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  Bell,
+  ClipboardCheck,
+  Flag,
+  History,
+  LayoutDashboard,
+  LogOut,
+  Megaphone,
+  Package,
+  Receipt,
+  Scale,
+  Search,
+  Settings,
+  Tags,
+  UserCheck,
+  UserRound,
+  Users,
+  Wallet,
+} from 'lucide-react'
 
 import '@/features/admin/styles/admin.css'
 
+import { AdminBreadcrumb } from '@/features/admin/components/PageHeader'
 import { AdminLogo } from '@/features/admin/components/AdminLogo'
 import { CommandPaletteModal } from '@/features/admin/components/CommandPaletteModal'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
 import type { ViewDataState } from '@/features/admin/types/admin'
 import { clearAdminSession } from '@/features/admin/utils/adminAuth'
+import { logout } from '@/features/auth/api'
+import { STORAGE_KEYS } from '@/shared/constants/storage'
+import { getStoredRefreshToken } from '@/shared/lib/auth'
 
 interface NavItemConfig {
   label: string
   to: string
+  icon: LucideIcon
   badgeCount?: number
   end?: boolean
 }
@@ -29,14 +55,13 @@ interface NavGroupConfig {
 
 const STATE_OPTIONS: Array<{ value: ViewDataState; label: string }> = [
   { value: 'normal', label: 'Normal' },
-  { value: 'loading', label: 'Loading' },
-  { value: 'empty', label: 'Empty' },
-  { value: 'error', label: 'Error' },
+  { value: 'loading', label: 'Memuat' },
+  { value: 'empty', label: 'Kosong' },
+  { value: 'error', label: 'Gagal' },
 ]
 
 export function AdminShell({
   title,
-  subtitle,
   actions,
   children,
 }: {
@@ -52,6 +77,7 @@ export function AdminShell({
     withdrawals,
     reports,
     campaigns,
+    goodsRequests,
     notifications,
     markNotificationRead,
     markAllNotificationsRead,
@@ -67,6 +93,7 @@ export function AdminShell({
   const [notifOpen, setNotifOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [logoutModalOpen, setLogoutModalOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
 
   const mobileTriggerRef = useRef<HTMLButtonElement>(null)
   const notifWrapRef = useRef<HTMLDivElement>(null)
@@ -76,78 +103,88 @@ export function AdminShell({
   const pendingApps = fundraiserApps.filter((a) => a.status === 'Pending').length
   const pendingCampaigns = campaigns.filter((c) => c.status === 'Pending').length
   const pendingWithdrawals = withdrawals.filter((w) => w.status === 'Pending').length
-  const pendingReports = reports.filter(
-    (r) => r.status === 'Pending' || r.status === 'In Review',
-  ).length
+  const openReports = reports.filter((r) => r.status === 'Pending' || r.status === 'In Review').length
+  const openDisputes = goodsRequests.filter((r) => r.status === 'Disputed').length
   const unreadNotifs = notifications.filter((n) => !n.read).length
 
   const navGroups: NavGroupConfig[] = useMemo(
     () => [
       {
-        title: 'Ringkasan',
-        items: [{ label: 'Dashboard', to: '/admin', end: true }],
-      },
-      {
-        title: 'Moderasi & Katalog',
+        title: 'Menu Utama',
         items: [
+          { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, end: true },
+          { label: 'Kelola Pengguna', to: '/admin/pengguna', icon: Users },
           {
-            label: 'Daftar Barang',
-            to: '/admin/barang',
-            badgeCount: pendingGoods,
-            end: true,
+            label: 'Verifikasi Penggalang Dana',
+            to: '/admin/penggalang-dana',
+            icon: UserCheck,
+            badgeCount: pendingApps,
           },
-          { label: 'Kategori Barang', to: '/admin/barang/kategori' },
-          { label: 'Permintaan Barang', to: '/admin/permintaan-barang' },
           {
-            label: 'Campaign',
+            label: 'Verifikasi Campaign',
             to: '/admin/campaign',
+            icon: Megaphone,
             badgeCount: pendingCampaigns,
           },
           {
-            label: 'Pengguna',
-            to: '/admin/pengguna',
-            badgeCount: pendingApps,
+            label: 'Moderasi Donasi Barang',
+            to: '/admin/barang/moderasi',
+            icon: ClipboardCheck,
+            badgeCount: pendingGoods,
           },
-        ],
-      },
-      {
-        title: 'Keuangan & Audit',
-        items: [
-          { label: 'Donasi Uang', to: '/admin/donasi-uang' },
+          { label: 'Daftar Donasi Barang', to: '/admin/barang', icon: Package, end: true },
           {
-            label: 'Penarikan Dana',
-            to: '/admin/penarikan-dana',
+            label: 'Permintaan Barang',
+            to: '/admin/permintaan-barang',
+            icon: ArrowLeftRight,
+            badgeCount: openDisputes,
+          },
+          { label: 'Kelola Kategori', to: '/admin/barang/kategori', icon: Tags },
+          { label: 'Transaksi Donasi Uang', to: '/admin/donasi-uang', icon: Receipt },
+          {
+            label: 'Pencairan Dana',
+            to: '/admin/pencairan-dana',
+            icon: Wallet,
             badgeCount: pendingWithdrawals,
           },
           {
-            label: 'Laporan & Transparansi',
-            to: '/admin/laporan',
-            badgeCount: pendingReports,
+            label: 'Laporan Pengguna',
+            to: '/admin/laporan-pengguna',
+            icon: Flag,
+            badgeCount: openReports,
           },
+          { label: 'Laporan dan Transparansi', to: '/admin/transparansi', icon: Scale },
         ],
       },
       {
-        title: 'Sistem',
+        title: 'Menu Pengaturan',
         items: [
           {
-            label: 'Notifikasi',
+            label: 'Notifikasi Admin',
             to: '/admin/notifikasi',
+            icon: Bell,
             badgeCount: unreadNotifs,
           },
-          { label: 'Log Aktivitas', to: '/admin/log-aktivitas' },
-          { label: 'Pengaturan', to: '/admin/pengaturan' },
+          { label: 'Profil Admin', to: '/admin/profil', icon: UserRound },
+          { label: 'Pengaturan Sistem', to: '/admin/pengaturan', icon: Settings },
+          { label: 'Log Aktivitas', to: '/admin/log-aktivitas', icon: History },
         ],
       },
     ],
     [
-      pendingGoods,
-      pendingCampaigns,
       pendingApps,
+      pendingCampaigns,
+      pendingGoods,
+      openDisputes,
       pendingWithdrawals,
-      pendingReports,
+      openReports,
       unreadNotifs,
     ],
   )
+
+  useEffect(() => {
+    document.title = `${title} · Admin DonDu`
+  }, [title])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -174,11 +211,7 @@ export function AdminShell({
       if (notifOpen && notifWrapRef.current && !notifWrapRef.current.contains(e.target as Node)) {
         setNotifOpen(false)
       }
-      if (
-        profileOpen &&
-        profileWrapRef.current &&
-        !profileWrapRef.current.contains(e.target as Node)
-      ) {
+      if (profileOpen && profileWrapRef.current && !profileWrapRef.current.contains(e.target as Node)) {
         setProfileOpen(false)
       }
     }
@@ -186,19 +219,32 @@ export function AdminShell({
     return () => document.removeEventListener('mousedown', onPointerDown)
   }, [notifOpen, profileOpen])
 
-  const handleLogout = () => {
-    clearAdminSession()
-    setLogoutModalOpen(false)
-    navigate('/admin/login', {
-      replace: true,
-      state: { notice: 'Anda telah keluar dari Admin Dashboard DonDu.' },
-    })
+  const handleLogout = async () => {
+    // Ambil kredensial sebelum sesi lokal dibersihkan.
+    const token = localStorage.getItem(STORAGE_KEYS.token)
+    const refreshToken = getStoredRefreshToken()
+    setLoggingOut(true)
+
+    try {
+      // Cabut access (dan refresh) token di backend, sama seperti keluar
+      // dari pengaturan akun. Kegagalan jaringan tidak menghalangi keluar.
+      if (token) await logout(token, refreshToken)
+    } catch {
+      // Sesi tetap dibersihkan secara lokal.
+    } finally {
+      clearAdminSession()
+      setLoggingOut(false)
+      setLogoutModalOpen(false)
+      navigate('/', {
+        replace: true,
+        state: { notice: 'Anda telah keluar dari Admin Dashboard DonDu.' },
+      })
+    }
   }
 
-  // Sidebar berbasis tipografi penuh (tanpa ikon di setiap item menu).
   const renderNavContent = (isMobileSheet = false) => (
     <div className="flex h-full flex-col bg-white">
-      <div className="flex h-[60px] items-center justify-between border-b border-[#E6EBE8] px-5">
+      <div className="flex h-[64px] items-center justify-between px-5">
         <Link to="/admin" aria-label="Beranda Admin DonDu" className="rounded-lg py-1">
           <AdminLogo />
         </Link>
@@ -211,7 +257,7 @@ export function AdminShell({
               mobileTriggerRef.current?.focus()
             }}
             aria-label="Tutup menu navigasi"
-            className="rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-[#5A6861] hover:bg-[#F2F5F3]"
+            className="admin-btn admin-btn--sm admin-btn--quiet"
           >
             Tutup
           </button>
@@ -220,13 +266,11 @@ export function AdminShell({
 
       <nav
         aria-label="Navigasi Admin DonDu"
-        className="admin-scroll flex-1 space-y-6 overflow-y-auto px-3 py-5"
+        className="admin-scroll flex-1 space-y-6 overflow-y-auto px-3 pb-6 pt-2"
       >
         {navGroups.map((group) => (
           <div key={group.title}>
-            <p className="mb-1.5 px-3 text-[11px] font-medium tracking-wider text-[#8C9992] uppercase">
-              {group.title}
-            </p>
+            <p className="admin-eyebrow mb-2 px-3">{group.title}</p>
             <ul className="space-y-0.5">
               {group.items.map((item) => (
                 <li key={item.to}>
@@ -235,36 +279,23 @@ export function AdminShell({
                     end={item.end}
                     onClick={() => setMobileNavOpen(false)}
                     className={({ isActive }) =>
-                      [
-                        'relative flex min-h-[38px] items-center justify-between gap-2 rounded-[8px] px-3 py-1.5 text-[13.5px] transition-colors',
-                        isActive
-                          ? 'bg-[#EDF9F6] font-semibold text-[#056B4A]'
-                          : 'font-normal text-[#5A6861] hover:bg-[#F8FAF9] hover:text-[#111815]',
-                      ].join(' ')
+                      `admin-nav-item ${isActive ? 'admin-nav-item--active' : ''}`
                     }
                   >
-                    {({ isActive }) => (
-                      <>
-                        {isActive && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute left-0 top-2 bottom-2 w-[2px] rounded-r-full bg-[#06865D]"
-                          />
-                        )}
-                        <span className="truncate">{item.label}</span>
-                        {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
-                          <span
-                            aria-label={`${item.badgeCount} item menunggu`}
-                            className={`admin-tabular ml-2 shrink-0 rounded-md px-1.5 py-0.5 text-[11px] ${
-                              isActive
-                                ? 'bg-white font-semibold text-[#056B4A]'
-                                : 'bg-[#F2F5F3] font-medium text-[#5A6861]'
-                            }`}
-                          >
-                            {item.badgeCount}
-                          </span>
-                        )}
-                      </>
+                    <item.icon
+                      size={17}
+                      strokeWidth={1.9}
+                      aria-hidden="true"
+                      className="shrink-0"
+                    />
+                    <span className="truncate">{item.label}</span>
+                    {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
+                      <span
+                        className="admin-nav-badge"
+                        aria-label={`${item.badgeCount} item menunggu tindakan`}
+                      >
+                        {item.badgeCount}
+                      </span>
                     )}
                   </NavLink>
                 </li>
@@ -277,17 +308,15 @@ export function AdminShell({
   )
 
   return (
-    <div className="admin-root flex min-h-svh w-full bg-[#F8FAF9] text-[#111815]">
-      {/* Desktop Typography-First Sidebar */}
-      <aside className="hidden w-[228px] shrink-0 border-r border-[#E6EBE8] bg-white lg:sticky lg:top-0 lg:block lg:h-svh">
+    <div className="admin-root flex min-h-svh w-full bg-[#F6F6F6] text-black">
+      <aside className="hidden w-[252px] shrink-0 border-r border-[#E6E6E6] bg-white lg:sticky lg:top-0 lg:block lg:h-svh">
         {renderNavContent()}
       </aside>
 
-      {/* Mobile / Tablet Sheet */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-[75] flex lg:hidden">
           <div
-            className="absolute inset-0 bg-[#111815]/35"
+            className="absolute inset-0 bg-black/40"
             onClick={() => {
               setMobileNavOpen(false)
               mobileTriggerRef.current?.focus()
@@ -298,7 +327,7 @@ export function AdminShell({
             role="dialog"
             aria-modal="true"
             aria-label="Menu Navigasi Admin"
-            className="relative z-10 h-full w-[264px] max-w-[85vw] border-r border-[#E6EBE8] bg-white"
+            className="relative z-10 h-full w-[276px] max-w-[86vw] border-r border-[#E6E6E6] bg-white"
           >
             {renderNavContent(true)}
           </aside>
@@ -306,8 +335,8 @@ export function AdminShell({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 border-b border-[#E6EBE8] bg-white/90 backdrop-blur-sm">
-          <div className="mx-auto flex h-[60px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-40 border-b border-[#E6E6E6] bg-white">
+          <div className="mx-auto flex h-[64px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={mobileTriggerRef}
@@ -315,29 +344,25 @@ export function AdminShell({
                 onClick={() => setMobileNavOpen(true)}
                 aria-expanded={mobileNavOpen}
                 aria-label="Buka menu navigasi Admin"
-                className="flex h-10 items-center rounded-[10px] border border-[#E6EBE8] px-3 text-[13px] font-medium text-[#111815] hover:bg-[#F2F5F3] lg:hidden"
+                className="admin-btn admin-btn--sm admin-btn--quiet lg:hidden"
               >
                 Menu
               </button>
 
-              <h1 className="truncate text-[16px] font-semibold text-[#111815] sm:text-[18px]">
-                {title}
-              </h1>
+              <div className="hidden min-w-0 lg:block">
+                <AdminBreadcrumb />
+              </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              {actions}
-
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setCommandOpen(true)}
                 aria-label="Buka pencarian cepat (Ctrl+K)"
-                className="inline-flex h-9 items-center gap-3 rounded-[10px] border border-[#E6EBE8] bg-[#F8FAF9] px-3 text-[13px] text-[#5A6861] hover:border-[#06865D]/40 hover:text-[#111815]"
+                className="admin-icon-btn"
+                title="Cari (Ctrl+K)"
               >
-                <span>Cari...</span>
-                <kbd className="hidden text-[11px] font-medium text-[#8C9992] sm:inline">
-                  Ctrl+K
-                </kbd>
+                <Search size={18} strokeWidth={1.9} aria-hidden="true" />
               </button>
 
               <div ref={notifWrapRef} className="relative">
@@ -349,13 +374,12 @@ export function AdminShell({
                   }}
                   aria-expanded={notifOpen}
                   aria-label={`Notifikasi Admin (${unreadNotifs} belum dibaca)`}
-                  className="relative flex h-9 items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-medium text-[#5A6861] hover:bg-[#F2F5F3] hover:text-[#111815]"
+                  className="admin-icon-btn relative"
+                  title="Notifikasi"
                 >
-                  <span>Notifikasi</span>
+                  <Bell size={18} strokeWidth={1.9} aria-hidden="true" />
                   {unreadNotifs > 0 && (
-                    <span className="admin-tabular inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#EDF9F6] px-1.5 text-[11px] font-semibold text-[#056B4A]">
-                      {unreadNotifs}
-                    </span>
+                    <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#D92D20]" />
                   )}
                 </button>
 
@@ -363,25 +387,25 @@ export function AdminShell({
                   <div
                     role="region"
                     aria-label="Daftar notifikasi terbaru"
-                    className="admin-elevated-shadow absolute right-0 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-2xl border border-[#E6EBE8] bg-white p-3"
+                    className="admin-elevated-shadow absolute right-0 mt-2 w-[324px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl bg-white"
                   >
-                    <div className="flex items-center justify-between border-b border-[#E6EBE8] px-2 pb-2">
-                      <span className="text-[13px] font-semibold text-[#111815]">
-                        Notifikasi ({unreadNotifs})
+                    <div className="flex items-center justify-between border-b border-[#F0F0F0] px-4 py-3">
+                      <span className="text-[13.5px] font-semibold text-black">
+                        Notifikasi ({unreadNotifs} belum dibaca)
                       </span>
                       {unreadNotifs > 0 && (
                         <button
                           type="button"
                           onClick={markAllNotificationsRead}
-                          className="text-[12px] font-medium text-[#056B4A] hover:underline"
+                          className="text-[12.5px] font-medium text-[#06865D] hover:underline"
                         >
                           Tandai dibaca
                         </button>
                       )}
                     </div>
-                    <ul className="admin-scroll mt-1.5 max-h-[260px] divide-y divide-[#F2F5F3] overflow-y-auto">
-                      {notifications.slice(0, 4).map((item) => (
-                        <li key={item.id}>
+                    <ul className="admin-scroll max-h-[280px] overflow-y-auto">
+                      {notifications.slice(0, 5).map((item) => (
+                        <li key={item.id} className="border-b border-[#F0F0F0] last:border-0">
                           <button
                             type="button"
                             onClick={() => {
@@ -389,20 +413,20 @@ export function AdminShell({
                               setNotifOpen(false)
                               navigate(item.targetRoute)
                             }}
-                            className="w-full rounded-lg px-2 py-2.5 text-left hover:bg-[#F8FAF9]"
+                            className="w-full px-4 py-3 text-left hover:bg-[#FAFAFA]"
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[13px] font-medium text-[#111815]">
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="text-[13px] font-medium text-black">
                                 {item.title}
                               </span>
                               {!item.read && (
                                 <span
                                   aria-label="Belum dibaca"
-                                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#06865D]"
+                                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#06865D]"
                                 />
                               )}
                             </div>
-                            <p className="mt-0.5 line-clamp-2 text-[12px] text-[#5A6861]">
+                            <p className="mt-0.5 line-clamp-2 text-[12.5px] text-[#616161]">
                               {item.detail}
                             </p>
                           </button>
@@ -412,7 +436,7 @@ export function AdminShell({
                     <Link
                       to="/admin/notifikasi"
                       onClick={() => setNotifOpen(false)}
-                      className="mt-2 block border-t border-[#E6EBE8] pt-2 text-center text-[12.5px] font-medium text-[#056B4A] hover:underline"
+                      className="block border-t border-[#F0F0F0] bg-[#FAFAFA] px-4 py-2.5 text-center text-[12.5px] font-medium text-[#06865D] hover:underline"
                     >
                       Lihat semua notifikasi
                     </Link>
@@ -429,7 +453,7 @@ export function AdminShell({
                   }}
                   aria-expanded={profileOpen}
                   aria-label="Menu profil Admin"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#06865D] text-[12px] font-semibold text-white hover:bg-[#056B4A]"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-[#06865D] text-[13px] font-semibold text-white hover:bg-[#056B4A]"
                 >
                   AD
                 </button>
@@ -438,55 +462,59 @@ export function AdminShell({
                   <div
                     role="menu"
                     aria-label="Menu akun Admin"
-                    className="admin-elevated-shadow absolute right-0 mt-2 w-[240px] rounded-2xl border border-[#E6EBE8] bg-white p-2"
+                    className="admin-elevated-shadow absolute right-0 mt-2 w-[248px] overflow-hidden rounded-2xl bg-white"
                   >
-                    <div className="border-b border-[#E6EBE8] px-2.5 py-2">
-                      <p className="text-[13px] font-semibold text-[#111815]">
-                        {profile.name}
-                      </p>
-                      <p className="text-[11.5px] text-[#5A6861]">
+                    <div className="border-b border-[#F0F0F0] px-4 py-3">
+                      <p className="text-[13.5px] font-semibold text-black">{profile.name}</p>
+                      <p className="text-[12px] text-[#616161]">
                         {profile.email} · Simulasi MVP
                       </p>
                     </div>
 
                     <div className="py-1">
                       <Link
+                        to="/admin/profil"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex min-h-[38px] items-center px-4 text-[13.5px] text-black hover:bg-[#FAFAFA]"
+                      >
+                        Profil Admin
+                      </Link>
+                      <Link
                         to="/admin/pengaturan"
                         onClick={() => setProfileOpen(false)}
-                        className="flex min-h-[36px] items-center rounded-lg px-2.5 text-[13px] text-[#111815] hover:bg-[#F8FAF9]"
+                        className="flex min-h-[38px] items-center px-4 text-[13.5px] text-black hover:bg-[#FAFAFA]"
                       >
-                        Profil & Pengaturan
+                        Pengaturan Sistem
                       </Link>
                       <Link
                         to="/admin/log-aktivitas"
                         onClick={() => setProfileOpen(false)}
-                        className="flex min-h-[36px] items-center rounded-lg px-2.5 text-[13px] text-[#111815] hover:bg-[#F8FAF9]"
+                        className="flex min-h-[38px] items-center px-4 text-[13.5px] text-black hover:bg-[#FAFAFA]"
                       >
                         Log Aktivitas
                       </Link>
                       <Link
                         to="/"
                         onClick={() => setProfileOpen(false)}
-                        className="flex min-h-[36px] items-center rounded-lg px-2.5 text-[13px] text-[#111815] hover:bg-[#F8FAF9]"
+                        className="flex min-h-[38px] items-center px-4 text-[13.5px] text-black hover:bg-[#FAFAFA]"
                       >
                         Situs Publik DonDu
                       </Link>
                     </div>
 
-                    <div className="border-t border-[#E6EBE8] px-2.5 py-2">
-                      <p className="mb-1.5 text-[11px] font-medium text-[#5A6861]">
-                        Pratinjau State Data
-                      </p>
-                      <div className="grid grid-cols-2 gap-1">
+                    <div className="border-t border-[#F0F0F0] px-4 py-3">
+                      <p className="admin-eyebrow mb-2">Pratinjau State Data</p>
+                      <div className="grid grid-cols-2 gap-1.5">
                         {STATE_OPTIONS.map((opt) => (
                           <button
                             key={opt.value}
                             type="button"
                             onClick={() => setViewStateOverride(opt.value)}
-                            className={`rounded-md px-2 py-1 text-[11.5px] font-medium ${
+                            aria-pressed={viewStateOverride === opt.value}
+                            className={`rounded-lg px-2 py-1.5 text-[12px] font-medium ${
                               viewStateOverride === opt.value
                                 ? 'bg-[#EDF9F6] text-[#056B4A]'
-                                : 'text-[#5A6861] hover:bg-[#F2F5F3]'
+                                : 'text-[#616161] hover:bg-[#F6F6F6]'
                             }`}
                           >
                             {opt.label}
@@ -495,15 +523,16 @@ export function AdminShell({
                       </div>
                     </div>
 
-                    <div className="border-t border-[#E6EBE8] pt-1">
+                    <div className="border-t border-[#F0F0F0]">
                       <button
                         type="button"
                         onClick={() => {
                           setProfileOpen(false)
                           setLogoutModalOpen(true)
                         }}
-                        className="flex min-h-[36px] w-full items-center rounded-lg px-2.5 text-left text-[13px] font-medium text-[#B42318] hover:bg-[#FFF1F1]"
+                        className="flex min-h-[42px] w-full items-center gap-2 px-4 text-left text-[13.5px] font-medium text-[#D92D20] hover:bg-[#FFF1F1]"
                       >
+                        <LogOut size={15} strokeWidth={1.9} aria-hidden="true" />
                         Keluar
                       </button>
                     </div>
@@ -514,30 +543,21 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              {subtitle && (
-                <p className="text-[13.5px] text-[#5A6861]">{subtitle}</p>
-              )}
-            </div>
-            <span className="text-[11.5px] font-medium text-[#8C9992]">
-              Data Simulasi MVP
-            </span>
-          </div>
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {actions}
           {children}
+          <p className="mt-8 border-t border-[#E6E6E6] pt-4 text-[11.5px] text-[#616161]">
+            Data simulasi MVP: seluruh angka berasal dari store simulasi, bukan data produksi.
+          </p>
         </main>
       </div>
 
-      <CommandPaletteModal
-        isOpen={commandOpen}
-        onClose={() => setCommandOpen(false)}
-      />
+      <CommandPaletteModal isOpen={commandOpen} onClose={() => setCommandOpen(false)} />
 
       {logoutModalOpen && (
         <div className="fixed inset-0 z-[85] flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-[#111815]/40"
+            className="absolute inset-0 bg-black/40"
             onClick={() => setLogoutModalOpen(false)}
             aria-hidden="true"
           />
@@ -545,28 +565,29 @@ export function AdminShell({
             role="dialog"
             aria-modal="true"
             aria-label="Konfirmasi keluar dari Admin"
-            className="admin-elevated-shadow relative z-10 w-full max-w-[400px] rounded-2xl border border-[#E6EBE8] bg-white p-6"
+            className="admin-elevated-shadow relative z-10 w-full max-w-[400px] rounded-2xl bg-white p-6"
           >
-            <h2 className="text-[18px] font-semibold text-[#111815]">
-              Keluar dari Admin Dashboard?
-            </h2>
-            <p className="mt-1.5 text-[13.5px] text-[#5A6861]">
+            <h2 className="text-[18px] font-semibold text-black">Keluar dari Admin Dashboard?</h2>
+            <p className="mt-1.5 text-[13.5px] text-[#616161]">
               Sesi Administrator akan diakhiri. Anda dapat masuk kembali kapan saja.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setLogoutModalOpen(false)}
-                className="min-h-[40px] rounded-[10px] px-4 text-[13.5px] font-medium text-[#5A6861] hover:bg-[#F2F5F3]"
+                disabled={loggingOut}
+                className="admin-btn admin-btn--quiet"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="min-h-[40px] rounded-[10px] bg-[#D92D20] px-5 text-[13.5px] font-semibold text-white hover:bg-[#B42318]"
+                disabled={loggingOut}
+                aria-busy={loggingOut}
+                className="admin-btn admin-btn--danger"
               >
-                Keluar
+                {loggingOut ? 'Keluar...' : 'Keluar'}
               </button>
             </div>
           </div>
@@ -581,10 +602,10 @@ export function AdminShell({
           {toasts.map((toast) => {
             const palette =
               toast.tone === 'error'
-                ? 'border-[#D92D20]/25 bg-[#FFF1F1] text-[#B42318]'
+                ? 'border-[#F1BBB7] bg-[#FFF1F1] text-[#B42318]'
                 : toast.tone === 'info'
-                  ? 'border-[#1C64F2]/25 bg-[#EAF1FF] text-[#1652C7]'
-                  : 'border-[#06865D]/30 bg-[#EEFFFA] text-[#056B4A]'
+                  ? 'border-[#C7D7FE] bg-[#EAF1FF] text-[#1652C7]'
+                  : 'border-[#B8EBD9] bg-[#EEFFFA] text-[#056B4A]'
             return (
               <div
                 key={toast.id}

@@ -5,8 +5,9 @@ import { getActiveAdminSession } from '@/features/admin/utils/adminAuth'
 import { getStoredAuthUser } from '@/shared/lib/auth'
 
 /**
- * Penjaga route Admin Dashboard: mengizinkan akun ber-role `admin`
- * atau sesi Admin Simulasi MVP yang aktif.
+ * Penjaga route Admin Dashboard: mengizinkan hanya akun ber-role `admin`
+ * hasil login backend. Pengunjung tanpa sesi diarahkan ke beranda (`/`),
+ * membawa rute asal agar kembali ke halaman Admin setelah berhasil masuk.
  */
 export function AdminGate({ children }: { children: ReactNode }) {
   const location = useLocation()
@@ -16,7 +17,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     const currentUser = getStoredAuthUser()
     return (
       <Navigate
-        to="/admin/login"
+        to="/"
         replace
         state={{
           from: location.pathname,

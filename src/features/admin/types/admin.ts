@@ -24,7 +24,7 @@ export type GoodsRequestStatus =
 
 export type CampaignStatus = 'Pending' | 'Approved' | 'Revision' | 'Rejected' | 'Inactive'
 
-export type FundraiserAppStatus = 'Pending' | 'Approved' | 'Rejected'
+export type FundraiserAppStatus = 'Pending' | 'Approved' | 'Rejected' | 'Revision'
 
 export type MoneyPaymentStatus = 'Success' | 'Pending' | 'Failed'
 
@@ -32,7 +32,15 @@ export type WithdrawalStatus = 'Pending' | 'Approved' | 'Processing' | 'Complete
 
 export type ReportStatus = 'Pending' | 'In Review' | 'Resolved' | 'Rejected'
 
-export type UserAccountStatus = 'Aktif' | 'Nonaktif'
+export type UserAccountStatus = 'Aktif' | 'Nonaktif' | 'Diblokir'
+
+/** Satu baris riwayat perubahan status, dipakai untuk menampilkan jejak keputusan Admin. */
+export interface StatusHistoryEntry {
+  status: string
+  timestamp: string
+  note: string
+  by?: string
+}
 
 export interface AdminUser {
   id: string
@@ -47,6 +55,7 @@ export interface AdminUser {
   status: UserAccountStatus
   isFundraiser: boolean
   statusReason?: string
+  statusHistory?: StatusHistoryEntry[]
 }
 
 export interface FundraiserApplication {
@@ -63,10 +72,14 @@ export interface FundraiserApplication {
   agreedTerms: boolean
   status: FundraiserAppStatus
   adminNote?: string
+  ktpLabel: string
+  faceCheckLabel: string
+  statusHistory: StatusHistoryEntry[]
 }
 
 export interface GoodsCategory {
   id: string
+  type: 'Campaign' | 'Barang'
   name: string
   description: string
   itemCount: number
@@ -124,7 +137,11 @@ export interface AdminCampaign {
   status: CampaignStatus
   beneficiaries: string
   summary: string
+  posterLabel: string
+  fundUsagePlan: string
+  documentLabel: string
   moderationNote?: string
+  statusHistory: StatusHistoryEntry[]
 }
 
 export interface PaymentWebhookLog {
@@ -197,11 +214,20 @@ export interface UsageReportItem {
   verifiedByAdmin: boolean
 }
 
+export type AdminNotificationCategory =
+  | 'Moderasi'
+  | 'Campaign'
+  | 'Penggalang'
+  | 'Laporan'
+  | 'Pencairan'
+  | 'Transaksi'
+  | 'Sistem'
+
 export interface AdminNotification {
   id: string
   title: string
   detail: string
-  category: 'Moderasi' | 'Campaign' | 'Laporan' | 'Pencairan' | 'Transaksi'
+  category: AdminNotificationCategory
   targetRoute: string
   createdAt: string
   read: boolean
@@ -220,9 +246,12 @@ export interface ActivityLogEntry {
     | 'Penanganan Laporan'
     | 'Penonaktifan Akun'
     | 'Pengaktifan Akun'
+    | 'Pemblokiran Akun'
     | 'Verifikasi Penggalang'
     | 'Persetujuan Campaign'
     | 'Penolakan Campaign'
+    | 'Permintaan Revisi Campaign'
+    | 'Penonaktifan Campaign'
     | 'Penanganan Penarikan Dana'
     | 'Penanganan Sengketa Permintaan'
     | 'Pengaturan Sistem'
@@ -237,9 +266,28 @@ export interface AdminProfileState {
   name: string
   email: string
   roleLabel: string
+  phone: string
+  lastLoginAt: string
 }
 
 export interface AdminSystemSettings {
+  /** Informasi umum platform yang tampil di halaman publik. */
+  platformName: string
+  platformDescription: string
+  contactEmail: string
+  contactPhone: string
+  /** Kebijakan yang berlaku untuk pengguna dan penggalang. */
+  goodsModerationPolicy: string
+  withdrawalPolicy: string
+  reportHandlingPolicy: string
+  /** Keamanan dan akses Admin. */
+  requireTwoFactor: boolean
+  sessionTimeoutMinutes: number
+  allowedAdminEmails: string
+  /** Koneksi payment gateway: status saja, tanpa kunci API. */
+  midtransConnected: boolean
+  midtransMode: 'Sandbox' | 'Production'
+  /** Moderasi & batas operasional. */
   requireManualGoodsModeration: boolean
   minWithdrawalAmount: number
   autoMaskCitizenId: boolean

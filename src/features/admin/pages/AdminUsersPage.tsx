@@ -4,323 +4,258 @@ import { ActionReasonModal } from '@/features/admin/components/ActionReasonModal
 import { AdminShell } from '@/features/admin/components/AdminShell'
 import { AdminTableCard } from '@/features/admin/components/AdminTableCard'
 import { DataStateBoundary } from '@/features/admin/components/DataStateBoundary'
+import { FilterBar, FilterSearch, FilterSelect } from '@/features/admin/components/FilterBar'
+import { PageHeader } from '@/features/admin/components/PageHeader'
 import { SlideOverDrawer } from '@/features/admin/components/SlideOverDrawer'
+import { StatCard } from '@/features/admin/components/StatCard'
 import { StatusBadge } from '@/features/admin/components/StatusBadge'
 import { UnderlineTabs } from '@/features/admin/components/UnderlineTabs'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
-import type { AdminUser, FundraiserApplication } from '@/features/admin/types/admin'
+import type { AdminUser, UserAccountStatus } from '@/features/admin/types/admin'
 import { formatRupiah, getInitials } from '@/features/admin/utils/formatters'
 
-type UserTab = 'users' | 'fundraisers'
-type DetailTab = 'profil' | 'barang' | 'donasi' | 'permintaan'
+type DetailTab = 'profil' | 'campaign' | 'barang' | 'donasi' | 'permintaan' | 'laporan' | 'riwayat'
+type StatusFilter = 'Semua' | UserAccountStatus
+type FundraiserFilter = 'Semua' | 'Penggalang' | 'Bukan Penggalang'
 
+/**
+ * Kelola Pengguna (PRD 4.3): daftar akun, pencarian, filter status akun dan status
+ * penggalang, detail berisi riwayat, serta aksi aktif/nonaktif/blokir beralasan.
+ */
 export default function AdminUsersPage() {
   const {
     users,
-    fundraiserApps,
+    campaigns,
     goods,
     goodsRequests,
     moneyTransactions,
-    toggleUserStatus,
-    decideFundraiserApp,
+    reports,
+    setUserAccountStatus,
     viewStateOverride,
     setViewStateOverride,
   } = useAdminSimulation()
 
-  const [tab, setTab] = useState<UserTab>('users')
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'Semua' | 'Aktif' | 'Nonaktif'>('Semua')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('Semua')
+  const [roleFilter, setRoleFilter] = useState<FundraiserFilter>('Semua')
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
   const [detailTab, setDetailTab] = useState<DetailTab>('profil')
-  const [toggleModalUser, setToggleModalUser] = useState<AdminUser | null>(null)
-
-  const [selectedApp, setSelectedApp] = useState<FundraiserApplication | null>(null)
-  const [appDecision, setAppDecision] = useState<'Approved' | 'Rejected' | null>(null)
+  const [targetStatus, setTargetStatus] = useState<UserAccountStatus | null>(null)
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase()
     return users.filter((u) => {
       if (statusFilter !== 'Semua' && u.status !== statusFilter) return false
-      if (
-        q &&
-        !u.name.toLowerCase().includes(q) &&
-        !u.email.toLowerCase().includes(q)
-      ) {
-        return false
-      }
+      if (roleFilter === 'Penggalang' && !u.isFundraiser) return false
+      if (roleFilter === 'Bukan Penggalang' && u.isFundraiser) return false
+      if (q && !u.name.toLowerCase().includes(q) && !u.email.toLowerCase().includes(q)) return false
       return true
     })
-  }, [users, search, statusFilter])
+  }, [users, search, statusFilter, roleFilter])
 
   const selectedUser = users.find((u) => u.id === selectedUserId) ?? null
-  const userGoods = selectedUser
-    ? goods.filter((g) => g.donorId === selectedUser.id)
+  const userCampaigns = selectedUser
+    ? campaigns.filter((c) => c.fundraiserName === selectedUser.name)
     : []
+  const userGoods = selectedUser ? goods.filter((g) => g.donorId === selectedUser.id) : []
   const userDonations = selectedUser
     ? moneyTransactions.filter((t) => t.donorName === selectedUser.name)
     : []
   const userRequests = selectedUser
     ? goodsRequests.filter(
-        (r) =>
-          r.donorName === selectedUser.name || r.recipientName === selectedUser.name,
+        (r) => r.donorName === selectedUser.name || r.recipientName === selectedUser.name,
       )
     : []
+  const userReports = selectedUser
+    ? reports.filter(
+        (r) => r.reporterName === selectedUser.name || r.reportedParty === selectedUser.name,
+      )
+    : []
+  const statusHistory = selectedUser ? (selectedUser.statusHistory ?? []) : []
 
-  const verifiedFundraiserCount = useMemo(
-    () => users.filter((u) => u.isFundraiser).length,
-    [users],
-  )
-  const pendingFundraiserCount = useMemo(
-    () => fundraiserApps.filter((a) => a.status === 'Pending').length,
-    [fundraiserApps],
-  )
+  const resetFilters = () => {
+    setSearch('')
+    setStatusFilter('Semua')
+    setRoleFilter('Semua')
+  }
 
   const effectiveState =
     viewStateOverride !== 'normal'
       ? viewStateOverride
-      : tab === 'users' && filteredUsers.length === 0
+      : filteredUsers.length === 0
         ? 'empty'
-        : tab === 'fundraisers' && fundraiserApps.length === 0
-          ? 'empty'
-          : 'normal'
+        : 'normal'
+
+  const nextActionFor = (user: AdminUser): { label: string; status: UserAccountStatus } => {
+    if (user.status === 'Aktif') return { label: 'Nonaktifkan', status: 'Nonaktif' }
+    return { label: 'Aktifkan', status: 'Aktif' }
+  }
 
   return (
-    <AdminShell
-      title="Pengguna & Penggalang"
-      subtitle="Klik baris pengguna untuk meninjau riwayat donasi serta memverifikasi pengajuan penggalang dana."
-    >
-      <div className="space-y-4">
-        <div className="admin-hairline-card grid grid-cols-1 divide-y divide-[#E6EBE8] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          <div className="px-5 py-4">
-            <p className="text-[12px] font-medium text-[#5A6861]">Total Pengguna</p>
-            <p className="admin-tabular mt-1 text-[22px] font-semibold tracking-tight text-[#111815]">
-              {users.length}
-            </p>
-          </div>
-          <div className="px-5 py-4">
-            <p className="text-[12px] font-medium text-[#5A6861]">Penggalang Terverifikasi</p>
-            <p className="admin-tabular mt-1 text-[22px] font-semibold tracking-tight text-[#056B4A]">
-              {verifiedFundraiserCount}
-            </p>
-          </div>
-          <div className="px-5 py-4">
-            <p className="text-[12px] font-medium text-[#5A6861]">
-              Menunggu Verifikasi Penggalang
-            </p>
-            <p className="admin-tabular mt-1 text-[22px] font-semibold tracking-tight text-[#111815]">
-              {pendingFundraiserCount}
-            </p>
-          </div>
-        </div>
+    <AdminShell title="Kelola Pengguna">
+      <PageHeader
+        title="Kelola Pengguna"
+        description="Seluruh akun DonDu: cari berdasarkan nama atau email, saring menurut status akun dan status penggalang, lalu periksa riwayat aktivitasnya."
+      />
 
-        <DataStateBoundary
-          state={effectiveState}
-          loadingLabel="Memuat data pengguna DonDu..."
-          emptyTitle="Tidak ada pengguna yang cocok"
-          onEmptyAction={() => {
-            setTab('users')
-            setSearch('')
-            setStatusFilter('Semua')
-            setViewStateOverride('normal')
-          }}
-          onRetry={() => setViewStateOverride('normal')}
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Total Pengguna" value={String(users.length)} hint="Akun terdaftar seluruhnya" />
+        <StatCard
+          label="Penggalang Terverifikasi"
+          value={String(users.filter((u) => u.isFundraiser).length)}
+          hint="Berhak membuat campaign"
+        />
+        <StatCard
+          label="Akun Aktif"
+          value={String(users.filter((u) => u.status === 'Aktif').length)}
+          hint="Dapat bertransaksi normal"
+        />
+        <StatCard
+          label="Nonaktif / Diblokir"
+          value={String(users.filter((u) => u.status !== 'Aktif').length)}
+          hint="Akibat pelanggaran kebijakan"
+        />
+      </div>
+
+      <DataStateBoundary
+        state={effectiveState}
+        loadingLabel="Memuat data pengguna DonDu..."
+        emptyTitle="Tidak ada pengguna yang cocok"
+        emptyDescription="Ubah kata kunci atau atur ulang filter status akun untuk melihat pengguna lain."
+        onEmptyAction={resetFilters}
+        onRetry={() => setViewStateOverride('normal')}
+      >
+        <FilterBar onReset={resetFilters} meta={<span className="text-[12.5px] text-[#616161]">{filteredUsers.length} pengguna</span>}>
+          <FilterSearch
+            label="Cari pengguna"
+            value={search}
+            onChange={setSearch}
+            placeholder="Cari nama atau email..."
+          />
+          <FilterSelect
+            label="Filter status akun"
+            value={statusFilter}
+            onChange={(v) => setStatusFilter(v as StatusFilter)}
+            options={[
+              { value: 'Semua', label: 'Semua Status Akun' },
+              { value: 'Aktif', label: 'Aktif' },
+              { value: 'Nonaktif', label: 'Nonaktif' },
+              { value: 'Diblokir', label: 'Diblokir' },
+            ]}
+          />
+          <FilterSelect
+            label="Filter status penggalang"
+            value={roleFilter}
+            onChange={(v) => setRoleFilter(v as FundraiserFilter)}
+            options={[
+              { value: 'Semua', label: 'Semua Penggalang' },
+              { value: 'Penggalang', label: 'Penggalang Dana' },
+              { value: 'Bukan Penggalang', label: 'Bukan Penggalang' },
+            ]}
+          />
+        </FilterBar>
+
+        <AdminTableCard
+          footerText={`Menampilkan ${filteredUsers.length} dari ${users.length} pengguna`}
         >
-          <AdminTableCard
-            tabs={
-              <UnderlineTabs
-                value={tab}
-                onChange={setTab}
-                items={[
-                  { id: 'users', label: 'Daftar Pengguna', count: users.length },
-                  {
-                    id: 'fundraisers',
-                    label: 'Verifikasi Penggalang',
-                    count: pendingFundraiserCount,
-                  },
-                ]}
-              />
-            }
-            toolbar={
-              tab === 'users' ? (
-                <>
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <input
-                      type="search"
-                      aria-label="Cari pengguna berdasarkan nama atau email"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Cari nama atau email..."
-                      className="h-[38px] w-full rounded-[10px] border border-[#E6EBE8] bg-[#F8FAF9] px-3 text-[13.5px] text-[#111815] placeholder:text-[#8C9992] focus:border-[#06865D] focus:bg-white focus:outline-none sm:w-[280px]"
-                    />
-                    <select
-                      aria-label="Filter status akun pengguna"
-                      value={statusFilter}
-                      onChange={(e) =>
-                        setStatusFilter(e.target.value as 'Semua' | 'Aktif' | 'Nonaktif')
-                      }
-                      className="h-[38px] rounded-[10px] border border-[#E6EBE8] bg-white px-3 text-[13px] text-[#111815] focus:border-[#06865D] focus:outline-none"
-                    >
-                      <option value="Semua">Semua Status</option>
-                      <option value="Aktif">Aktif</option>
-                      <option value="Nonaktif">Nonaktif</option>
-                    </select>
-                  </div>
-                  {(search || statusFilter !== 'Semua') && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearch('')
-                        setStatusFilter('Semua')
-                      }}
-                      className="text-[12.5px] font-medium text-[#056B4A] hover:underline"
-                    >
-                      Atur ulang filter
-                    </button>
-                  )}
-                </>
-              ) : undefined
-            }
-            footerText={
-              tab === 'users'
-                ? `Menampilkan ${filteredUsers.length} pengguna`
-                : `Menampilkan ${fundraiserApps.length} pengajuan`
-            }
-            footerRight={
-              tab === 'fundraisers' && pendingFundraiserCount > 0
-                ? `${pendingFundraiserCount} menunggu verifikasi`
-                : undefined
-            }
-          >
-            {tab === 'users' ? (
-              <table className="w-full min-w-[820px] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-[#E6EBE8] bg-[#F8FAF9]/70 text-[11.5px] font-medium uppercase tracking-wider text-[#5A6861]">
-                    <th className="px-5 py-3">Pengguna</th>
-                    <th className="px-4 py-3">Email</th>
-                    <th className="px-4 py-3">Terdaftar</th>
-                    <th className="px-4 py-3 text-right">Barang</th>
-                    <th className="px-4 py-3 text-right">Aktivitas</th>
-                    <th className="px-4 py-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F0F3F1] text-[13.5px]">
-                  {filteredUsers.map((user) => (
-                    <tr
-                      key={user.id}
-                      onClick={() => {
+          <table className="admin-table admin-table--clickable min-w-[900px]">
+            <thead>
+              <tr>
+                <th scope="col">Pengguna</th>
+                <th scope="col">Email</th>
+                <th scope="col">Terdaftar</th>
+                <th scope="col" className="text-right">
+                  Barang
+                </th>
+                <th scope="col" className="text-right">
+                  Aktivitas Donasi
+                </th>
+                <th scope="col">Status</th>
+                <th scope="col">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredUsers.map((user) => {
+                const action = nextActionFor(user)
+                return (
+                  <tr
+                    key={user.id}
+                    tabIndex={0}
+                    onClick={() => {
+                      setSelectedUserId(user.id)
+                      setDetailTab('profil')
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
                         setSelectedUserId(user.id)
                         setDetailTab('profil')
-                      }}
-                      className="group cursor-pointer transition-colors hover:bg-[#F4F8F6]"
-                    >
-                      <td className="px-5 py-4">
+                      }
+                    }}
+                  >
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EDF9F6] text-[11.5px] font-semibold text-[#056B4A]">
+                          {getInitials(user.name)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{user.name}</p>
+                          <p className="admin-table__sub truncate">
+                            {user.isFundraiser ? 'Pendonasi & Penggalang' : 'Pendonasi'} ·{' '}
+                            {user.city}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="text-[#616161]">{user.email}</td>
+                    <td className="admin-tabular text-[13px] text-[#616161]">
+                      {user.registeredAt}
+                    </td>
+                    <td className="admin-tabular text-right font-medium">
+                      {user.uploadedGoodsCount}
+                    </td>
+                    <td className="admin-tabular text-right">{user.donationActivityCount}x</td>
+                    <td>
+                      <StatusBadge status={user.status} />
+                    </td>
+                    <td>
+                      <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
+                          className="admin-btn admin-btn--sm admin-btn--quiet"
+                          onClick={() => {
                             setSelectedUserId(user.id)
                             setDetailTab('profil')
                           }}
-                          className="flex items-center gap-3 text-left focus-visible:underline"
                         >
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EDF9F6] text-[11px] font-semibold text-[#056B4A]">
-                            {getInitials(user.name)}
-                          </span>
-                          <div>
-                            <p className="font-medium text-[#111815] group-hover:text-[#06865D]">
-                              {user.name}
-                            </p>
-                            <p className="text-[12px] text-[#5A6861]">
-                              {user.isFundraiser ? 'Pendonasi & Penggalang' : 'Pendonasi'} · {user.city}
-                            </p>
-                          </div>
-                        </button>
-                      </td>
-                      <td className="px-4 py-4 text-[#5A6861]">{user.email}</td>
-                      <td className="admin-tabular px-4 py-4 text-[12.5px] text-[#5A6861]">
-                        {user.registeredAt}
-                      </td>
-                      <td className="admin-tabular px-4 py-4 text-right font-medium text-[#111815]">
-                        {user.uploadedGoodsCount}
-                      </td>
-                      <td className="admin-tabular px-4 py-4 text-right text-[#111815]">
-                        {user.donationActivityCount}x
-                      </td>
-                      <td className="px-4 py-4">
-                        <StatusBadge status={user.status} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <div className="divide-y divide-[#F0F3F1]">
-                {fundraiserApps.map((app) => (
-                  <article
-                    key={app.id}
-                    className="flex flex-col justify-between gap-4 p-5 transition-colors hover:bg-[#F8FAF9]/60 sm:flex-row sm:items-center"
-                  >
-                    <div className="min-w-0 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="admin-tabular text-[12px] text-[#5A6861]">
-                          {app.id} · {app.submittedAt}
-                        </span>
-                        <StatusBadge status={app.status} />
-                      </div>
-                      <div>
-                        <h3 className="text-[15px] font-semibold text-[#111815]">
-                          {app.applicantName}
-                        </h3>
-                        <p className="text-[13px] text-[#5A6861]">
-                          {app.organizationType} · {app.email}
-                        </p>
-                      </div>
-                      <div className="admin-tabular flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-[#111815]">
-                        <span>
-                          <span className="text-[#5A6861]">NIK:</span> {app.nikMasked}
-                        </span>
-                        <span>
-                          <span className="text-[#5A6861]">Rekening:</span> {app.bankName} ({app.bankAccountMasked}) · a.n. {app.accountHolder}
-                        </span>
-                      </div>
-                      {app.adminNote && (
-                        <p className="text-[12.5px] text-[#5A6861]">
-                          Catatan: {app.adminNote}
-                        </p>
-                      )}
-                    </div>
-
-                    {app.status === 'Pending' && (
-                      <div className="flex shrink-0 items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedApp(app)
-                            setAppDecision('Approved')
-                          }}
-                          className="min-h-[38px] rounded-[10px] bg-[#06865D] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#056B4A]"
-                        >
-                          Setujui
+                          Detail
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            setSelectedApp(app)
-                            setAppDecision('Rejected')
-                          }}
-                          className="min-h-[38px] rounded-[10px] border border-[#E6EBE8] bg-white px-3.5 text-[13px] font-medium text-[#B42318] transition-colors hover:bg-[#FFF1F1]"
+                          className={`admin-btn admin-btn--sm ${
+                            user.status === 'Aktif' ? 'admin-btn--danger-quiet' : 'admin-btn--secondary'
+                          }`}
+                          onClick={() => setTargetStatus(action.status)}
                         >
-                          Tolak
+                          {action.label}
                         </button>
+                        {user.status !== 'Diblokir' && (
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn--sm admin-btn--danger-quiet"
+                            onClick={() => setTargetStatus('Diblokir')}
+                          >
+                            Blokir
+                          </button>
+                        )}
                       </div>
-                    )}
-                  </article>
-                ))}
-              </div>
-            )}
-          </AdminTableCard>
-        </DataStateBoundary>
-      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </AdminTableCard>
+      </DataStateBoundary>
 
       <SlideOverDrawer
         isOpen={Boolean(selectedUser)}
@@ -330,21 +265,32 @@ export default function AdminUsersPage() {
         status={selectedUser?.status}
         footer={
           selectedUser && (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-[12px] text-[#5A6861]">
-                Perubahan status akun dicatat pada audit log.
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[12px] text-[#616161]">
+                Setiap perubahan status wajib beralasan dan tercatat di Log Aktivitas.
               </p>
-              <button
-                type="button"
-                onClick={() => setToggleModalUser(selectedUser)}
-                className={`min-h-[38px] rounded-[10px] px-4 text-[13px] font-semibold ${
-                  selectedUser.status === 'Aktif'
-                    ? 'bg-[#D92D20] text-white hover:bg-[#B42318]'
-                    : 'bg-[#06865D] text-white hover:bg-[#056B4A]'
-                }`}
-              >
-                {selectedUser.status === 'Aktif' ? 'Nonaktifkan Akun' : 'Aktifkan Akun'}
-              </button>
+              <div className="flex items-center gap-2">
+                {selectedUser.status !== 'Diblokir' && (
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn--sm admin-btn--danger-quiet"
+                    onClick={() => setTargetStatus('Diblokir')}
+                  >
+                    Blokir Akun
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`admin-btn admin-btn--sm ${
+                    selectedUser.status === 'Aktif' ? 'admin-btn--danger' : 'admin-btn--primary'
+                  }`}
+                  onClick={() =>
+                    setTargetStatus(selectedUser.status === 'Aktif' ? 'Nonaktif' : 'Aktif')
+                  }
+                >
+                  {selectedUser.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}
+                </button>
+              </div>
             </div>
           )
         }
@@ -352,62 +298,87 @@ export default function AdminUsersPage() {
         {selectedUser && (
           <div className="space-y-5">
             <UnderlineTabs
+              ariaLabel="Bagian detail pengguna"
               value={detailTab}
               onChange={setDetailTab}
               items={[
                 { id: 'profil', label: 'Profil' },
-                { id: 'barang', label: 'Unggahan', count: userGoods.length },
+                { id: 'campaign', label: 'Campaign', count: userCampaigns.length },
+                { id: 'barang', label: 'Unggahan Barang', count: userGoods.length },
                 { id: 'donasi', label: 'Donasi Uang', count: userDonations.length },
                 { id: 'permintaan', label: 'Permintaan', count: userRequests.length },
+                { id: 'laporan', label: 'Laporan', count: userReports.length },
+                { id: 'riwayat', label: 'Riwayat Status', count: statusHistory.length },
               ]}
             />
 
             {detailTab === 'profil' && (
               <div className="space-y-4">
-                <dl className="grid grid-cols-1 gap-3 rounded-xl border border-[#E6EBE8] bg-[#F8FAF9] p-4 sm:grid-cols-2">
+                <dl className="admin-panel grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
                   <div>
-                    <dt className="text-[12px] text-[#5A6861]">Email</dt>
-                    <dd className="mt-0.5 text-[13.5px] font-medium text-[#111815]">
-                      {selectedUser.email}
-                    </dd>
+                    <dt className="text-[12px] text-[#616161]">Email</dt>
+                    <dd className="mt-0.5 text-[13.5px] font-medium">{selectedUser.email}</dd>
                   </div>
                   <div>
-                    <dt className="text-[12px] text-[#5A6861]">Telepon</dt>
-                    <dd className="admin-tabular mt-0.5 text-[13.5px] font-medium text-[#111815]">
+                    <dt className="text-[12px] text-[#616161]">Telepon</dt>
+                    <dd className="admin-tabular mt-0.5 text-[13.5px] font-medium">
                       {selectedUser.phone}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[12px] text-[#5A6861]">Kota</dt>
-                    <dd className="mt-0.5 text-[13.5px] font-medium text-[#111815]">
-                      {selectedUser.city}
-                    </dd>
+                    <dt className="text-[12px] text-[#616161]">Kota</dt>
+                    <dd className="mt-0.5 text-[13.5px] font-medium">{selectedUser.city}</dd>
                   </div>
                   <div>
-                    <dt className="text-[12px] text-[#5A6861]">Total Donasi Uang</dt>
+                    <dt className="text-[12px] text-[#616161]">Total Donasi Uang</dt>
                     <dd className="admin-tabular mt-0.5 text-[13.5px] font-semibold text-[#056B4A]">
                       {formatRupiah(selectedUser.moneyDonationsTotal)}
                     </dd>
                   </div>
                 </dl>
+
                 {selectedUser.statusReason && (
-                  <div className="rounded-[10px] border border-[#D92D20]/25 bg-[#FFF1F1] p-3.5 text-[13px] text-[#B42318]">
-                    <strong>Alasan status:</strong> {selectedUser.statusReason}
+                  <div className="rounded-xl border border-[#F1BBB7] bg-[#FFF1F1] p-3.5 text-[13px] text-[#B42318]">
+                    <strong>Alasan status saat ini:</strong> {selectedUser.statusReason}
                   </div>
                 )}
               </div>
             )}
 
+            {detailTab === 'campaign' && (
+              <ul className="divide-y divide-[#F0F0F0]">
+                {userCampaigns.length === 0 ? (
+                  <li className="py-4 text-[13.5px] text-[#616161]">
+                    Belum pernah mengajukan campaign.
+                  </li>
+                ) : (
+                  userCampaigns.map((c) => (
+                    <li key={c.id} className="flex items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13.5px] font-medium">{c.title}</p>
+                        <p className="admin-table__sub">
+                          {c.id} · {c.category} · {formatRupiah(c.collectedAmount)} terkumpul
+                        </p>
+                      </div>
+                      <StatusBadge status={c.status} />
+                    </li>
+                  ))
+                )}
+              </ul>
+            )}
+
             {detailTab === 'barang' && (
-              <ul className="divide-y divide-[#F0F3F1]">
+              <ul className="divide-y divide-[#F0F0F0]">
                 {userGoods.length === 0 ? (
-                  <li className="text-[13.5px] text-[#5A6861]">Belum pernah mengunggah barang.</li>
+                  <li className="py-4 text-[13.5px] text-[#616161]">
+                    Belum pernah mengunggah barang.
+                  </li>
                 ) : (
                   userGoods.map((g) => (
                     <li key={g.id} className="flex items-center justify-between gap-3 py-3">
-                      <div>
-                        <p className="text-[13.5px] font-medium text-[#111815]">{g.name}</p>
-                        <p className="text-[12px] text-[#5A6861]">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13.5px] font-medium">{g.name}</p>
+                        <p className="admin-table__sub">
                           {g.id} · {g.quantity} {g.unit} · {g.uploadedAt}
                         </p>
                       </div>
@@ -419,15 +390,17 @@ export default function AdminUsersPage() {
             )}
 
             {detailTab === 'donasi' && (
-              <ul className="divide-y divide-[#F0F3F1]">
+              <ul className="divide-y divide-[#F0F0F0]">
                 {userDonations.length === 0 ? (
-                  <li className="text-[13.5px] text-[#5A6861]">Belum ada riwayat donasi uang.</li>
+                  <li className="py-4 text-[13.5px] text-[#616161]">
+                    Belum ada riwayat donasi uang.
+                  </li>
                 ) : (
                   userDonations.map((d) => (
                     <li key={d.id} className="flex items-center justify-between gap-3 py-3">
-                      <div>
-                        <p className="text-[13.5px] font-medium text-[#111815]">{d.campaignTitle}</p>
-                        <p className="admin-tabular text-[12px] text-[#5A6861]">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13.5px] font-medium">{d.campaignTitle}</p>
+                        <p className="admin-table__sub admin-tabular">
                           {formatRupiah(d.amount)} · {d.paymentMethod} · {d.transactedAt}
                         </p>
                       </div>
@@ -439,15 +412,17 @@ export default function AdminUsersPage() {
             )}
 
             {detailTab === 'permintaan' && (
-              <ul className="divide-y divide-[#F0F3F1]">
+              <ul className="divide-y divide-[#F0F0F0]">
                 {userRequests.length === 0 ? (
-                  <li className="text-[13.5px] text-[#5A6861]">Belum ada riwayat permintaan barang.</li>
+                  <li className="py-4 text-[13.5px] text-[#616161]">
+                    Belum ada riwayat permintaan barang.
+                  </li>
                 ) : (
                   userRequests.map((r) => (
                     <li key={r.id} className="flex items-center justify-between gap-3 py-3">
-                      <div>
-                        <p className="text-[13.5px] font-medium text-[#111815]">{r.itemName}</p>
-                        <p className="text-[12px] text-[#5A6861]">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13.5px] font-medium">{r.itemName}</p>
+                        <p className="admin-table__sub">
                           {r.id} · {r.handoverMethod} · {r.requestedAt}
                         </p>
                       </div>
@@ -457,49 +432,83 @@ export default function AdminUsersPage() {
                 )}
               </ul>
             )}
+
+            {detailTab === 'laporan' && (
+              <ul className="divide-y divide-[#F0F0F0]">
+                {userReports.length === 0 ? (
+                  <li className="py-4 text-[13.5px] text-[#616161]">
+                    Tidak ada laporan yang melibatkan pengguna ini.
+                  </li>
+                ) : (
+                  userReports.map((r) => (
+                    <li key={r.id} className="flex items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13.5px] font-medium">{r.category}</p>
+                        <p className="admin-table__sub">
+                          {r.id} · {r.relatedObjectLabel} · {r.submittedAt}
+                        </p>
+                      </div>
+                      <StatusBadge status={r.status} />
+                    </li>
+                  ))
+                )}
+              </ul>
+            )}
+
+            {detailTab === 'riwayat' && (
+              <ol className="space-y-3">
+                {statusHistory.length === 0 ? (
+                  <li className="text-[13.5px] text-[#616161]">
+                    Belum ada perubahan status pada akun ini.
+                  </li>
+                ) : (
+                  statusHistory.map((entry, index) => (
+                    <li key={`${entry.status}-${index}`} className="admin-panel px-4 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <StatusBadge status={entry.status} />
+                        <span className="admin-tabular text-[12px] text-[#616161]">
+                          {entry.timestamp}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-[13px] text-black">{entry.note}</p>
+                      {entry.by && (
+                        <p className="mt-0.5 text-[12px] text-[#616161]">Oleh: {entry.by}</p>
+                      )}
+                    </li>
+                  ))
+                )}
+              </ol>
+            )}
           </div>
         )}
       </SlideOverDrawer>
 
       <ActionReasonModal
-        isOpen={Boolean(toggleModalUser)}
-        onClose={() => setToggleModalUser(null)}
+        isOpen={Boolean(selectedUser && targetStatus)}
+        onClose={() => setTargetStatus(null)}
         title={
-          toggleModalUser?.status === 'Aktif'
-            ? 'Nonaktifkan Akun Pengguna'
-            : 'Aktifkan Kembali Akun'
+          targetStatus === 'Diblokir'
+            ? 'Blokir Akun Pengguna'
+            : targetStatus === 'Nonaktif'
+              ? 'Nonaktifkan Akun Pengguna'
+              : 'Aktifkan Kembali Akun'
         }
         description={
-          toggleModalUser ? `${toggleModalUser.name} (${toggleModalUser.email})` : ''
+          selectedUser ? `${selectedUser.name} (${selectedUser.email})` : ''
         }
         confirmLabel={
-          toggleModalUser?.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'
+          targetStatus === 'Diblokir' ? 'Blokir' : targetStatus === 'Nonaktif' ? 'Nonaktifkan' : 'Aktifkan'
         }
-        tone={toggleModalUser?.status === 'Aktif' ? 'danger' : 'primary'}
+        tone={targetStatus === 'Aktif' ? 'primary' : 'danger'}
+        warningMessage={
+          targetStatus === 'Diblokir'
+            ? 'Akun yang diblokir tidak dapat masuk maupun bertransaksi sampai dibuka kembali oleh Admin.'
+            : undefined
+        }
         onConfirm={(reason) => {
-          if (!toggleModalUser) return
-          toggleUserStatus(toggleModalUser.id, reason)
-        }}
-      />
-
-      <ActionReasonModal
-        isOpen={Boolean(selectedApp && appDecision)}
-        onClose={() => {
-          setSelectedApp(null)
-          setAppDecision(null)
-        }}
-        title={
-          appDecision === 'Approved'
-            ? 'Setujui Pengajuan Penggalang'
-            : 'Tolak Pengajuan Penggalang'
-        }
-        description={selectedApp ? selectedApp.applicantName : ''}
-        confirmLabel={appDecision === 'Approved' ? 'Setujui' : 'Tolak'}
-        tone={appDecision === 'Approved' ? 'primary' : 'danger'}
-        requireReason={appDecision === 'Rejected'}
-        onConfirm={(note) => {
-          if (!selectedApp || !appDecision) return
-          decideFundraiserApp(selectedApp.id, appDecision, note)
+          if (!selectedUser || !targetStatus) return
+          setUserAccountStatus(selectedUser.id, targetStatus, reason)
+          setTargetStatus(null)
         }}
       />
     </AdminShell>

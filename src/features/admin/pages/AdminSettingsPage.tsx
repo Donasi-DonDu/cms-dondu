@@ -1,195 +1,279 @@
 import { useId, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 
 import { AdminShell } from '@/features/admin/components/AdminShell'
+import { PageHeader } from '@/features/admin/components/PageHeader'
+import { StatusBadge } from '@/features/admin/components/StatusBadge'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
-import type { AdminProfileState, AdminSystemSettings } from '@/features/admin/types/admin'
+import type { AdminSystemSettings } from '@/features/admin/types/admin'
 
-interface ProfileFormProps {
-  profile: AdminProfileState
-  onSave: (next: Partial<AdminProfileState>) => void
-  onInvalid: (message: string) => void
+interface SectionProps {
+  settings: AdminSystemSettings
+  onSave: (next: AdminSystemSettings) => void
+  formVersion: number
 }
 
-function ProfileSettingsForm({ profile, onSave, onInvalid }: ProfileFormProps) {
-  const [adminName, setAdminName] = useState(profile.name)
-  const [adminEmail, setAdminEmail] = useState(profile.email)
+/** Kartu satu bagian pengaturan: judul, isi, dan tombol simpan sendiri. */
+function SettingSection({
+  title,
+  description,
+  children,
+  footer,
+}: {
+  title: string
+  description: string
+  children: React.ReactNode
+  footer?: React.ReactNode
+}) {
+  return (
+    <section className="admin-card p-5 sm:p-6">
+      <div className="border-b border-[#F0F0F0] pb-4">
+        <h2 className="admin-section-title">{title}</h2>
+        <p className="mt-1 max-w-[70ch] text-[13px] leading-relaxed text-[#616161]">
+          {description}
+        </p>
+      </div>
+      <div className="pt-4">{children}</div>
+      {footer && (
+        <div className="mt-5 flex justify-end border-t border-[#F0F0F0] pt-4">{footer}</div>
+      )}
+    </section>
+  )
+}
+
+function ToggleRow({
+  id,
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  id: string
+  label: string
+  hint: string
+  checked: boolean
+  onChange: (next: boolean) => void
+}) {
+  return (
+    <label
+      htmlFor={id}
+      className="flex cursor-pointer items-start justify-between gap-4 rounded-xl px-3 py-3 transition-colors hover:bg-[#FAFAFA]"
+    >
+      <span className="min-w-0">
+        <span className="block text-[13.5px] font-medium text-black">{label}</span>
+        <span className="mt-0.5 block text-[12.5px] text-[#616161]">{hint}</span>
+      </span>
+      <span className="relative mt-0.5 inline-flex shrink-0 items-center">
+        <input
+          id={id}
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          className="peer sr-only"
+        />
+        <span className="h-5 w-9 rounded-full bg-[#D6D6D6] transition-colors peer-checked:bg-[#06865D] peer-focus-visible:ring-2 peer-focus-visible:ring-[#06865D] peer-focus-visible:ring-offset-2" />
+        <span className="pointer-events-none absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform peer-checked:translate-x-4" />
+      </span>
+    </label>
+  )
+}
+
+function PlatformInfoForm({ settings, onSave, formVersion }: SectionProps) {
+  const [platformName, setPlatformName] = useState(settings.platformName)
+  const [platformDescription, setPlatformDescription] = useState(settings.platformDescription)
+  const [contactEmail, setContactEmail] = useState(settings.contactEmail)
+  const [contactPhone, setContactPhone] = useState(settings.contactPhone)
   const nameId = useId()
+  const descId = useId()
   const emailId = useId()
+  const phoneId = useId()
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
-    if (!adminName.trim() || !adminEmail.trim().includes('@')) {
-      onInvalid('Nama dan email Admin harus diisi dengan format valid.')
-      return
-    }
-    onSave({
-      name: adminName.trim(),
-      email: adminEmail.trim(),
-    })
+    onSave({ ...settings, platformName, platformDescription, contactEmail, contactPhone })
   }
 
   return (
-    <form onSubmit={handleSubmit} className="admin-hairline-card p-6">
-      <div className="space-y-4">
-        <div>
-          <label htmlFor={nameId} className="mb-1.5 block text-[13px] font-medium text-[#111815]">
-            Nama Administrator
+    <form key={`platform-${formVersion}`} onSubmit={handleSubmit}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label htmlFor={nameId} className="admin-field-label">
+            Nama Platform
           </label>
           <input
             id={nameId}
-            type="text"
-            value={adminName}
-            onChange={(e) => setAdminName(e.target.value)}
-            className="h-[42px] w-full rounded-[10px] border border-[#E6EBE8] bg-white px-3.5 text-[14px] text-[#111815] focus:border-[#06865D] focus:outline-none"
+            className="admin-input"
+            value={platformName}
+            onChange={(e) => setPlatformName(e.target.value)}
           />
         </div>
-
+        <div className="sm:col-span-2">
+          <label htmlFor={descId} className="admin-field-label">
+            Deskripsi Platform
+          </label>
+          <textarea
+            id={descId}
+            rows={2}
+            className="admin-textarea"
+            value={platformDescription}
+            onChange={(e) => setPlatformDescription(e.target.value)}
+          />
+          <p className="admin-field-hint">Ditampilkan pada halaman publik dan footer DonDu.</p>
+        </div>
         <div>
-          <label htmlFor={emailId} className="mb-1.5 block text-[13px] font-medium text-[#111815]">
-            Email Administrator
+          <label htmlFor={emailId} className="admin-field-label">
+            Email Kontak
           </label>
           <input
             id={emailId}
             type="email"
-            value={adminEmail}
-            onChange={(e) => setAdminEmail(e.target.value)}
-            className="h-[42px] w-full rounded-[10px] border border-[#E6EBE8] bg-white px-3.5 text-[14px] text-[#111815] focus:border-[#06865D] focus:outline-none"
+            className="admin-input"
+            value={contactEmail}
+            onChange={(e) => setContactEmail(e.target.value)}
+          />
+        </div>
+        <div>
+          <label htmlFor={phoneId} className="admin-field-label">
+            Telepon Kontak
+          </label>
+          <input
+            id={phoneId}
+            type="tel"
+            className="admin-input admin-tabular"
+            value={contactPhone}
+            onChange={(e) => setContactPhone(e.target.value)}
           />
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E6EBE8] pt-4">
-        <span className="text-[12.5px] text-[#5A6861]">Peran aktif: {profile.roleLabel}</span>
-        <button
-          type="submit"
-          className="min-h-[40px] rounded-[10px] bg-[#06865D] px-5 text-[13.5px] font-semibold text-white hover:bg-[#056B4A]"
-        >
-          Simpan Profil
+      <div className="mt-5 flex justify-end border-t border-[#F0F0F0] pt-4">
+        <button type="submit" className="admin-btn admin-btn--primary">
+          Simpan Informasi
         </button>
       </div>
     </form>
   )
 }
 
-interface PolicyFormProps {
-  settings: AdminSystemSettings
-  onSave: (next: AdminSystemSettings) => void
-}
-
-function PlatformPolicyForm({ settings, onSave }: PolicyFormProps) {
+function ModerationPolicyForm({ settings, onSave, formVersion }: SectionProps) {
   const [requireManual, setRequireManual] = useState(settings.requireManualGoodsModeration)
   const [autoMaskNik, setAutoMaskNik] = useState(settings.autoMaskCitizenId)
   const [minWithdrawal, setMinWithdrawal] = useState(String(settings.minWithdrawalAmount))
   const [slaHours, setSlaHours] = useState(String(settings.slaModerationHours))
-
-  const manualModId = useId()
-  const maskNikId = useId()
-  const minWdrId = useId()
+  const [goodsPolicy, setGoodsPolicy] = useState(settings.goodsModerationPolicy)
+  const [withdrawalPolicy, setWithdrawalPolicy] = useState(settings.withdrawalPolicy)
+  const [reportPolicy, setReportPolicy] = useState(settings.reportHandlingPolicy)
+  const goodsId = useId()
+  const wdrId = useId()
+  const rptId = useId()
+  const manualId = useId()
+  const maskId = useId()
+  const minId = useId()
   const slaId = useId()
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     onSave({
+      ...settings,
       requireManualGoodsModeration: requireManual,
       autoMaskCitizenId: autoMaskNik,
       minWithdrawalAmount: Math.max(10000, Number(minWithdrawal) || 100000),
       slaModerationHours: Math.max(1, Number(slaHours) || 24),
+      goodsModerationPolicy: goodsPolicy,
+      withdrawalPolicy,
+      reportHandlingPolicy: reportPolicy,
     })
   }
 
   return (
-    <form onSubmit={handleSubmit} className="admin-hairline-card p-6">
-      <div className="space-y-5">
-        <div className="divide-y divide-[#E6EBE8] rounded-xl border border-[#E6EBE8]">
-          <label
-            htmlFor={manualModId}
-            className="flex cursor-pointer items-start justify-between gap-4 p-4 transition-colors hover:bg-[#F8FAF9]"
-          >
-            <span className="min-w-0">
-              <span className="block text-[13.5px] font-medium text-[#111815]">
-                Wajib Moderasi Manual Barang Baru
-              </span>
-              <span className="mt-0.5 block text-[12.5px] text-[#5A6861]">
-                Barang tidak tampil di marketplace sebelum disetujui Admin.
-              </span>
-            </span>
-            <span className="relative mt-0.5 inline-flex shrink-0 items-center">
-              <input
-                id={manualModId}
-                type="checkbox"
-                checked={requireManual}
-                onChange={(e) => setRequireManual(e.target.checked)}
-                className="peer sr-only"
-              />
-              <span className="h-5 w-9 rounded-full bg-[#D7DFDA] transition-colors peer-checked:bg-[#06865D] peer-focus-visible:ring-2 peer-focus-visible:ring-[#06865D] peer-focus-visible:ring-offset-2" />
-              <span className="pointer-events-none absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform peer-checked:translate-x-4" />
-            </span>
-          </label>
+    <form key={`moderation-${formVersion}`} onSubmit={handleSubmit} className="space-y-5">
+      <div className="divide-y divide-[#F0F0F0] rounded-xl border border-[#E6E6E6]">
+        <ToggleRow
+          id={manualId}
+          label="Wajib moderasi manual barang baru"
+          hint="Barang tidak tampil di katalog sebelum disetujui Admin."
+          checked={requireManual}
+          onChange={setRequireManual}
+        />
+        <ToggleRow
+          id={maskId}
+          label="Masking otomatis NIK dan rekening"
+          hint="Menutup data sensitif pada daftar pengajuan penggalang."
+          checked={autoMaskNik}
+          onChange={setAutoMaskNik}
+        />
+      </div>
 
-          <label
-            htmlFor={maskNikId}
-            className="flex cursor-pointer items-start justify-between gap-4 p-4 transition-colors hover:bg-[#F8FAF9]"
-          >
-            <span className="min-w-0">
-              <span className="block text-[13.5px] font-medium text-[#111815]">
-                Masking Otomatis NIK & Rekening
-              </span>
-              <span className="mt-0.5 block text-[12.5px] text-[#5A6861]">
-                Melindungi data sensitif pada daftar pengajuan penggalang.
-              </span>
-            </span>
-            <span className="relative mt-0.5 inline-flex shrink-0 items-center">
-              <input
-                id={maskNikId}
-                type="checkbox"
-                checked={autoMaskNik}
-                onChange={(e) => setAutoMaskNik(e.target.checked)}
-                className="peer sr-only"
-              />
-              <span className="h-5 w-9 rounded-full bg-[#D7DFDA] transition-colors peer-checked:bg-[#06865D] peer-focus-visible:ring-2 peer-focus-visible:ring-[#06865D] peer-focus-visible:ring-offset-2" />
-              <span className="pointer-events-none absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform peer-checked:translate-x-4" />
-            </span>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor={minId} className="admin-field-label">
+            Minimal pencairan dana (Rp)
           </label>
+          <input
+            id={minId}
+            type="number"
+            min={10000}
+            step={10000}
+            className="admin-input admin-tabular"
+            value={minWithdrawal}
+            onChange={(e) => setMinWithdrawal(e.target.value)}
+          />
         </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor={minWdrId} className="mb-1.5 block text-[13px] font-medium text-[#111815]">
-              Minimal Penarikan (Rp)
-            </label>
-            <input
-              id={minWdrId}
-              type="number"
-              min={10000}
-              step={10000}
-              value={minWithdrawal}
-              onChange={(e) => setMinWithdrawal(e.target.value)}
-              className="admin-tabular h-[42px] w-full rounded-[10px] border border-[#E6EBE8] bg-white px-3.5 text-[14px] text-[#111815] focus:border-[#06865D] focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label htmlFor={slaId} className="mb-1.5 block text-[13px] font-medium text-[#111815]">
-              Target SLA Moderasi (Jam)
-            </label>
-            <input
-              id={slaId}
-              type="number"
-              min={1}
-              max={168}
-              value={slaHours}
-              onChange={(e) => setSlaHours(e.target.value)}
-              className="admin-tabular h-[42px] w-full rounded-[10px] border border-[#E6EBE8] bg-white px-3.5 text-[14px] text-[#111815] focus:border-[#06865D] focus:outline-none"
-            />
-          </div>
+        <div>
+          <label htmlFor={slaId} className="admin-field-label">
+            Target SLA moderasi (jam)
+          </label>
+          <input
+            id={slaId}
+            type="number"
+            min={1}
+            max={168}
+            className="admin-input admin-tabular"
+            value={slaHours}
+            onChange={(e) => setSlaHours(e.target.value)}
+          />
         </div>
       </div>
 
-      <div className="mt-6 flex justify-end border-t border-[#E6EBE8] pt-4">
-        <button
-          type="submit"
-          className="min-h-[40px] rounded-[10px] bg-[#06865D] px-5 text-[13.5px] font-semibold text-white hover:bg-[#056B4A]"
-        >
+      <div>
+        <label htmlFor={goodsId} className="admin-field-label">
+          Kebijakan moderasi barang
+        </label>
+        <textarea
+          id={goodsId}
+          rows={2}
+          className="admin-textarea"
+          value={goodsPolicy}
+          onChange={(e) => setGoodsPolicy(e.target.value)}
+        />
+      </div>
+      <div>
+        <label htmlFor={wdrId} className="admin-field-label">
+          Kebijakan pencairan dana
+        </label>
+        <textarea
+          id={wdrId}
+          rows={2}
+          className="admin-textarea"
+          value={withdrawalPolicy}
+          onChange={(e) => setWithdrawalPolicy(e.target.value)}
+        />
+      </div>
+      <div>
+        <label htmlFor={rptId} className="admin-field-label">
+          Kebijakan penanganan laporan
+        </label>
+        <textarea
+          id={rptId}
+          rows={2}
+          className="admin-textarea"
+          value={reportPolicy}
+          onChange={(e) => setReportPolicy(e.target.value)}
+        />
+      </div>
+
+      <div className="flex justify-end border-t border-[#F0F0F0] pt-4">
+        <button type="submit" className="admin-btn admin-btn--primary">
           Simpan Kebijakan
         </button>
       </div>
@@ -197,91 +281,227 @@ function PlatformPolicyForm({ settings, onSave }: PolicyFormProps) {
   )
 }
 
-export default function AdminSettingsPage() {
-  const {
-    profile,
-    settings,
-    updateAdminProfile,
-    updateSystemSettings,
-    resetSimulation,
-    pushToast,
-  } = useAdminSimulation()
+function SecurityForm({ settings, onSave, formVersion }: SectionProps) {
+  const [requireTwoFactor, setRequireTwoFactor] = useState(settings.requireTwoFactor)
+  const [sessionTimeout, setSessionTimeout] = useState(String(settings.sessionTimeoutMinutes))
+  const [allowedEmails, setAllowedEmails] = useState(settings.allowedAdminEmails)
+  const twoFaId = useId()
+  const timeoutId = useId()
+  const emailsId = useId()
 
-  const [formVersion, setFormVersion] = useState(0)
-
-  const handleResetSimulation = () => {
-    resetSimulation()
-    setFormVersion((v) => v + 1)
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    onSave({
+      ...settings,
+      requireTwoFactor,
+      sessionTimeoutMinutes: Math.max(5, Number(sessionTimeout) || 30),
+      allowedAdminEmails: allowedEmails,
+    })
   }
 
   return (
-    <AdminShell
-      title="Pengaturan"
-      subtitle="Identitas Administrator serta parameter kebijakan moderasi dan pencairan DonDu."
-    >
-      <div className="max-w-[960px] space-y-8">
-        <section className="grid gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-4">
-            <h2 className="text-[15.5px] font-semibold text-[#111815]">Profil Administrator</h2>
-            <p className="mt-1 text-[13px] leading-relaxed text-[#5A6861]">
-              Nama dan email ini dicatat sebagai pelaku tindakan pada setiap entri Log Aktivitas.
-            </p>
-          </div>
-          <div className="lg:col-span-8">
-            <ProfileSettingsForm
-              key={`profile-${formVersion}`}
-              profile={profile}
-              onSave={updateAdminProfile}
-              onInvalid={(msg) => pushToast('error', msg)}
-            />
-          </div>
-        </section>
+    <form key={`security-${formVersion}`} onSubmit={handleSubmit} className="space-y-5">
+      <div className="divide-y divide-[#F0F0F0] rounded-xl border border-[#E6E6E6]">
+        <ToggleRow
+          id={twoFaId}
+          label="Wajibkan verifikasi dua langkah"
+          hint="Admin harus memasukkan kode tambahan saat masuk."
+          checked={requireTwoFactor}
+          onChange={setRequireTwoFactor}
+        />
+      </div>
 
-        <section className="grid gap-6 border-t border-[#E6EBE8] pt-8 lg:grid-cols-12">
-          <div className="lg:col-span-4">
-            <h2 className="text-[15.5px] font-semibold text-[#111815]">Kebijakan Platform</h2>
-            <p className="mt-1 text-[13px] leading-relaxed text-[#5A6861]">
-              Kontrol moderasi barang, masking identitas KTP, batas minimal penarikan, dan target SLA.
-            </p>
-          </div>
-          <div className="lg:col-span-8">
-            <PlatformPolicyForm
-              key={`policy-${formVersion}`}
-              settings={settings}
-              onSave={updateSystemSettings}
-            />
-          </div>
-        </section>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor={timeoutId} className="admin-field-label">
+            Batas waktu sesi (menit)
+          </label>
+          <input
+            id={timeoutId}
+            type="number"
+            min={5}
+            max={480}
+            className="admin-input admin-tabular"
+            value={sessionTimeout}
+            onChange={(e) => setSessionTimeout(e.target.value)}
+          />
+        </div>
+      </div>
 
-        <section className="grid gap-6 border-t border-[#E6EBE8] pt-8 lg:grid-cols-12">
-          <div className="lg:col-span-4">
-            <h2 className="text-[15.5px] font-semibold text-[#111815]">Data Simulasi MVP</h2>
-            <p className="mt-1 text-[13px] leading-relaxed text-[#5A6861]">
-              Perhatian: tindakan ini mengembalikan seluruh status moderasi, laporan, pencairan,
-              dan pengaturan ke kondisi awal simulasi.
+      <div>
+        <label htmlFor={emailsId} className="admin-field-label">
+          Email yang diizinkan masuk sebagai Admin
+        </label>
+        <textarea
+          id={emailsId}
+          rows={2}
+          className="admin-textarea"
+          value={allowedEmails}
+          onChange={(e) => setAllowedEmails(e.target.value)}
+        />
+        <p className="admin-field-hint">Pisahkan beberapa alamat dengan koma.</p>
+      </div>
+
+      <div className="flex justify-end border-t border-[#F0F0F0] pt-4">
+        <button type="submit" className="admin-btn admin-btn--primary">
+          Simpan Keamanan
+        </button>
+      </div>
+    </form>
+  )
+}
+
+export default function AdminSettingsPage() {
+  const { settings, updateSystemSettings, resetSimulation, activityLogs } = useAdminSimulation()
+  const [formVersion, setFormVersion] = useState(0)
+  const [resetOpen, setResetOpen] = useState(false)
+
+  return (
+    <AdminShell title="Pengaturan Sistem">
+      <PageHeader
+        title="Pengaturan Sistem"
+        description="Atur informasi platform, kebijakan moderasi dan pencairan, keamanan akses Admin, serta pantau koneksi payment gateway. Setiap perubahan tersimpan pada data simulasi MVP."
+      />
+
+      <div className="space-y-6">
+        <SettingSection
+          title="Informasi Platform"
+          description="Identitas DonDu yang tampil di halaman publik dan dapat dihubungi pengguna."
+        >
+          <PlatformInfoForm
+            settings={settings}
+            formVersion={formVersion}
+            onSave={(next) => {
+              updateSystemSettings(next)
+              setFormVersion((v) => v + 1)
+            }}
+          />
+        </SettingSection>
+
+        <SettingSection
+          title="Kebijakan dan Moderasi"
+          description="Aturan operasional untuk moderasi barang, batas pencairan, penanganan laporan, serta perlindungan data pengguna."
+        >
+          <ModerationPolicyForm
+            settings={settings}
+            formVersion={formVersion}
+            onSave={(next) => {
+              updateSystemSettings(next)
+              setFormVersion((v) => v + 1)
+            }}
+          />
+        </SettingSection>
+
+        <SettingSection
+          title="Keamanan dan Akses"
+          description="Kontrol masuk Admin: verifikasi dua langkah, batas sesi, dan daftar email yang diizinkan."
+        >
+          <SecurityForm
+            settings={settings}
+            formVersion={formVersion}
+            onSave={(next) => {
+              updateSystemSettings(next)
+              setFormVersion((v) => v + 1)
+            }}
+          />
+        </SettingSection>
+
+        <SettingSection
+          title="Koneksi Payment Gateway"
+          description="Status integrasi Midtrans untuk pembayaran donasi uang. Halaman ini tidak menampilkan maupun menyimpan kunci API."
+          footer={
+            <Link to="/admin/donasi-uang" className="admin-btn admin-btn--secondary">
+              Lihat Transaksi Donasi Uang
+            </Link>
+          }
+        >
+          <dl className="grid gap-4 sm:grid-cols-3">
+            <div className="admin-panel p-4">
+              <dt className="admin-eyebrow">Status Koneksi</dt>
+              <dd className="mt-2">
+                <StatusBadge status={settings.midtransConnected ? 'Aktif' : 'Nonaktif'} />
+              </dd>
+            </div>
+            <div className="admin-panel p-4">
+              <dt className="admin-eyebrow">Mode</dt>
+              <dd className="mt-2 text-[14px] font-semibold text-black">
+                {settings.midtransMode}
+              </dd>
+            </div>
+            <div className="admin-panel p-4">
+              <dt className="admin-eyebrow">Log Aktivitas</dt>
+              <dd className="admin-tabular mt-2 text-[14px] font-semibold text-black">
+                {activityLogs.length} entri
+              </dd>
+            </div>
+          </dl>
+          <p className="admin-field-hint">
+            Webhook pembayaran dicatat pada halaman Transaksi Donasi Uang beserta status setiap
+            transaksi.
+          </p>
+        </SettingSection>
+
+        <SettingSection
+          title="Data Simulasi MVP"
+          description="Tindakan ini mengembalikan seluruh data moderasi, laporan, pencairan, pengguna, dan pengaturan ke kondisi awal simulasi. Perhatian: perubahan yang sudah Anda buat akan hilang."
+          footer={
+            <button
+              type="button"
+              className="admin-btn admin-btn--danger-quiet"
+              onClick={() => setResetOpen(true)}
+            >
+              Reset Data Simulasi
+            </button>
+          }
+        >
+          <p className="text-[13.5px] leading-relaxed text-[#616161]">
+            Gunakan reset saat ingin mengulang alur pengujian verifikasi penggalang, moderasi
+            barang, dan pencairan dana sejak awal.
+          </p>
+        </SettingSection>
+      </div>
+
+      {resetOpen && (
+        <div className="fixed inset-0 z-[85] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setResetOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi reset data simulasi"
+            className="admin-elevated-shadow relative z-10 w-full max-w-[420px] rounded-2xl bg-white p-6"
+          >
+            <h2 className="text-[18px] font-semibold text-black">Reset data simulasi?</h2>
+            <p className="mt-1.5 text-[13.5px] text-[#616161]">
+              Seluruh status moderasi, laporan, pencairan, pengguna, kategori, dan pengaturan akan
+              kembali ke kondisi awal. Tindakan ini tidak dapat dibatalkan.
             </p>
-          </div>
-          <div className="lg:col-span-8">
-            <div className="admin-hairline-card flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
-              <div className="min-w-0">
-                <p className="text-[14px] font-medium text-[#111815]">
-                  Atur Ulang Data Simulasi
-                </p>
-                <p className="mt-0.5 text-[12.5px] text-[#5A6861]">
-                  Gunakan saat ingin mengulang alur pengujian moderasi dan verifikasi dari awal.
-                </p>
-              </div>
+            <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
-                onClick={handleResetSimulation}
-                className="min-h-[40px] shrink-0 rounded-[10px] border border-[#E6EBE8] bg-white px-4 text-[13px] font-medium text-[#B42318] transition-colors hover:border-[#D92D20]/40 hover:bg-[#FFF1F1]"
+                className="admin-btn admin-btn--quiet"
+                onClick={() => setResetOpen(false)}
               >
-                Reset Data Simulasi
+                Batal
+              </button>
+              <button
+                type="button"
+                className="admin-btn admin-btn--danger"
+                onClick={() => {
+                  resetSimulation()
+                  setResetOpen(false)
+                  setFormVersion((v) => v + 1)
+                }}
+              >
+                Ya, Reset
               </button>
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+      )}
     </AdminShell>
   )
 }

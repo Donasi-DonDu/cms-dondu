@@ -15,12 +15,14 @@ import { Icon } from "@/shared/components/ui/Icon";
 import { Modal } from "@/shared/components/ui/Modal";
 import { STORAGE_KEYS } from "@/shared/constants/storage";
 import { formatError, getApiFieldErrors } from "@/shared/lib/api-client";
-import { getStoredAuthUser } from "@/shared/lib/auth";
+import {
+  clearStoredSession,
+  getStoredAuthUser,
+  getStoredRefreshToken,
+} from "@/shared/lib/auth";
 
 function clearLocalSession(): void {
-  localStorage.removeItem(STORAGE_KEYS.token);
-  localStorage.removeItem(STORAGE_KEYS.user);
-  localStorage.removeItem(STORAGE_KEYS.tokenExpiresAt);
+  clearStoredSession();
   clearPendingGoogleRegistration();
 }
 
@@ -109,11 +111,12 @@ export default function AccountSettingsPage() {
 
   const handleLogout = async () => {
     const token = localStorage.getItem(STORAGE_KEYS.token);
+    const refreshToken = getStoredRefreshToken();
     setLoggingOut(true);
 
     try {
       if (token) {
-        await logout(token);
+        await logout(token, refreshToken);
       }
     } catch {
       // Sesi tetap dibersihkan secara lokal jika request gagal.

@@ -16,7 +16,8 @@ interface DataStateBoundaryProps {
 }
 
 /**
- * State Loading, Empty, Error, dan Normal dengan tampilan tenang dan terstruktur (R-27).
+ * Empat kondisi data: loading, empty, error, dan normal (R-27).
+ * Empty dan error selalu menyebut sebabnya, bukan hanya "tidak ada data".
  */
 export function DataStateBoundary({
   state,
@@ -32,20 +33,15 @@ export function DataStateBoundary({
 }: DataStateBoundaryProps) {
   if (state === 'loading') {
     return (
-      <div
-        className="admin-hairline-card p-6"
-        role="status"
-        aria-live="polite"
-        aria-label={loadingLabel}
-      >
-        <p className="mb-4 text-[13px] font-medium text-[#5A6861]">{loadingLabel}</p>
-        <div className="divide-y divide-[#F0F3F1]">
+      <div className="admin-card p-6" role="status" aria-live="polite" aria-label={loadingLabel}>
+        <p className="mb-4 text-[13px] font-medium text-[#616161]">{loadingLabel}</p>
+        <div className="divide-y divide-[#F0F0F0]">
           {[0, 1, 2, 3, 4].map((row) => (
             <div key={row} className="grid grid-cols-12 items-center gap-4 py-3.5">
               <div className="skeleton-shimmer col-span-4 h-3.5 rounded" />
               <div className="skeleton-shimmer col-span-3 h-3.5 rounded" />
               <div className="skeleton-shimmer col-span-3 h-3.5 rounded" />
-              <div className="skeleton-shimmer col-span-2 h-5 rounded" />
+              <div className="skeleton-shimmer col-span-2 h-5 rounded-full" />
             </div>
           ))}
         </div>
@@ -55,19 +51,14 @@ export function DataStateBoundary({
 
   if (state === 'error') {
     return (
-      <div
-        className="rounded-2xl border border-[#D92D20]/25 bg-[#FFF1F1] p-8 text-center"
-        role="alert"
-      >
-        <h3 className="text-[16px] font-semibold text-[#111815]">{errorTitle}</h3>
-        <p className="mx-auto mt-1.5 max-w-md text-[13.5px] text-[#5A6861]">
-          {errorDescription}
-        </p>
+      <div className="rounded-2xl border border-[#F1BBB7] bg-[#FFF1F1] p-8 text-center" role="alert">
+        <h3 className="text-[16px] font-semibold text-[#000000]">{errorTitle}</h3>
+        <p className="mx-auto mt-1.5 max-w-md text-[13.5px] text-[#616161]">{errorDescription}</p>
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
-            className="mt-4 inline-flex min-h-[40px] items-center justify-center rounded-[10px] bg-[#D92D20] px-5 text-[13.5px] font-medium text-white hover:bg-[#B42318]"
+            className="admin-btn admin-btn--danger mt-4"
           >
             Muat Ulang
           </button>
@@ -78,16 +69,14 @@ export function DataStateBoundary({
 
   if (state === 'empty') {
     return (
-      <div className="admin-hairline-card p-10 text-center">
-        <h3 className="text-[16px] font-semibold text-[#111815]">{emptyTitle}</h3>
-        <p className="mx-auto mt-1.5 max-w-md text-[13.5px] text-[#5A6861]">
-          {emptyDescription}
-        </p>
+      <div className="admin-card p-10 text-center">
+        <h3 className="text-[16px] font-semibold text-[#000000]">{emptyTitle}</h3>
+        <p className="mx-auto mt-1.5 max-w-md text-[13.5px] text-[#616161]">{emptyDescription}</p>
         {onEmptyAction && (
           <button
             type="button"
             onClick={onEmptyAction}
-            className="mt-4 inline-flex min-h-[40px] items-center justify-center rounded-[10px] border border-[#E6EBE8] bg-white px-4 text-[13.5px] font-medium text-[#056B4A] hover:bg-[#EDF9F6]"
+            className="admin-btn admin-btn--secondary mt-4"
           >
             {emptyActionLabel}
           </button>
