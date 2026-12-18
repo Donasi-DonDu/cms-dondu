@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { Icon } from "@/shared/components/ui/Icon";
 import { getDisbursements } from "@/features/catalog/api/disbursementsApi";
+import { DISTRIBUTIONS } from "@/features/catalog/data/catalog";
 import type { DistributionItem } from "@/features/catalog/types";
 import { SkeletonCrossfade } from "@/shared/components/ui/SkeletonCrossfade";
 import { waitMinSkeletonDuration } from "@/shared/utils/skeletonDelay";
@@ -23,10 +24,12 @@ export function DistributionSection() {
     void getDisbursements({ perPage: 8 })
       .then((result) => {
         if (cancelled) return;
-        setItems(result.fromFallback ? [] : result.items);
+        // API kosong (mis. backend belum punya laporan) atau gagal →
+        // pakai data lokal agar seksi tetap tampil, sesuai dokumentasi komponen.
+        setItems(result.items.length > 0 ? result.items : DISTRIBUTIONS);
       })
       .catch(() => {
-        if (!cancelled) setItems([]);
+        if (!cancelled) setItems(DISTRIBUTIONS);
       })
       .finally(async () => {
         await waitMinSkeletonDuration(startedAt);
