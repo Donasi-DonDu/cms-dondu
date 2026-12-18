@@ -65,14 +65,54 @@ export interface AuthTokenMeta {
   refresh_expires_at: string;
 }
 
+/**
+ * Pasangan token yang dikembalikan `POST /login` dan Google exchange.
+ * Field kedaluwarsa opsional agar pemanggil lama tetap berfungsi.
+ */
+export interface TokenPair {
+  token: string;
+  expires_at?: string;
+  refresh_token?: string;
+  refresh_expires_at?: string;
+}
+
 // ---- Bentuk respons tiap endpoint (dokumentasi AUTH API DonDu) ----
 
-export type LoginResponse = ApiResponse<AuthUser & { token: string } & AuthTokenMeta>;
+export type LoginResponse = ApiResponse<AuthUser & TokenPair>;
 
-/** Respons POST /api/auth/google/exchange — kode sekali pakai ditukar menjadi token. */
-export type GoogleExchangeResponse = ApiResponse<
-  AuthUser & { token: string } & AuthTokenMeta
->;
+/** Respons user lama pada POST /api/auth/google/exchange atau /complete-registration. */
+export type GoogleExchangeAuthenticatedData = AuthUser &
+  TokenPair & {
+    fundraiser_status?: string;
+    token_type?: string;
+    requires_registration?: false;
+  };
+
+/** Respons user baru pada POST /api/auth/google/exchange yang perlu melengkapi data diri. */
+export interface GoogleExchangeRegistrationData {
+  requires_registration: true;
+  registration_token: string;
+  email: string;
+  name: string;
+}
+
+export type GoogleExchangeData =
+  | GoogleExchangeAuthenticatedData
+  | GoogleExchangeRegistrationData;
+
+/** Respons POST /api/auth/google/exchange. */
+export type GoogleExchangeResponse = ApiResponse<GoogleExchangeData>;
+
+/** Payload POST /api/auth/google/complete-registration. */
+export interface GoogleCompleteRegistrationData {
+  registration_token: string;
+  name: string;
+  phone: string;
+}
+
+/** Respons POST /api/auth/google/complete-registration. */
+export type GoogleCompleteRegistrationResponse =
+  ApiResponse<GoogleExchangeAuthenticatedData>;
 
 /**
  * Respons POST /api/auth/refresh — refresh token lama (sekali pakai,

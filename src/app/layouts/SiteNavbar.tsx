@@ -8,13 +8,16 @@ import {
   ApiError,
   formatError,
   getAuthToken,
+  SESSION_EXPIRED_EVENT,
+  SESSION_RESTORED_EVENT,
 } from "@/shared/lib/api-client";
 import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import {
+  clearStoredSession,
   getStoredAuthUser,
+  getStoredRefreshToken,
   type StoredAuthUser,
-  clearAuthSession,
 } from "@/shared/lib/auth";
 import {
   clearSearchHistory,
@@ -118,7 +121,17 @@ export function SiteNavbar({
   hideNavLinks = false,
 }: SiteNavbarProps) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+
+  /**
+   * Rute asal yang dibawa `location.state` (mis. halaman yang sedang
+   * terbuka saat sesi berakhir). Diteruskan ke `/login` agar setelah
+   * masuk kembali pengguna kembali ke halaman yang tadi dibuka.
+   */
+  const returnTo =
+    typeof (state as { from?: unknown } | null)?.from === "string"
+      ? (state as { from: string }).from
+      : undefined;
 
   const isLanding = pathname === "/";
 
@@ -149,8 +162,17 @@ export function SiteNavbar({
 
   useEffect(() => {
     const syncAuth = () => setAuthUser(getStoredAuthUser());
+    // `storage` hanya fire di tab lain; sesi yang berakhir di tab ini
+    // (401 / TTL) harus disinkronkan lewat event sesi agar navbar
+    // langsung kembali menampilkan tombol Masuk/Daftar.
     window.addEventListener("storage", syncAuth);
-    return () => window.removeEventListener("storage", syncAuth);
+    window.addEventListener(SESSION_EXPIRED_EVENT, syncAuth);
+    window.addEventListener(SESSION_RESTORED_EVENT, syncAuth);
+    return () => {
+      window.removeEventListener("storage", syncAuth);
+      window.removeEventListener(SESSION_EXPIRED_EVENT, syncAuth);
+      window.removeEventListener(SESSION_RESTORED_EVENT, syncAuth);
+    };
   }, []);
 
   const isAuthenticated = authUser !== null;
@@ -468,21 +490,24 @@ export function SiteNavbar({
 
   const openAuth = (mode: "login" | "register") => {
     setIsMenuOpen(false);
-    navigate(mode === "login" ? "/login" : "/register");
+    navigate(mode === "login" ? "/login" : "/register", {
+      state: returnTo ? { from: returnTo } : undefined,
+    });
   };
 
   const handleLogout = async () => {
     const token = getAuthToken();
+    const refreshToken = getStoredRefreshToken();
 
     setIsMenuOpen(false);
     setOpenMenu(null);
 
     try {
-      if (token) await logout(token);
+      if (token) await logout(token, refreshToken);
     } catch {
       // Sesi tetap dibersihkan secara lokal.
     } finally {
-      clearAuthSession();
+      clearStoredSession();
       setAuthUser(null);
       navigate("/");
     }

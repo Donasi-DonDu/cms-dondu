@@ -76,6 +76,69 @@ export function validateNewPasswordFields(values: {
   return errors;
 }
 
+/** Memvalidasi nama lengkap dan nomor telepon untuk form pendaftaran. */
+function validateNameAndPhone(values: {
+  name: string;
+  phone: string;
+}): FieldErrors<"name" | "phone"> {
+  const errors: FieldErrors<"name" | "phone"> = {};
+
+  const trimmedName = values.name.trim();
+  if (!trimmedName) {
+    errors.name = "Nama lengkap wajib diisi.";
+  } else if (trimmedName.length < 2) {
+    errors.name = "Nama lengkap minimal 2 karakter.";
+  }
+
+  const normalizedPhone = normalizePhone(values.phone);
+  if (!normalizedPhone) {
+    errors.phone = "Nomor telepon wajib diisi.";
+  } else if (!PHONE_PATTERN.test(normalizedPhone)) {
+    errors.phone =
+      "Format nomor telepon tidak valid (contoh: 081234567890).";
+  }
+
+  return errors;
+}
+
+function validateTermsAcceptance(values: {
+  openedTerms: boolean;
+  acceptedTerms: boolean;
+}): string | undefined {
+  if (!values.openedTerms) {
+    return "Silakan buka dan baca Syarat & Ketentuan terlebih dahulu.";
+  }
+  if (!values.acceptedTerms) {
+    return "Silakan setujui Syarat & Ketentuan Dondu.";
+  }
+  return undefined;
+}
+
+export function normalizePhone(phone: string): string {
+  return phone.trim().replace(/[\s()-]/g, "");
+}
+
+export function validateGoogleCompleteProfileForm(values: {
+  fullName: string;
+  phone: string;
+  openedTerms: boolean;
+  acceptedTerms: boolean;
+}): FieldErrors<"fullName" | "phone" | "terms"> {
+  const errors: FieldErrors<"fullName" | "phone" | "terms"> = {};
+
+  const identityErrors = validateNameAndPhone({
+    name: values.fullName,
+    phone: values.phone,
+  });
+  if (identityErrors.name) errors.fullName = identityErrors.name;
+  if (identityErrors.phone) errors.phone = identityErrors.phone;
+
+  const termsError = validateTermsAcceptance(values);
+  if (termsError) errors.terms = termsError;
+
+  return errors;
+}
+
 export function validateRegisterProfileForm(values: {
   fullName: string;
   phone: string;
@@ -88,20 +151,12 @@ export function validateRegisterProfileForm(values: {
     "fullName" | "phone" | "password" | "confirmPassword" | "terms"
   > = {};
 
-  const fullName = values.fullName.trim();
-  if (!fullName) {
-    errors.fullName = "Nama lengkap wajib diisi.";
-  } else if (fullName.length < 2) {
-    errors.fullName = "Nama lengkap minimal 2 karakter.";
-  }
-
-  const normalizedPhone = values.phone.trim().replace(/[\s()-]/g, "");
-  if (!normalizedPhone) {
-    errors.phone = "Nomor telepon wajib diisi.";
-  } else if (!PHONE_PATTERN.test(normalizedPhone)) {
-    errors.phone =
-      "Format nomor telepon tidak valid (contoh: 081234567890).";
-  }
+  const identityErrors = validateNameAndPhone({
+    name: values.fullName,
+    phone: values.phone,
+  });
+  if (identityErrors.name) errors.fullName = identityErrors.name;
+  if (identityErrors.phone) errors.phone = identityErrors.phone;
 
   const passwordErrors = validateNewPasswordFields({
     password: values.password,
@@ -112,11 +167,8 @@ export function validateRegisterProfileForm(values: {
     errors.confirmPassword = passwordErrors.confirmPassword;
   }
 
-  if (!values.openedTerms) {
-    errors.terms = "Silakan buka dan baca Syarat & Ketentuan terlebih dahulu.";
-  } else if (!values.acceptedTerms) {
-    errors.terms = "Silakan setujui Syarat & Ketentuan Dondu.";
-  }
+  const termsError = validateTermsAcceptance(values);
+  if (termsError) errors.terms = termsError;
 
   return errors;
 }
@@ -169,7 +221,10 @@ export function formatAuthError(
         return "Sesi pendaftaran tidak valid atau sudah kedaluwarsa. Silakan daftar ulang dari awal.";
       }
       if (error.status === 422) {
-        return "Data yang dimasukkan tidak valid. Periksa kembali isian formulir.";
+        return (
+          error.message ||
+          "Data yang dimasukkan tidak valid. Periksa kembali isian formulir."
+        );
       }
       if (error.status && error.status >= 500) {
         return "Terjadi gangguan pada server. Silakan coba beberapa saat lagi.";

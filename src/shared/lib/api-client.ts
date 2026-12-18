@@ -400,25 +400,51 @@ export const SESSION_EXPIRED_EVENT = "dondu:session-expired";
 export const SESSION_RESTORED_EVENT = "dondu:session-restored";
 
 /**
- * Penanganan sesi kedaluwarsa: hapus semua kunci sesi (termasuk pasangan
- * refresh token) dari localStorage, lalu dispatch
+ * Alasan pengalihan ke beranda karena sesi berakhir.
+ *
+ * Disimpan juga di modul (bukan hanya `location.state`) karena guard halaman
+ * terproteksi ikut menavigasi ke beranda pada render yang sama dan bisa
+ * menimpa state yang dibawa listener sesi. Banner beranda membaca nilai ini
+ * lebih dulu sehingga pesannya selalu "sesi berakhir", berapa pun komponen
+ * yang menang balapan.
+ */
+export const SESSION_EXPIRED_NOTICE =
+  "Sesi kamu sudah berakhir. Silakan masuk kembali.";
+
+/** Alasan sesi berakhir yang belum ditampilkan; null bila tidak ada. */
+let pendingSessionNotice: string | null = null;
+
+/** Membaca alasan sesi berakhir tanpa melupakannya. */
+export function peekSessionNotice(): string | null {
+  return pendingSessionNotice;
+}
+
+/** Melupakan alasan sesi berakhir (sudah ditampilkan / sesi baru tersimpan). */
+export function clearSessionNotice(): void {
+  pendingSessionNotice = null;
+}
+
+/**
+ * Penanganan sesi kedaluwarsa: hapus semua kunci sesi (token, refresh token,
+ * profil, dan batas kedaluwarsanya) dari localStorage, lalu dispatch
  * {@link SESSION_EXPIRED_EVENT} agar listener aplikasi mengarahkan pengguna
  * kembali ke halaman beranda dalam keadaan belum login. Aman dipanggil
- * berulang (401 bersamaan): sesi yang
- * sudah dibersihkan tidak memicu event lagi.
+ * berulang (401 bersamaan): sesi yang sudah dibersihkan tidak memicu event
+ * lagi.
  */
 export function handleSessionExpired(): void {
   try {
     if (!localStorage.getItem(STORAGE_KEYS.token)) return;
     localStorage.removeItem(STORAGE_KEYS.token);
+    localStorage.removeItem(STORAGE_KEYS.refreshToken);
     localStorage.removeItem(STORAGE_KEYS.user);
     localStorage.removeItem(STORAGE_KEYS.tokenExpiresAt);
-    localStorage.removeItem(STORAGE_KEYS.refreshToken);
     localStorage.removeItem(STORAGE_KEYS.refreshExpiresAt);
   } catch {
     // Penyimpanan tidak tersedia; tetap teruskan event ke listener.
   }
 
+  pendingSessionNotice = SESSION_EXPIRED_NOTICE;
   window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
 }
 
@@ -627,7 +653,8 @@ export function apiPatch<T>(
 
 export function apiDelete<T>(
   path: string,
-  options: ApiRequestOptions = {},
+  options: ApiRequestOptions & { body?: unknown } = {},
 ): Promise<T> {
-  return apiRequest<T>("DELETE", path, undefined, options);
+  const { body, ...requestOptions } = options;
+  return apiRequest<T>("DELETE", path, body, requestOptions);
 }

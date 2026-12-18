@@ -1,0 +1,600 @@
+/*
+ * Styles khusus Admin Dashboard DonDu.
+ *
+ * Arah desain: panel operasional yang tenang dan mudah dipindai.
+ * - Kanvas abu netral (#F6F6F6) dipisahkan dari kartu putih radius 20px dengan bayangan halus.
+ * - Satu aksen emerald DonDu (#06865D) untuk item aktif, angka kunci, dan aksi utama.
+ * - Status memakai lima warna badge resmi DonDu (DESIGN.md bagian 7), tidak lebih.
+ * - Tipografi Inter, hierarki tingkat teks: #000000 (utama) dan #616161 (sekunder).
+ *   Warna #9E9E9E hanya untuk elemen non-teks (dot status, garis, kontrol nonaktif)
+ *   agar seluruh teks lolos kontras WCAG AA.
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@import 'tailwindcss' important;
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-brand-50: #eefffa;
+  --color-brand-100: #edf9f6;
+  --color-brand-200: #b8ebd9;
+  --color-brand-300: #6fd4b5;
+  --color-brand-400: #00cd8c;
+  --color-brand-500: #06865d;
+  --color-brand-600: #056b4a;
+  --color-brand-900: #02593d;
+
+  --color-ink: #000000;
+  --color-muted: #616161;
+  --color-subtle: #9e9e9e;
+  --color-line: #e6e6e6;
+  --color-shell: #f6f6f6;
+  --color-soft: #fafafa;
+}
+
+:root:has(.admin-root) {
+  font-size: 16px;
+}
+
+#root:has(> .admin-root) {
+  width: 100%;
+  max-width: none;
+  min-height: 100svh;
+  margin: 0;
+  border-inline: 0;
+  display: block;
+  text-align: left;
+}
+
+.admin-root {
+  min-height: 100svh;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background-color: var(--color-shell);
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.admin-root :where(h1, h2, h3, h4, p, figure, blockquote, dl, dd) {
+  margin: 0;
+}
+
+.admin-root :where(h1, h2, h3, h4) {
+  font-family: var(--font-sans);
+  color: inherit;
+}
+
+/* Aturan R-39: setiap kontrol interaktif aktif memakai cursor pointer. */
+.admin-root :where(
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true'])
+) {
+  cursor: pointer;
+}
+
+.admin-root :where(
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled='true']
+) {
+  cursor: not-allowed;
+}
+
+/* Aturan R-32: indikator fokus jelas dan kontras. */
+.admin-root :focus-visible {
+  outline: 2px solid #06865d;
+  outline-offset: 2px;
+}
+
+/*
+ * Wadah dialog difokuskan secara programatik agar pembaca layar mengumumkan
+ * judul dialog. Wadah bukan kontrol, jadi cincin fokusnya diredupkan; cincin
+ * tetap muncul pada kontrol pertama yang disentuh Tab di dalamnya.
+ */
+.admin-dialog:focus,
+.admin-dialog:focus-visible {
+  outline: none;
+}
+
+.admin-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- Kartu */
+
+.admin-card {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  border-radius: 20px;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 10px 24px -18px rgba(0, 0, 0, 0.35);
+}
+
+/* Alias lama agar referensi lama tetap tampil sama. */
+.admin-hairline-card {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  border-radius: 20px;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 10px 24px -18px rgba(0, 0, 0, 0.35);
+}
+
+.admin-elevated-shadow {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.05),
+    0 20px 44px -16px rgba(0, 0, 0, 0.24);
+}
+
+/* Panel di dalam kartu: latar sangat muda tanpa bayangan. */
+.admin-panel {
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 12px;
+}
+
+/* Label kapital kecil: label grup sidebar, label bagian kartu. */
+.admin-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #616161;
+}
+
+.admin-section-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #000000;
+}
+
+/* ---------------------------------------------------------------- Angka */
+
+.admin-stat-value {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #000000;
+}
+
+.admin-stat-value--accent {
+  color: #06865d;
+}
+
+/* ---------------------------------------------------------------- Tabel */
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-table thead th {
+  background: #fafafa;
+  border-bottom: 1px solid #e6e6e6;
+  padding: 11px 16px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #616161;
+  white-space: nowrap;
+}
+
+.admin-table tbody td {
+  border-bottom: 1px solid #f0f0f0;
+  padding: 14px 16px;
+  font-size: 14px;
+  color: #000000;
+  vertical-align: middle;
+}
+
+.admin-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-table--clickable tbody tr {
+  cursor: pointer;
+}
+
+.admin-table--clickable tbody tr:hover td {
+  background: #fafafa;
+}
+
+.admin-table--clickable tbody tr:focus-visible {
+  outline: 2px solid #06865d;
+  outline-offset: -2px;
+}
+
+.admin-table__sub {
+  font-size: 12.5px;
+  color: #616161;
+}
+
+/* ---------------------------------------------------------------- Kontrol */
+
+.admin-input,
+.admin-select,
+.admin-textarea {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e6e6e6;
+  border-radius: 10px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: #000000;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.admin-input,
+.admin-select {
+  height: 40px;
+  padding: 0 12px;
+}
+
+.admin-textarea {
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.admin-input::placeholder,
+.admin-textarea::placeholder {
+  color: #616161;
+}
+
+.admin-input:focus,
+.admin-select:focus,
+.admin-textarea:focus {
+  outline: none;
+  border-color: #06865d;
+  box-shadow: 0 0 0 3px rgba(6, 134, 93, 0.12);
+}
+
+.admin-input:disabled,
+.admin-select:disabled,
+.admin-textarea:disabled {
+  background: #f6f6f6;
+  color: #9e9e9e;
+}
+
+.admin-select {
+  appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23616161' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+.admin-field-label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #000000;
+  margin-bottom: 6px;
+}
+
+.admin-field-hint {
+  font-size: 12px;
+  color: #616161;
+  margin-top: 6px;
+}
+
+/* ---------------------------------------------------------------- Tombol */
+
+.admin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.admin-btn--sm {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.admin-btn--primary {
+  background: #06865d;
+  color: #ffffff;
+}
+
+.admin-btn--primary:hover:not(:disabled) {
+  background: #056b4a;
+}
+
+.admin-btn--secondary {
+  background: #ffffff;
+  color: #06865d;
+  border-color: #06865d;
+}
+
+.admin-btn--secondary:hover:not(:disabled) {
+  background: #edf9f6;
+}
+
+.admin-btn--quiet {
+  background: #ffffff;
+  color: #616161;
+  border-color: #e6e6e6;
+}
+
+.admin-btn--quiet:hover:not(:disabled) {
+  background: #f6f6f6;
+  color: #000000;
+}
+
+.admin-btn--danger {
+  background: #d92d20;
+  color: #ffffff;
+}
+
+.admin-btn--danger:hover:not(:disabled) {
+  background: #b42318;
+}
+
+.admin-btn--danger-quiet {
+  background: #ffffff;
+  color: #d92d20;
+  border-color: #f1bbb7;
+}
+
+.admin-btn--danger-quiet:hover:not(:disabled) {
+  background: #fff1f1;
+}
+
+.admin-btn--warning {
+  background: #ffffff;
+  color: #b54103;
+  border-color: #f0b595;
+}
+
+.admin-btn--warning:hover:not(:disabled) {
+  background: #fff1e6;
+}
+
+.admin-btn:disabled {
+  background: #e6e6e6;
+  color: #9e9e9e;
+  border-color: transparent;
+}
+
+.admin-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e6e6e6;
+  color: #616161;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.admin-icon-btn:hover {
+  background: #f6f6f6;
+  color: #000000;
+}
+
+/* ---------------------------------------------------------------- Chip & Tab */
+
+.admin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e6e6e6;
+  font-size: 13.5px;
+  color: #616161;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.admin-chip:hover {
+  border-color: #c9c9c9;
+  color: #000000;
+}
+
+.admin-chip--active {
+  background: #eefffa;
+  border-color: #06865d;
+  color: #06865d;
+  font-weight: 600;
+}
+
+.admin-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 2px;
+  font-size: 14px;
+  color: #616161;
+  transition: color 0.15s ease;
+}
+
+.admin-tab:hover {
+  color: #000000;
+}
+
+.admin-tab--active {
+  color: #06865d;
+  font-weight: 600;
+}
+
+.admin-tab--active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 999px;
+  background: #06865d;
+}
+
+.admin-tab-count {
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f0f0f0;
+  color: #616161;
+}
+
+.admin-tab--active .admin-tab-count {
+  background: #edf9f6;
+  color: #06865d;
+}
+
+/* ---------------------------------------------------------------- Status */
+
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.admin-badge--neutral {
+  background: #efefef;
+  color: #616161;
+}
+
+.admin-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* ---------------------------------------------------------------- Sidebar */
+
+.admin-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: #616161;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.admin-nav-item:hover {
+  background: #f6f6f6;
+  color: #000000;
+}
+
+.admin-nav-item--active {
+  background: #edf9f6;
+  color: #056b4a;
+  font-weight: 600;
+}
+
+.admin-nav-item--active:hover {
+  background: #edf9f6;
+  color: #056b4a;
+}
+
+.admin-nav-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f0f0f0;
+  color: #616161;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-nav-item--active .admin-nav-badge {
+  background: #06865d;
+  color: #ffffff;
+}
+
+/* ---------------------------------------------------------------- Util */
+
+.admin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.admin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-scroll::-webkit-scrollbar-thumb {
+  background: #d9d9d9;
+  border-radius: 9999px;
+}
+
+.admin-scroll::-webkit-scrollbar-thumb:hover {
+  background: #06865d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-root *,
+  .admin-root *::before,
+  .admin-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

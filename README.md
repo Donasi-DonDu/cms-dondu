@@ -167,7 +167,7 @@ flowchart TD
 ```text
 cms-dondu/
 ├── public/
-│   ├── favicon.svg
+│   ├── favicon.png
 │   ├── images/                      # logo, ikon, ilustrasi, logo payment gateway
 │   ├── how-to-donate/               # foto contoh donasi
 │   └── landing/                     # 7 foto campaign (jpg)

@@ -24,9 +24,12 @@ export default function HowToFundraisePage() {
   if (!isLoggedIn) {
     return (
       <Navigate
-        to="/login"
+        to="/"
         replace
-        state={{ from: "/cara-menggalang-donasi" }}
+        state={{
+          from: "/cara-menggalang-donasi",
+          notice: "Silakan masuk ke akun Dondu untuk membuka halaman ini.",
+        }}
       />
     );
   }

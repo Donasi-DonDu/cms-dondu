@@ -96,7 +96,16 @@ export function AccountShell({
   }, [pathname]);
 
   if (!isLoggedIn) {
-    return <Navigate to="/login" replace state={{ from: pathname }} />;
+    return (
+      <Navigate
+        to="/"
+        replace
+        state={{
+          from: pathname,
+          notice: "Silakan masuk ke akun Dondu untuk membuka halaman ini.",
+        }}
+      />
+    );
   }
 
   return (

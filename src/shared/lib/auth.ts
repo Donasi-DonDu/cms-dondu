@@ -1,5 +1,6 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
 import {
+  clearSessionNotice,
   parseExpiryMs,
   SESSION_RESTORED_EVENT,
 } from "@/shared/lib/api-client";
@@ -82,35 +83,53 @@ export function isUserAuthenticated(): boolean {
 
 /**
  * Menyimpan sesi hasil login: token, profil pengguna, refresh token, dan
- * batas kedaluwarsa keduanya (`expires_at` / `refresh_expires_at` dari
- * backend, fallback ke `SESSION_TTL_MS` / `REFRESH_SESSION_TTL_MS` bila
- * tidak ada) agar watchdog sesi bisa menata ulang timer-nya. Juga
- * menginformasikan lapisan aplikasi lewat {@link SESSION_RESTORED_EVENT}.
+ * batas kedaluwarsanya (`expires_at` / `refresh_expires_at` dari backend,
+ * fallback ke `SESSION_TTL_MS` / `REFRESH_SESSION_TTL_MS` bila tidak ada)
+ * agar watchdog sesi bisa menata ulang timer-nya. Juga menginformasikan
+ * lapisan aplikasi lewat {@link SESSION_RESTORED_EVENT}.
+ *
+ * Parameter ketiga menerima dua bentuk: objek {@link AuthTokenMeta} (alur
+ * login biasa) atau cukup string refresh token (alur Google OAuth). Bila
+ * refresh token tidak dikirimkan, kunci lamanya dibersihkan agar tidak
+ * menyimpan token yang sudah tidak sah.
  */
 export function persistAuthSession(
   token: string,
   user: object,
-  meta?: AuthTokenMeta,
+  meta?: AuthTokenMeta | string | null,
 ): void {
+  const resolved: AuthTokenMeta =
+    typeof meta === "string" ? { refresh_token: meta } : (meta ?? {});
   try {
     const now = Date.now();
     localStorage.setItem(STORAGE_KEYS.token, token);
     localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
     localStorage.setItem(
       STORAGE_KEYS.tokenExpiresAt,
-      String(parseExpiryMs(meta?.expires_at, now + SESSION_TTL_MS)),
+      String(parseExpiryMs(resolved.expires_at, now + SESSION_TTL_MS)),
     );
 
-    if (meta?.refresh_token) {
-      localStorage.setItem(STORAGE_KEYS.refreshToken, meta.refresh_token);
+    if (resolved.refresh_token) {
+      localStorage.setItem(STORAGE_KEYS.refreshToken, resolved.refresh_token);
       localStorage.setItem(
         STORAGE_KEYS.refreshExpiresAt,
-        String(parseExpiryMs(meta?.refresh_expires_at, now + REFRESH_SESSION_TTL_MS)),
+        String(
+          parseExpiryMs(
+            resolved.refresh_expires_at,
+            now + REFRESH_SESSION_TTL_MS,
+          ),
+        ),
       );
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.refreshToken);
+      localStorage.removeItem(STORAGE_KEYS.refreshExpiresAt);
     }
   } catch {
     // Penyimpanan tidak tersedia (mis. mode privat); login tetap dilanjutkan.
   }
+
+  // Sesi baru tersimpan: alasan "sesi berakhir" tidak berlaku lagi.
+  clearSessionNotice();
 
   window.dispatchEvent(new Event(SESSION_RESTORED_EVENT));
 }
@@ -130,4 +149,18 @@ export function clearAuthSession(): void {
   } catch {
     // Penyimpanan tidak tersedia; abaikan.
   }
+}
+
+/** Membaca refresh token pasangan sesi yang sedang aktif. */
+export function getStoredRefreshToken(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.refreshToken);
+  } catch {
+    return null;
+  }
+}
+
+/** Menghapus seluruh kunci sesi lokal: token, refresh token, profil, kedaluwarsa. */
+export function clearStoredSession(): void {
+  clearAuthSession();
 }

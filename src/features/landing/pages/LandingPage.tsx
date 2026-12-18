@@ -6,6 +6,8 @@ import "@/styles/landing.css";
 import { SiteNavbar } from "@/app/layouts/SiteNavbar";
 import { SiteFooter } from "@/app/layouts/SiteFooter";
 
+import { SessionNoticeBanner } from "@/features/landing/components/SessionNoticeBanner";
+
 import { HeroSection } from "@/features/landing/components/HeroSection";
 import { CampaignSection } from "@/features/landing/components/CampaignSection";
 import { DonationInfoSection } from "@/features/landing/components/DonationInfoSection";
@@ -48,6 +50,8 @@ export default function LandingPage() {
         onQueryChange={setQuery}
         containerClassName="container-x"
       />
+
+      <SessionNoticeBanner />
 
       <main id="konten-utama">
         <HeroSection />
