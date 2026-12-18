@@ -24,7 +24,6 @@ export interface ProfileData {
 export interface UpdateProfilePayload {
   name?: string;
   phone?: string;
-  address?: string;
 }
 
 function toProfile(raw: Record<string, unknown>): ProfileData {

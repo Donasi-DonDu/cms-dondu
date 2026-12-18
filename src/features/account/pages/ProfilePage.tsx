@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
+import { getUserInitials } from "@/app/layouts/navbarMenuData";
 import { AccountShell } from "@/features/account/components/AccountShell";
 import {
   getProfile,
   updateProfile,
   type ProfileData,
 } from "@/features/account/api/profileApi";
+import { Icon } from "@/shared/components/ui/Icon";
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { getStoredAuthUser } from "@/shared/lib/auth";
 import { formatError, getApiFieldErrors } from "@/shared/lib/api-client";
@@ -43,7 +45,7 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [form, setForm] = useState({ name: "", phone: "", address: "" });
+  const [form, setForm] = useState({ name: "", phone: "" });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -55,7 +57,6 @@ export default function ProfilePage() {
         setForm({
           name: data.name,
           phone: data.phone ?? "",
-          address: data.address ?? "",
         });
       })
       .catch(() => {
@@ -68,10 +69,20 @@ export default function ProfilePage() {
     return () => controller.abort();
   }, []);
 
+  const displayName =
+    profile?.name ?? storedUser?.name ?? "Ani Rahmawati";
+  const displayEmail =
+    profile?.email ?? storedUser?.email ?? "yourmail@gmail.com";
+  const initials = getUserInitials(displayName);
+  const statusLabel =
+    !profile || profile.account_status === "active"
+      ? "Terverifikasi"
+      : (ACCOUNT_STATUS_LABELS[profile.account_status] ?? "Terverifikasi");
+
   const fields: ProfileField[] = [
     {
       label: "NAMA LENGKAP",
-      value: profile?.name ?? storedUser?.name ?? "Ani Rahmawati",
+      value: displayName,
     },
     {
       label: "STATUS AKUN",
@@ -81,7 +92,7 @@ export default function ProfilePage() {
     },
     {
       label: "EMAIL",
-      value: profile?.email ?? storedUser?.email ?? "yourmail@gmail.com",
+      value: displayEmail,
     },
     {
       label: "PERAN",
@@ -121,7 +132,6 @@ export default function ProfilePage() {
     const payload = {
       name: form.name.trim(),
       phone: form.phone.trim(),
-      address: form.address.trim(),
     };
 
     if (!payload.name) {
@@ -169,6 +179,35 @@ export default function ProfilePage() {
           >
             {isEditing ? "Batal" : "Ubah Data"}
           </button>
+        </div>
+
+        {/* Kartu identitas: avatar, status verifikasi, nama lengkap, email */}
+        <div className="mt-6 flex items-center gap-4 rounded-[10px] border border-black/35 bg-white px-5 py-4">
+          <span
+            className="grid size-[60px] shrink-0 place-items-center overflow-hidden rounded-full bg-black/[0.06] text-[17px] font-bold text-brand-500"
+            aria-hidden="true"
+          >
+            {profile?.avatar ? (
+              <img
+                src={profile.avatar}
+                alt=""
+                className="size-full object-cover"
+              />
+            ) : (
+              initials
+            )}
+          </span>
+
+          <div className="min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#06865D]">
+              <Icon name="shield-check" size={14} />
+              {statusLabel}
+            </span>
+            <p className="mt-0.5 truncate text-[18px] font-bold text-black">
+              {displayName}
+            </p>
+            <p className="truncate text-[14px] text-black/50">{displayEmail}</p>
+          </div>
         </div>
 
         {isEditing ? (
@@ -223,26 +262,6 @@ export default function ProfilePage() {
                 )}
               </label>
             </div>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-medium tracking-wide text-black/55 uppercase">
-                Alamat
-              </span>
-              <textarea
-                value={form.address}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, address: event.target.value }))
-                }
-                rows={3}
-                aria-invalid={Boolean(fieldErrors.address)}
-                className="rounded-[10px] border border-black/35 bg-white px-4 py-3 text-[14px] text-black outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-              />
-              {fieldErrors.address && (
-                <span className="text-[12px] text-red-600">
-                  {fieldErrors.address}
-                </span>
-              )}
-            </label>
 
             <div>
               <button
