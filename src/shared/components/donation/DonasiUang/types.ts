@@ -35,9 +35,3 @@ export interface ProviderOption {
   actionText: string;
 }
 
-export interface CardFields {
-  number: string;
-  expiry: string;
-  cvv: string;
-  holder: string;
-}

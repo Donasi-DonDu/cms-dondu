@@ -16,6 +16,9 @@ export const NOMINAL_OPTIONS = [
   100000,
 ];
 
+/** Nominal donasi minimum yang diterima (sinkron dengan preset terkecil). */
+export const MIN_DONATION_AMOUNT = 10000;
+
 export const PAYMENT_METHODS: PaymentMethod[] = [
   {
     id: "virtual-account",
