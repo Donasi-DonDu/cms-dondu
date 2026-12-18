@@ -54,7 +54,21 @@ export interface RegisteredUser {
   role: string;
 }
 
-/** Pasangan token yang dikembalikan `POST /login` dan Google exchange. */
+/**
+ * Pasangan token + refresh token dan batas kedaluwarsanya (masa berlaku
+ * token 60 menit, refresh token 14 hari). Disisipkan di respons
+ * login, Google OAuth exchange, dan refresh.
+ */
+export interface AuthTokenMeta {
+  expires_at: string;
+  refresh_token: string;
+  refresh_expires_at: string;
+}
+
+/**
+ * Pasangan token yang dikembalikan `POST /login` dan Google exchange.
+ * Field kedaluwarsa opsional agar pemanggil lama tetap berfungsi.
+ */
 export interface TokenPair {
   token: string;
   expires_at?: string;
@@ -99,6 +113,12 @@ export interface GoogleCompleteRegistrationData {
 /** Respons POST /api/auth/google/complete-registration. */
 export type GoogleCompleteRegistrationResponse =
   ApiResponse<GoogleExchangeAuthenticatedData>;
+
+/**
+ * Respons POST /api/auth/refresh — refresh token lama (sekali pakai,
+ * sistem rotasi) ditukar dengan pasangan token & refresh token baru.
+ */
+export type RefreshResponse = ApiResponse<{ token: string } & AuthTokenMeta>;
 export type LogoutResponse = ApiResponse<null>;
 export type RegisterResponse = ApiResponse<RegisteredUser>;
 

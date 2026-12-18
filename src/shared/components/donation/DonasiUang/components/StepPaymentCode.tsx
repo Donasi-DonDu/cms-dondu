@@ -6,6 +6,7 @@ import {
   formatRupiah,
 } from "../data";
 import type { PaymentMethodId } from "../types";
+import { isSafeHttpUrl } from "@/shared/utils/url";
 import { PaymentLogo } from "./PaymentLogo";
 import { QrisCodeBox } from "./QrisCodeBox";
 
@@ -158,7 +159,7 @@ export function StepPaymentCode({
               <p className="mt-1.5 text-[11px] font-medium text-[#07875e]">
                 Silakan selesaikan pembayaran pada kanal yang dipilih.
               </p>
-              {paymentUrl && (
+              {isSafeHttpUrl(paymentUrl) && (
                 <a
                   href={paymentUrl}
                   target="_blank"

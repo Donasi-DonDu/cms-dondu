@@ -409,9 +409,22 @@ export async function getBookmarkStatus(
 ): Promise<boolean> {
   try {
     const payload = await apiGet<ApiResponse<unknown>>(`bookmarks`, { token });
-    const data = payload.data as { data?: Array<{ campaign_id: number }> } | null;
-    if (!data || !Array.isArray(data)) return false;
-    return data.some((b) => Number(b.campaign_id) === Number(campaignId));
+    const data = payload.data as
+      | { data?: unknown }
+      | Array<Record<string, unknown>>
+      | null
+      | undefined;
+    const entries: Array<Record<string, unknown>> = Array.isArray(data)
+      ? data
+      : Array.isArray(data?.data)
+        ? (data.data as Array<Record<string, unknown>>)
+        : [];
+    return entries.some((b) => {
+      // Bentuk resmi: objek campaign (id = campaign id).
+      // Bentuk lama: baris bookmark { id: <bookmark id>, campaign_id }.
+      const id = b?.campaign_id ?? b?.id;
+      return id !== undefined && id !== null && Number(id) === Number(campaignId);
+    });
   } catch {
     return false;
   }
@@ -449,24 +462,42 @@ export async function getBookmarks(
     : "bookmarks";
 
   const payload = await apiGet<ApiResponse<unknown>>(path, { token });
-  const raw = payload.data as { data?: Array<{ campaign_id: number }>; meta?: { pagination?: { current_page: number; per_page: number; total: number; last_page: number } } } | undefined;
-  const entries = Array.isArray(raw?.data) ? raw.data : [];
-  const pagination = raw?.meta?.pagination ?? {
+  const data = payload.data as
+    | { data?: unknown; meta?: { pagination?: { current_page: number; per_page: number; total: number; last_page: number } } }
+    | Array<Record<string, unknown>>
+    | null
+    | undefined;
+
+  // Bentuk resmi: data = { data: [objek campaign lengkap], meta: { pagination } }
+  // (format sama seperti GET /campaigns). Bentuk array langsung juga didukung.
+  const entries: Array<Record<string, unknown>> = Array.isArray(data)
+    ? data
+    : Array.isArray(data?.data)
+      ? (data.data as Array<Record<string, unknown>>)
+      : [];
+
+  const pagination = (!Array.isArray(data) && data?.meta?.pagination) || {
     current_page: 1,
     per_page: entries.length,
     total: entries.length,
     last_page: 1,
   };
 
-  // Fetch detail masing-masing campaign agar dapat info lengkap (gambar, amount, dll)
-  const token_ = token;
   const items = (
     await Promise.all(
       entries.map(async (entry) => {
+        // Objek campaign lengkap (ada id + title): pakai langsung, tanpa fetch ulang.
+        if (entry && entry.id != null && typeof entry.title === "string") {
+          return toCatalogItem(entry as unknown as RawCampaignListItem);
+        }
+
+        // Bentuk lama { campaign_id }: baru fetch detail per entri.
+        const campaignId = entry?.campaign_id ?? entry?.id;
+        if (campaignId === undefined || campaignId === null) return null;
         try {
           const det = await apiGet<ApiResponse<RawCampaignDetail>>(
-            `campaigns/${entry.campaign_id}`,
-            { token: token_ },
+            `campaigns/${campaignId}`,
+            { token },
           );
           return det.data ? toCatalogItem(det.data) : null;
         } catch {

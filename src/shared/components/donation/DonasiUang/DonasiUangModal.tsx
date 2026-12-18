@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   createMoneyDonation,
   fetchMoneyDonationDetail,
   type CreateMoneyDonationResult,
 } from "@/shared/api/donationsApi";
+import { formatError } from "@/shared/lib/api-client";
 import "../donation-illustration.css";
 import {
+  MIN_DONATION_AMOUNT,
   PAYMENT_METHODS,
   PAYMENT_PROVIDERS,
   STEP_TITLES,
+  formatRupiah,
 } from "./data";
 import type {
   DonasiUangModalProps,
@@ -42,6 +45,8 @@ export function DonasiUangModal({
   const [donationResult, setDonationResult] = useState<CreateMoneyDonationResult | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
+  /** Kunci bersama cek manual & auto-polling agar request tidak menumpuk. */
+  const statusCheckLock = useRef(false);
 
   const resetAll = () => {
     setStep(1);
@@ -137,12 +142,22 @@ export function DonasiUangModal({
     setIsMethodExpanded(false);
   };
 
+  const handleNominalChange = (value: number) => {
+    setNominal(value);
+    if (submitError) setSubmitError(null);
+  };
+
   const handleContinuePayment = async () => {
     if (submitting) return;
-    const effectiveNominal = nominal <= 0 ? 10000 : nominal;
     if (nominal <= 0) {
-      setNominal(effectiveNominal);
+      setSubmitError("Masukkan nominal donasi terlebih dahulu.");
+      return;
     }
+    if (nominal < MIN_DONATION_AMOUNT) {
+      setSubmitError(`Nominal minimal ${formatRupiah(MIN_DONATION_AMOUNT)}.`);
+      return;
+    }
+    const effectiveNominal = nominal;
     const resolvedProvider =
       !provider && payment !== "qris"
         ? (PAYMENT_PROVIDERS[payment][0]?.id ?? "")
@@ -167,10 +182,7 @@ export function DonasiUangModal({
       setDonationResult(result);
       setStep(2);
     } catch (error) {
-      const rawMessage =
-        error instanceof Error
-          ? error.message
-          : "Gagal mengirim transaksi donasi. Silakan coba lagi.";
+      const rawMessage = formatError(error);
       if (methodCode === "ovo" && /hp|nomor|phone|telfon/i.test(rawMessage)) {
         setSubmitError(
           "Nomor HP di profil Anda belum terisi. Lengkapi nomor HP pada halaman profil untuk melanjutkan pembayaran OVO.",
@@ -184,12 +196,13 @@ export function DonasiUangModal({
   };
 
   const handleCheckPaymentStatus = async () => {
-    if (checkingStatus) return;
+    if (checkingStatus || statusCheckLock.current) return;
     if (!donationResult?.id) {
       setStatusError("ID transaksi tidak tersedia untuk memeriksa status pembayaran.");
       return;
     }
 
+    statusCheckLock.current = true;
     setCheckingStatus(true);
     setStatusError(null);
     try {
@@ -207,15 +220,69 @@ export function DonasiUangModal({
         );
       }
     } catch (error) {
-      setStatusError(
-        error instanceof Error
-          ? error.message
-          : "Gagal memeriksa status pembayaran ke server.",
-      );
+      setStatusError(formatError(error));
     } finally {
+      statusCheckLock.current = false;
       setCheckingStatus(false);
     }
   };
+
+  useEffect(() => {
+    if (!open || step !== 2 || !donationResult?.id) return;
+
+    const donationId = donationResult.id;
+    const controller = new AbortController();
+    let cancelled = false;
+    let stopped = false;
+    let timerId = 0;
+    const startedAt = Date.now();
+
+    const scheduleNext = () => {
+      if (cancelled || stopped) return;
+      const delay = Date.now() - startedAt < 60_000 ? 5_000 : 15_000;
+      timerId = window.setTimeout(runCheck, delay);
+    };
+
+    const runCheck = async () => {
+      if (cancelled || stopped) return;
+      // Pemeriksaan manual sedang berjalan: jadwalkan ulang, jangan menumpuk.
+      if (statusCheckLock.current) {
+        scheduleNext();
+        return;
+      }
+      statusCheckLock.current = true;
+      try {
+        const latest = await fetchMoneyDonationDetail(donationId, controller.signal);
+        if (cancelled) return;
+        if (latest.paymentStatus === "paid") {
+          stopped = true;
+          setDonationResult(latest);
+          setStep(3);
+          return;
+        }
+        if (latest.paymentStatus !== "pending") {
+          stopped = true;
+          setStatusError(
+            `Transaksi berstatus "${latest.paymentStatus}" dan tidak dapat dilanjutkan.`,
+          );
+          return;
+        }
+        setDonationResult(latest);
+      } catch {
+        // Gangguan koneksi sementara: biarkan, coba lagi pada jadwal berikutnya.
+      } finally {
+        statusCheckLock.current = false;
+        scheduleNext();
+      }
+    };
+
+    timerId = window.setTimeout(runCheck, 5_000);
+    return () => {
+      cancelled = true;
+      controller.abort();
+      window.clearTimeout(timerId);
+    };
+  }, [open, step, donationResult?.id]);
 
   const summaryBankLabel =
     payment === "qris"
@@ -330,7 +397,7 @@ export function DonasiUangModal({
                   message={message}
                   submitting={submitting}
                   error={submitError}
-                  onNominalChange={setNominal}
+                  onNominalChange={handleNominalChange}
                   onSelectMethod={handleSelectMethodRow}
                   onSelectProvider={handleSelectProvider}
                   onSearchChange={setSearchQuery}

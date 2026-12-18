@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
+import type { RefreshResponse } from "@/features/auth/types";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api/";
 
@@ -209,12 +210,22 @@ const BODY_METHODS: ReadonlySet<ApiMethod> = new Set([
   "PATCH",
 ]);
 
-async function apiRequest<T>(
+/**
+ * Hasil eksekusi satu request tanpa logika retry: payload saat sukses,
+ * atau ApiError yang sudah disiapkan saat status tidak ok.
+ */
+interface PerformResult {
+  status: number;
+  payload: unknown;
+  error: ApiError | null;
+}
+
+async function performRequest(
   method: ApiMethod,
   path: string,
-  body?: unknown,
-  options: ApiRequestOptions = {},
-): Promise<T> {
+  body: unknown,
+  options: ApiRequestOptions,
+): Promise<PerformResult> {
   const headers = getDefaultApiHeaders(options.headers);
 
   const hasBody = BODY_METHODS.has(method) && body !== undefined;
@@ -248,16 +259,100 @@ async function apiRequest<T>(
     const rawMessage = extractPayloadMessage(payload);
     const message = normalizeApiMessage(response.status, rawMessage);
 
-    // 401 pada request ber-token: sesi kedaluwarsa / dicabut; bersihkan
-    // sesi lokal dan beri tahu lapisan aplikasi untuk kembali ke beranda.
-    if (response.status === 401 && options.token) {
-      handleSessionExpired();
-    }
-
-    throw new ApiError(message, response.status, fields);
+    // 401 pada request ber-token: token Sanctum habis. apiRequest yang akan
+    // mencoba refresh token, dan bila sesi benar-benar berakhir ia memanggil
+    // handleSessionExpired().
+    return { status: response.status, payload: null, error: new ApiError(message, response.status, fields) };
   }
 
-  return payload as T;
+  return { status: response.status, payload, error: null };
+}
+
+async function apiRequest<T>(
+  method: ApiMethod,
+  path: string,
+  body?: unknown,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  let result = await performRequest(method, path, body, options);
+
+  // 401 pada request ber-token: token Sanctum habis. Coba tukar refresh
+  // token (rotasi 1x pakai) lalu ulangi request sekali dengan token baru.
+  // Endpoint refresh sendiri dikecualikan agar tidak terjadi loop.
+  if (result.error && result.status === 401 && options.token && path !== "auth/refresh") {
+    const outcome = await lockedAuthRefresh();
+
+    if (outcome.ok) {
+      result = await performRequest(method, path, body, { ...options, token: outcome.token });
+    } else if (outcome.sessionExpired) {
+      handleSessionExpired();
+    }
+    // sessionExpired=false: refresh gagal karena jaringan/5xx, sesi lokal
+    // dipertahankan sehingga percobaan berikutnya masih bisa memulihkan.
+  }
+
+  if (result.error) {
+    throw result.error;
+  }
+
+  return result.payload as T;
+}
+
+export interface ApiFetchOptions {
+  /** Bearer token request; saat 401 ia dicoba di-refresh lalu request diulang. */
+  token?: string | null;
+}
+
+/**
+ * `fetch` mentah dengan perlakuan 401 yang sama seperti {@link apiRequest}:
+ * bila respons 401 dan request membawa token, tukar refresh token (di bawah
+ * lock) lalu ulangi request **sekali** dengan token baru. Mengembalikan
+ * `Response` apa adanya tanpa parsing, sehingga cocok untuk unggahan
+ * multipart dan respons non-JSON.
+ *
+ * Catatan: `init.body` harus masih bisa dikirim ulang (string, `FormData`,
+ * objek biasa) — `ReadableStream` tidak bisa dipakai dua kali. Galat jaringan
+ * diteruskan apa adanya agar pesan error pemanggil tidak berubah.
+ */
+export async function apiFetch(
+  path: string,
+  init: RequestInit = {},
+  options: ApiFetchOptions = {},
+): Promise<Response> {
+  const send = (token: string | null): Promise<Response> => {
+    const headers: Record<string, string> = { ...getDefaultApiHeaders() };
+
+    new Headers(init.headers ?? undefined).forEach((value, key) => {
+      headers[key] = value;
+    });
+
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    return fetch(buildUrl(path), { ...init, headers });
+  };
+
+  const token = options.token ?? null;
+  const response = await send(token);
+
+  if (response.status !== 401 || !token) {
+    return response;
+  }
+
+  const outcome = await lockedAuthRefresh();
+
+  if (outcome.ok) {
+    return send(outcome.token);
+  }
+
+  if (outcome.sessionExpired) {
+    handleSessionExpired();
+  }
+
+  // Refresh gagal sementara (jaringan/5xx): sesi dipertahankan, respons 401
+  // diteruskan apa adanya supaya pemanggil menampilkan pesannya sendiri.
+  return response;
 }
 
 /**
@@ -270,6 +365,29 @@ export function getAuthToken(): string | null {
   } catch {
     return null;
   }
+}
+
+/** Refresh token sesi 14 hari, dibaca dari localStorage. */
+export function getStoredRefreshToken(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.refreshToken);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ubah `expires_at` / `refresh_expires_at` (ISO 8601) dari backend menjadi
+ * epoch ms. Memakai `fallback` bila nilai kosong atau tidak terbaca, agar
+ * timer watchdog tidak pernah terisi angka tidak valid.
+ */
+export function parseExpiryMs(
+  value: string | null | undefined,
+  fallback: number,
+): number {
+  if (!value) return fallback;
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? fallback : parsed;
 }
 
 /** Event yang di-dispatch ke lapisan aplikasi ketika sesi kedaluwarsa. */
@@ -307,10 +425,12 @@ export function clearSessionNotice(): void {
 }
 
 /**
- * Penanganan sesi kedaluwarsa: hapus token & user dari localStorage, lalu
- * dispatch {@link SESSION_EXPIRED_EVENT} agar listener aplikasi mengarahkan
- * pengguna ke halaman beranda. Aman dipanggil berulang (401 bersamaan):
- * sesi yang sudah dibersihkan tidak memicu event lagi.
+ * Penanganan sesi kedaluwarsa: hapus semua kunci sesi (token, refresh token,
+ * profil, dan batas kedaluwarsanya) dari localStorage, lalu dispatch
+ * {@link SESSION_EXPIRED_EVENT} agar listener aplikasi mengarahkan pengguna
+ * kembali ke halaman beranda dalam keadaan belum login. Aman dipanggil
+ * berulang (401 bersamaan): sesi yang sudah dibersihkan tidak memicu event
+ * lagi.
  */
 export function handleSessionExpired(): void {
   try {
@@ -319,12 +439,185 @@ export function handleSessionExpired(): void {
     localStorage.removeItem(STORAGE_KEYS.refreshToken);
     localStorage.removeItem(STORAGE_KEYS.user);
     localStorage.removeItem(STORAGE_KEYS.tokenExpiresAt);
+    localStorage.removeItem(STORAGE_KEYS.refreshExpiresAt);
   } catch {
     // Penyimpanan tidak tersedia; tetap teruskan event ke listener.
   }
 
   pendingSessionNotice = SESSION_EXPIRED_NOTICE;
   window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
+
+/**
+ * Hasil `lockedAuthRefresh`: token baru (sukses), sesi resmi berakhir
+ * (refresh token habis/ditolak — bersihkan storage), atau kegagalan
+ * sementara (jaringan/5xx — pertahankan sesi, coba lagi nanti).
+ */
+type RefreshOutcome =
+  | { ok: true; token: string }
+  | { ok: false; sessionExpired: boolean };
+
+// Satu Promise bersama: beberapa request paralel yang kena 401 bersamaan
+// ikut menunggu hasil yang sama, sehingga /api/auth/refresh dipanggil
+// tepat 1 kali (refresh token sistem rotasi hanya boleh dipakai 1x).
+let authRefreshInFlight: Promise<RefreshOutcome> | null = null;
+
+export function lockedAuthRefresh(): Promise<RefreshOutcome> {
+  authRefreshInFlight ??= performAuthRefresh().finally(() => {
+    authRefreshInFlight = null;
+  });
+
+  return authRefreshInFlight;
+}
+
+async function performAuthRefresh(): Promise<RefreshOutcome> {
+  // Dibaca SEBELUM lock: nilai ini menjadi pembanding untuk mendeteksi
+  // rotasi yang dilakukan tab lain selama kita menunggu giliran.
+  const sentRefreshToken = getStoredRefreshToken();
+
+  // Tidak ada refresh token tersimpan: tidak ada yang bisa ditukar,
+  // sesi dianggap berakhir.
+  if (!sentRefreshToken) {
+    return { ok: false, sessionExpired: true };
+  }
+
+  try {
+    return await withCrossTabRefreshLock(() =>
+      exchangeRefreshToken(sentRefreshToken),
+    );
+  } catch {
+    // Galat tak terduga (mis. Web Locks bermasalah): anggap kegagalan
+    // sementara agar sesi lokal dipertahankan dan percobaan berikutnya
+    // masih bisa memulihkan.
+    return { ok: false, sessionExpired: false };
+  }
+}
+
+/**
+ * Kunci lintas tab: hanya satu tab yang boleh menukar refresh token pada
+ * satu waktu, karena rotasi 1x pakai membuat token lama hangus begitu
+ * dipakai. Memakai Web Locks API bila didukung; tanpa dukungannya task
+ * berjalan langsung dan pengaman antar tab tetap disediakan oleh cek ulang
+ * storage di {@link exchangeRefreshToken}.
+ */
+function withCrossTabRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks: LockManager | undefined = (
+    navigator as Navigator & { locks?: LockManager }
+  ).locks;
+
+  if (locks && typeof locks.request === "function") {
+    return locks.request(REFRESH_LOCK_NAME, task) as Promise<T>;
+  }
+
+  return task();
+}
+
+/** Nama lock Web Locks untuk pertukaran refresh token. */
+const REFRESH_LOCK_NAME = "dondu:auth-refresh";
+
+/**
+ * Bearer token yang masih berlaku di localStorage (dibaca bersama batas
+ * `dondu_token_expires_at`). Mengembalikan null bila tidak ada atau sudah
+ * lewat masa berlaku.
+ */
+function readFreshAccessToken(): string | null {
+  try {
+    const token = localStorage.getItem(STORAGE_KEYS.token);
+    const rawExpiresAt = localStorage.getItem(STORAGE_KEYS.tokenExpiresAt);
+    if (!token || !rawExpiresAt) return null;
+
+    const expiresAt = Number(rawExpiresAt);
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return null;
+
+    return token;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Menukar `sentRefreshToken` dengan pasangan token & refresh token baru.
+ * Berjalan di bawah lock lintas tab, sehingga tab yang baru saja kena 401
+ * bersamaan tidak saling memakan rotasi refresh token-nya.
+ */
+async function exchangeRefreshToken(
+  sentRefreshToken: string,
+): Promise<RefreshOutcome> {
+  // Baca ulang di dalam lock: tab lain mungkin sudah menukar refresh token
+  // sejak 401 kita terjadi, sehingga token yang kita bawa sudah hangus.
+  const latestRefreshToken = getStoredRefreshToken();
+
+  if (latestRefreshToken && latestRefreshToken !== sentRefreshToken) {
+    // Tab lain sudah sukses rotasi: pakai pasangan token barunya, tanpa
+    // memanggil /auth/refresh lagi.
+    const latestToken = readFreshAccessToken();
+    if (latestToken) {
+      return { ok: true, token: latestToken };
+    }
+  }
+
+  const refreshToken = latestRefreshToken ?? sentRefreshToken;
+
+  let response: Response;
+  try {
+    response = await fetch(buildUrl("auth/refresh"), {
+      method: "POST",
+      headers: getDefaultApiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+  } catch {
+    return { ok: false, sessionExpired: false };
+  }
+
+  if (!response.ok) {
+    // 401: jendela 14 hari habis / refresh token sudah hangus (rotasi).
+    // 403: sesi dicabut. Keduanya berarti sesi benar-benar berakhir —
+    // kecuali storage sudah berisi pasangan token baru (tab lain atau
+    // login baru di tab lain yang menang lebih dulu).
+    if (response.status === 401 || response.status === 403) {
+      const newerRefreshToken = getStoredRefreshToken();
+      if (newerRefreshToken && newerRefreshToken !== refreshToken) {
+        const latestToken = readFreshAccessToken();
+        if (latestToken) {
+          return { ok: true, token: latestToken };
+        }
+      }
+
+      return { ok: false, sessionExpired: true };
+    }
+
+    return { ok: false, sessionExpired: false };
+  }
+
+  const payload = (await response.json().catch(() => null)) as RefreshResponse | null;
+  const data = payload?.data;
+
+  if (!data?.token || !data.refresh_token) {
+    return { ok: false, sessionExpired: false };
+  }
+
+  try {
+    const tokenFallback = Date.now() + 60 * 60 * 1000;
+    const refreshFallback = Date.now() + 14 * 24 * 60 * 60 * 1000;
+    localStorage.setItem(STORAGE_KEYS.token, data.token);
+    localStorage.setItem(STORAGE_KEYS.refreshToken, data.refresh_token);
+    localStorage.setItem(
+      STORAGE_KEYS.tokenExpiresAt,
+      String(parseExpiryMs(data.expires_at, tokenFallback)),
+    );
+    localStorage.setItem(
+      STORAGE_KEYS.refreshExpiresAt,
+      String(parseExpiryMs(data.refresh_expires_at, refreshFallback)),
+    );
+  } catch {
+    // Penyimpanan tidak tersedia (mis. mode privat); token baru tetap
+    // dipakai untuk request yang sedang diulang.
+  }
+
+  // Sesi baru tersimpan: watchdog & tab lain menata ulang timer-nya.
+  window.dispatchEvent(new Event(SESSION_RESTORED_EVENT));
+
+  return { ok: true, token: data.token };
 }
 
 export function apiGet<T>(

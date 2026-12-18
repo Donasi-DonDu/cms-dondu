@@ -2,7 +2,6 @@ import type {
   CategoryDef,
   CategoryId,
   FieldDef,
-  HandoverLocation,
   Step,
   StepTitle,
   TimelineStep,
@@ -334,38 +333,6 @@ export const CATEGORY_FIELDS: Record<CategoryId, FieldDef[]> = {
     { key: "foto", label: "Foto Barang", kind: "photo" },
   ],
 };
-
-/** Data lokasi penyerahan dijalankan lokal di modal agar `shared` tidak mengimpor `features`. */
-export const HANDOVER_LOCATIONS: HandoverLocation[] = [
-  {
-    id: "posko-1",
-    name: "Posko Karthula - Probolinggo",
-    address: "Jl. Raya Panglima Sudirman",
-    time: "08.00 - 17.00 WIB",
-    distance: "± 1,8 km",
-  },
-  {
-    id: "posko-2",
-    name: "Posko Karthula - Probolinggo",
-    address: "Jl. Raya Panglima Sudirman",
-    time: "08.00 - 17.00 WIB",
-    distance: "± 1,8 km",
-  },
-  {
-    id: "posko-3",
-    name: "Posko Karthula - Probolinggo",
-    address: "Jl. Raya Panglima Sudirman",
-    time: "08.00 - 17.00 WIB",
-    distance: "± 1,8 km",
-  },
-  {
-    id: "posko-4",
-    name: "Posko Karthula - Probolinggo",
-    address: "Jl. Raya Panglima Sudirman",
-    time: "08.00 - 17.00 WIB",
-    distance: "± 1,8 km",
-  },
-];
 
 export const STEP_TITLES: Record<Step, StepTitle> = {
   1: {

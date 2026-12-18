@@ -106,7 +106,11 @@ export default function LoginPage() {
           role: response.data.role,
           is_fundraiser: response.data.is_fundraiser,
         },
-        response.data.refresh_token,
+        {
+          expires_at: response.data.expires_at,
+          refresh_token: response.data.refresh_token,
+          refresh_expires_at: response.data.refresh_expires_at,
+        },
       );
 
       // Tanpa rute asal, akun admin langsung ke dashboard Admin dan

@@ -100,7 +100,11 @@ export default function GoogleCallbackPage() {
             role: data.role,
             is_fundraiser: data.is_fundraiser,
           },
-          data.refresh_token,
+          {
+            expires_at: data.expires_at,
+            refresh_token: data.refresh_token,
+            refresh_expires_at: data.refresh_expires_at,
+          },
         );
 
         // Selaras dengan form login biasa: akun admin menuju dashboard Admin.

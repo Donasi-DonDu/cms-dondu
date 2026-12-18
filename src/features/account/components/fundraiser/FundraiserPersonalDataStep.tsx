@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import type { FundraiserPersonalData } from "@/features/account/types/fundraiser";
 import { Icon } from "@/shared/components/ui/Icon";
@@ -22,6 +22,8 @@ const FIELD_LABELS: Record<PersonalDataField, string> = {
   gender: "Jenis Kelamin",
 };
 
+const GENDER_OPTIONS = ["Perempuan", "Laki-laki"] as const;
+
 const INPUT_BASE_CLASS =
   "mt-2 h-[48px] w-full rounded-[10px] border bg-white px-4 text-[14px] text-black placeholder:text-black/40 transition-colors focus:outline-none";
 
@@ -32,6 +34,198 @@ function getInputClass(hasError: boolean): string {
       ? "border-red-500 focus:border-red-600"
       : "border-black/25 focus:border-[#06865D]",
   ].join(" ");
+}
+
+interface GenderDropdownProps {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  hasError: boolean;
+  errorId?: string;
+}
+
+function GenderDropdown({
+  id,
+  value,
+  onChange,
+  hasError,
+  errorId,
+}: GenderDropdownProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(() =>
+    Math.max(0, GENDER_OPTIONS.indexOf(value as (typeof GENDER_OPTIONS)[number])),
+  );
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listboxId = useId();
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const openMenu = () => {
+    const currentIdx = GENDER_OPTIONS.indexOf(
+      value as (typeof GENDER_OPTIONS)[number],
+    );
+    setActiveIndex(currentIdx >= 0 ? currentIdx : 0);
+    setIsOpen(true);
+  };
+
+  const handleSelect = (option: string) => {
+    onChange(option);
+    setIsOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  const handleTriggerKeyDown = (
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+  ) => {
+    if (!isOpen) {
+      if (
+        event.key === "ArrowDown" ||
+        event.key === "ArrowUp" ||
+        event.key === "Enter" ||
+        event.key === " "
+      ) {
+        event.preventDefault();
+        openMenu();
+      }
+      return;
+    }
+
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault();
+        setActiveIndex((prev) => (prev + 1) % GENDER_OPTIONS.length);
+        break;
+      case "ArrowUp":
+        event.preventDefault();
+        setActiveIndex(
+          (prev) => (prev - 1 + GENDER_OPTIONS.length) % GENDER_OPTIONS.length,
+        );
+        break;
+      case "Home":
+        event.preventDefault();
+        setActiveIndex(0);
+        break;
+      case "End":
+        event.preventDefault();
+        setActiveIndex(GENDER_OPTIONS.length - 1);
+        break;
+      case "Enter":
+      case " ":
+        event.preventDefault();
+        if (GENDER_OPTIONS[activeIndex] !== undefined) {
+          handleSelect(GENDER_OPTIONS[activeIndex]);
+        }
+        break;
+      case "Tab":
+        setIsOpen(false);
+        break;
+    }
+  };
+
+  return (
+    <div ref={containerRef} className="relative mt-2">
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? listboxId : undefined}
+        aria-invalid={hasError}
+        aria-describedby={hasError ? errorId : undefined}
+        onClick={() => (isOpen ? setIsOpen(false) : openMenu())}
+        onKeyDown={handleTriggerKeyDown}
+        className={[
+          "flex h-[48px] w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border bg-white px-4 text-[14px] transition-all duration-200 focus:outline-none",
+          isOpen
+            ? "border-[#06865D] ring-2 ring-brand-100"
+            : hasError
+              ? "border-red-500 focus:border-red-600"
+              : "border-black/25 hover:border-brand-400 focus:border-[#06865D]",
+          value ? "text-black" : "text-black/40",
+        ].join(" ")}
+      >
+        <span className="min-w-0 flex-1 truncate text-left">
+          {value || "Pilih Jenis Kelamin"}
+        </span>
+
+        <Icon
+          name="chevron-down"
+          size={18}
+          className={[
+            "shrink-0 transition-transform duration-200",
+            isOpen ? "rotate-180 text-brand-600" : "text-black/55",
+          ].join(" ")}
+        />
+      </button>
+
+      {isOpen && (
+        <div
+          id={listboxId}
+          role="listbox"
+          aria-label="Jenis Kelamin"
+          className="catalog-dropdown-menu absolute top-[calc(100%+8px)] left-0 z-30 w-full overflow-hidden rounded-2xl border border-line bg-white p-1.5 shadow-[0_14px_34px_-12px_rgba(6,58,43,0.24)]"
+        >
+          {GENDER_OPTIONS.map((option, index) => {
+            const isSelected = option === value;
+            const isHighlighted = index === activeIndex;
+
+            return (
+              <button
+                key={option}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                onMouseEnter={() => setActiveIndex(index)}
+                onClick={() => handleSelect(option)}
+                className={[
+                  "flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13.5px] whitespace-nowrap transition-colors duration-150",
+                  isSelected
+                    ? "bg-brand-50 font-medium text-brand-700"
+                    : isHighlighted
+                      ? "bg-brand-50/50 text-brand-600"
+                      : "text-ink/80 hover:bg-brand-50/50 hover:text-brand-600",
+                ].join(" ")}
+              >
+                <span className="truncate">{option}</span>
+                {isSelected && (
+                  <Icon
+                    name="check"
+                    size={14}
+                    className="shrink-0 text-brand-600"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function FundraiserPersonalDataStep({
@@ -259,35 +453,13 @@ export function FundraiserPersonalDataStep({
             >
               Jenis Kelamin
             </label>
-            <div className="relative mt-2">
-              <select
-                id="fundraiser-gender"
-                value={data.gender}
-                onChange={(event) =>
-                  handleFieldChange("gender", event.target.value)
-                }
-                aria-invalid={Boolean(errors.gender)}
-                aria-describedby={
-                  errors.gender ? "fundraiser-gender-error" : undefined
-                }
-                className={[
-                  "h-[48px] w-full appearance-none rounded-[10px] border bg-white pr-10 pl-4 text-[14px] transition-colors focus:outline-none",
-                  data.gender ? "text-black" : "text-black/40",
-                  errors.gender
-                    ? "border-red-500 focus:border-red-600"
-                    : "border-black/25 focus:border-[#06865D]",
-                ].join(" ")}
-              >
-                <option value="">Pilih Jenis Kelamin</option>
-                <option value="Perempuan">Perempuan</option>
-                <option value="Laki-laki">Laki-laki</option>
-              </select>
-              <Icon
-                name="chevron-down"
-                size={18}
-                className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-black/55"
-              />
-            </div>
+            <GenderDropdown
+              id="fundraiser-gender"
+              value={data.gender}
+              onChange={(nextGender) => handleFieldChange("gender", nextGender)}
+              hasError={Boolean(errors.gender)}
+              errorId="fundraiser-gender-error"
+            />
             {errors.gender ? (
               <p
                 id="fundraiser-gender-error"

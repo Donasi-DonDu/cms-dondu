@@ -1,39 +1,76 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { AccountShell } from "@/features/account/components/AccountShell";
 import { Icon } from "@/shared/components/ui/Icon";
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
-import { useSavedCampaigns } from "@/shared/hooks/useSavedCampaigns";
-import { getBookmarks } from "@/features/catalog/api/campaigns";
+import { useSavedCampaigns, readSavedCampaignIds } from "@/shared/hooks/useSavedCampaigns";
+import { getBookmarks, toggleBookmark } from "@/features/catalog/api/campaigns";
+import {
+  ApiError,
+  formatError,
+  getAuthToken,
+} from "@/shared/lib/api-client";
 import type { CatalogItem } from "@/features/catalog/types";
 import { campaignProgressPercent, formatRupiah } from "@/shared/utils/format";
 
 export default function SavedDonationsPage() {
   const { savedIds, toggle } = useSavedCampaigns();
+  const location = useLocation();
   const [bookmarks, setBookmarks] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** True bila sesi tidak tersedia (belum login / token kedaluwarsa). */
+  const [needsAuth, setNeedsAuth] = useState(false);
 
   useEffect(() => {
     const fetchBookmarks = async () => {
+      // Key token yang benar dari STORAGE_KEYS ("dondu_token") — membaca key
+      // yang salah membuat request terkirim tanpa Authorization → 401.
+      const token = getAuthToken();
+      if (!token) {
+        setNeedsAuth(true);
+        setLoading(false);
+        return;
+      }
+
       try {
-        const token = localStorage.getItem("dondu-token") ?? "";
-        const result = await getBookmarks(token);
+        const localIds = readSavedCampaignIds();
+        let result = await getBookmarks(token);
+
+        // Simpanan lokal yang belum ada di server (mis. dibuat saat tamu) →
+        // dorong dulu sekali agar tidak hilang dari daftar bookmark.
+        const serverIds = new Set(result.items.map((c) => c.id));
+        const missing = localIds.filter((id) => !serverIds.has(id));
+        if (missing.length > 0) {
+          await Promise.allSettled(
+            missing.map((id) => toggleBookmark(id, token)),
+          );
+          result = await getBookmarks(token);
+        }
+
         setBookmarks(result.items);
-        // Sinkronkan ID lokal dari hasil API agar localStorage selaras dengan server
+
+        // Gabung (bukan timpa!) server + lokal agar simpanan lama tidak hilang.
         const apiIds = result.items.map((c) => c.id);
+        const merged = Array.from(new Set([...localIds, ...apiIds]));
         try {
           localStorage.setItem(
             "dondu-saved-campaigns",
-            JSON.stringify(apiIds),
+            JSON.stringify(merged),
           );
           window.dispatchEvent(new Event("dondu:saved-campaigns-changed"));
         } catch {
           // Abaikan jika storage tidak tersedia
         }
-      } catch {
-        setError("Gagal memuat campaign tersimpan.");
+      } catch (err) {
+        // 401 dengan token valid: api-client sudah membersihkan sesi lokal
+        // dan memberi tahu listener — cukup tampilkan ajakan login ulang.
+        if (err instanceof ApiError && err.status === 401) {
+          setNeedsAuth(true);
+        } else {
+          setError(formatError(err));
+        }
       } finally {
         setLoading(false);
       }
@@ -53,6 +90,29 @@ export default function SavedDonationsPage() {
 
         {loading ? (
           <p className="mt-6 text-[13px] text-muted">Memuat...</p>
+        ) : needsAuth ? (
+          <div className="mt-6 flex flex-col items-center justify-center rounded-[14px] border border-dashed border-black/25 bg-[#fafafa] px-6 py-12 text-center">
+            <span className="grid size-12 place-items-center rounded-full bg-[#edf9f6] text-brand-500">
+              <Icon name="bookmark" size={22} />
+            </span>
+
+            <h3 className="mt-4 text-[16px] font-semibold text-black">
+              Masuk untuk Melihat Donasi Tersimpan
+            </h3>
+            <p className="mt-1.5 max-w-[420px] text-[13px] leading-relaxed text-black/70">
+              Campaign yang kamu simpan tersimpan di akunmu. Masuk terlebih
+              dahulu agar daftarnya bisa ditampilkan.
+            </p>
+
+            <Link
+              to="/login"
+              state={{ from: location.pathname }}
+              className="group mt-5 inline-flex items-center gap-2 rounded-full bg-brand-500 px-6 py-2.5 text-[13px] font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-600 hover:shadow-[0_10px_20px_-10px_rgba(6,134,93,0.6)] active:translate-y-0 active:scale-[0.98] motion-reduce:transition-none"
+            >
+              <Icon name="heart-hand" size={16} />
+              Masuk
+            </Link>
+          </div>
         ) : error ? (
           <p className="mt-6 text-[13px] text-red-500">{error}</p>
         ) : bookmarks.length === 0 ? (

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
@@ -7,10 +7,10 @@ import "@/features/catalog/styles/catalog.css";
 import { SiteFooter } from "@/app/layouts/SiteFooter";
 import { SiteNavbar } from "@/app/layouts/SiteNavbar";
 import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
+import { getMasterData } from "@/features/catalog/api/masterDataApi";
 import { CatalogFilters } from "@/features/catalog/components/CatalogFilters";
 import { Pagination } from "@/features/catalog/components/Pagination";
 import {
-  CATALOG_CATEGORIES,
   ITEMS_PER_PAGE,
   LOCATION_OPTIONS,
   SORT_OPTIONS,
@@ -24,14 +24,21 @@ import { saveSearchHistory } from "@/shared/lib/searchHistory";
  * serta penyimpanan riwayat pencarian terbaru.
  */
 export function CatalogSearchView() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = searchParams.get("q") ?? "";
 
   const [draftQuery, setDraftQuery] = useState<string | null>(null);
   const query = draftQuery ?? urlQuery;
 
-  const [categoryIndex, setCategoryIndex] = useState(0);
+  const [activeCategory, setActiveCategory] = useState<string>("Semua");
+  const [categoryOptions, setCategoryOptions] = useState<readonly string[]>([
+    "Semua",
+  ]);
   const [city, setCity] = useState<string>(LOCATION_OPTIONS[0]);
+  const [locationOptions, setLocationOptions] = useState<readonly string[]>(
+    LOCATION_OPTIONS,
+  );
   const [sort, setSort] = useState<string>(SORT_OPTIONS[0]);
   const [page, setPage] = useState(1);
 
@@ -70,12 +77,28 @@ export function CatalogSearchView() {
     };
   }, [urlQuery, page]);
 
-  const filteredCampaigns = useMemo<CatalogItem[]>(() => {
-    const category = CATALOG_CATEGORIES[categoryIndex] ?? "Semua";
+  // Opsi kategori & lokasi dari master data; daftar statis tetap dipakai
+  // sebagai fallback saat offline.
+  useEffect(() => {
+    void getMasterData().then((master) => {
+      if (master.campaign_categories.length > 0) {
+        setCategoryOptions([
+          "Semua",
+          ...new Set(master.campaign_categories.map((category) => category.name)),
+        ]);
+      }
 
+      if (master.cities.length > 0) {
+        setLocationOptions(["Semua Lokasi", ...new Set(master.cities)]);
+        setCity("Semua Lokasi");
+      }
+    });
+  }, []);
+
+  const filteredCampaigns = useMemo<CatalogItem[]>(() => {
     const filtered = apiItems.filter((campaign) => {
       const matchesCategory =
-        category === "Semua" || campaign.category === category;
+        activeCategory === "Semua" || campaign.category === activeCategory;
 
       const matchesLocation =
         city === LOCATION_OPTIONS[0] ||
@@ -96,7 +119,7 @@ export function CatalogSearchView() {
     }
 
     return filtered;
-  }, [apiItems, categoryIndex, city, sort]);
+  }, [apiItems, activeCategory, city, sort]);
 
   const totalPages = Math.max(1, Math.ceil(totalApiItems / ITEMS_PER_PAGE));
   const currentPage = Math.min(page, totalPages);
@@ -115,8 +138,8 @@ export function CatalogSearchView() {
 
   const handleReset = () => {
     setDraftQuery(null);
-    setCategoryIndex(0);
-    setCity(LOCATION_OPTIONS[0]);
+    setActiveCategory("Semua");
+    setCity(locationOptions[0]);
     setSort(SORT_OPTIONS[0]);
     setPage(1);
     setSearchParams({});
@@ -136,6 +159,7 @@ export function CatalogSearchView() {
         query={query}
         onQueryChange={handleQueryChange}
         onSearchSubmit={handleSearchSubmit}
+        onSearchClear={() => navigate("/katalog")}
       />
 
       <main id="konten-utama">
@@ -164,11 +188,10 @@ export function CatalogSearchView() {
             </div>
 
             <CatalogFilters
-              activeCategory={CATALOG_CATEGORIES[categoryIndex] ?? "Semua"}
-              categories={CATALOG_CATEGORIES}
+              activeCategory={activeCategory}
+              categories={categoryOptions}
               onCategoryChange={(name: string) => {
-                const idx = CATALOG_CATEGORIES.indexOf(name as typeof CATALOG_CATEGORIES[number]);
-                if (idx !== -1) setCategoryIndex(idx);
+                setActiveCategory(name);
                 setPage(1);
               }}
               location={city}
@@ -176,6 +199,7 @@ export function CatalogSearchView() {
                 setCity(next);
                 setPage(1);
               }}
+              locationOptions={locationOptions}
               sort={sort}
               onSortChange={(next) => {
                 setSort(next);

@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import "@/styles/landing.css";
 import "@/features/catalog/styles/catalog.css";
 
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
-import { useDonationFlow } from "@/shared/hooks/useDonationFlow";
 import { SiteFooter } from "@/app/layouts/SiteFooter";
 import { SiteNavbar } from "@/app/layouts/SiteNavbar";
-import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModal";
 import { CatalogHero } from "@/features/catalog/components/CatalogHero";
 import { CatalogFilters } from "@/features/catalog/components/CatalogFilters";
 import { CampaignCard } from "@/shared/components/ui/CampaignCard";
@@ -30,18 +28,12 @@ import {
 
 export default function CatalogPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   
   const [campaigns, setCampaigns] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pagination, setPagination] = useState({ current_page: 1, per_page: ITEMS_PER_PAGE, total: 0, last_page: 1 });
-
-  const {
-    start: startDonation,
-    modals,
-    isLoginRequiredOpen,
-    closeLoginRequired,
-  } = useDonationFlow();
 
   const [query, setQuery] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
@@ -49,6 +41,7 @@ export default function CatalogPage() {
     { id: 0, name: "Semua", slug: "", icon: "" },
   ]);
   const [city, setCity] = useState<string>(LOCATION_OPTIONS[0]);
+  const [locationOptions, setLocationOptions] = useState<readonly string[]>(LOCATION_OPTIONS);
   const [sort, setSort] = useState<string>(SORT_OPTIONS[0]);
   const [page, setPage] = useState(1);
   const masterCategoriesLoadedRef = useRef(false);
@@ -60,6 +53,14 @@ export default function CatalogPage() {
     void getMasterData()
       .then((master) => {
         if (controller.signal.aborted) return;
+
+        // Kota dari master data menjadi opsi filter lokasi; bawaan reset ke
+        // "Semua Lokasi" karena label statis "Lokasi" tidak ada di daftar dinamis.
+        if (master.cities.length > 0) {
+          setLocationOptions(["Semua Lokasi", ...new Set(master.cities)]);
+          setCity("Semua Lokasi");
+        }
+
         const remote = master.campaign_categories;
         if (remote.length === 0) return;
         masterCategoriesLoadedRef.current = true;
@@ -192,7 +193,7 @@ export default function CatalogPage() {
           <div style={{ animation: "skeletonContentIn 480ms cubic-bezier(0.22, 1, 0.36, 1)" }}>
             <CatalogHero
               campaign={heroCampaign}
-              onDonate={() => startDonation(heroCampaign)}
+              onDonate={() => navigate(`/katalog/${heroCampaign.id}?donasi=1`)}
             />
           </div>
         ) : null}
@@ -243,6 +244,7 @@ export default function CatalogPage() {
                   setCity(value);
                   setPage(1);
                 }}
+                locationOptions={locationOptions}
                 sort={sort}
                 onSortChange={(value) => {
                   setSort(value);
@@ -317,13 +319,6 @@ export default function CatalogPage() {
       </main>
 
       <SiteFooter containerClassName="container-x" />
-
-      <LoginRequiredModal
-        isOpen={isLoginRequiredOpen}
-        onClose={closeLoginRequired}
-        action="berdonasi"
-      />
-      {modals}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from "react";
-import { BrowserRouter, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, useNavigate } from "react-router-dom";
 
 import {
   ResourceLoadingGate,
@@ -21,7 +21,6 @@ import { SESSION_EXPIRED_EVENT, SESSION_EXPIRED_NOTICE } from "@/shared/lib/api-
  */
 function SessionExpiredListener() {
   const navigate = useNavigate();
-  const location = useLocation();
 
   useEffect(() => {
     const onSessionExpired = () => {
@@ -35,7 +34,7 @@ function SessionExpiredListener() {
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
-  }, [navigate, location.pathname]);
+  }, [navigate]);
 
   return null;
 }

@@ -13,8 +13,7 @@ import AuthModal from "@/features/auth/components/AuthModal";
 import { clearPendingGoogleRegistration } from "@/features/auth/utils/googleRegistration";
 import { Icon } from "@/shared/components/ui/Icon";
 import { Modal } from "@/shared/components/ui/Modal";
-import { STORAGE_KEYS } from "@/shared/constants/storage";
-import { formatError, getApiFieldErrors } from "@/shared/lib/api-client";
+import { formatError, getApiFieldErrors, getAuthToken } from "@/shared/lib/api-client";
 import {
   clearStoredSession,
   getStoredAuthUser,
@@ -110,7 +109,7 @@ export default function AccountSettingsPage() {
   }, []);
 
   const handleLogout = async () => {
-    const token = localStorage.getItem(STORAGE_KEYS.token);
+    const token = getAuthToken();
     const refreshToken = getStoredRefreshToken();
     setLoggingOut(true);
 

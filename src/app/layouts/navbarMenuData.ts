@@ -9,6 +9,27 @@ export interface ProfileNavItem {
   to: string;
 }
 
+export const FUNDRAISER_REGISTRATION_ROUTE = "/pengajuan-penggalang-dana";
+
+/**
+ * Mengembalikan route tujuan untuk menu penggalang donasi.
+ * - Jika belum terdaftar: ke halaman pendaftaran/pengajuan penggalang donasi.
+ * - Jika sudah terdaftar: sementara diarahkan juga ke halaman daftar penggalang
+ *   karena halaman khusus penggalang terdaftar belum tersedia.
+ * TODO: Ganti return value pada cabang `isRegisteredFundraiser` ke route tujuan
+ * yang baru jika halaman tersebut sudah selesai dibuat.
+ */
+export function getFundraiserDestinationRoute(
+  isRegisteredFundraiser: boolean,
+): string {
+  if (isRegisteredFundraiser) {
+    // Sementara mengarah ke halaman daftar penggalang
+    return FUNDRAISER_REGISTRATION_ROUTE;
+  }
+
+  return FUNDRAISER_REGISTRATION_ROUTE;
+}
+
 export const PROFILE_PRIMARY_LINKS: ProfileNavItem[] = [
   { label: "Profile Saya", icon: "user-circle", to: "/profil" },
   { label: "Riwayat Donasi", icon: "history", to: "/riwayat-donasi" },
@@ -16,7 +37,7 @@ export const PROFILE_PRIMARY_LINKS: ProfileNavItem[] = [
   {
     label: "Pengajuan Menjadi Penggalang Donasi",
     icon: "heart-hand",
-    to: "/pengajuan-penggalang-dana",
+    to: FUNDRAISER_REGISTRATION_ROUTE,
   },
 ];
 

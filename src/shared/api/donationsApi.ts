@@ -1,5 +1,6 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
 import {
+  apiFetch,
   apiPost,
   buildUrl,
   getDefaultApiHeaders,
@@ -335,13 +336,14 @@ export async function fetchMoneyDonationDetail(
     throw new Error("Token autentikasi tidak ditemukan.");
   }
 
-  const res = await fetch(buildUrl(`/money-donations/${donationId}`), {
-    method: "GET",
-    headers: getDefaultApiHeaders({
-      Authorization: `Bearer ${token}`,
-    }),
-    signal,
-  });
+  const res = await apiFetch(
+    `/money-donations/${donationId}`,
+    {
+      method: "GET",
+      signal,
+    },
+    { token },
+  );
 
   if (!res.ok) {
     throw new Error(`Gagal memeriksa status pembayaran (${res.status}).`);
@@ -359,13 +361,14 @@ async function uploadDonationItemImage(file: File, token: string): Promise<strin
   formData.append("file", file);
   formData.append("type", "item_image");
 
-  const response = await fetch(buildUrl("/uploads"), {
-    method: "POST",
-    headers: getDefaultApiHeaders({
-      Authorization: `Bearer ${token}`,
-    }),
-    body: formData,
-  });
+  const response = await apiFetch(
+    "/uploads",
+    {
+      method: "POST",
+      body: formData,
+    },
+    { token },
+  );
 
   if (!response.ok) {
     throw new Error(`Gagal mengunggah foto barang (${response.status}).`);
@@ -497,13 +500,14 @@ export async function fetchItemDonationDetail(
     throw new Error("Token autentikasi tidak ditemukan.");
   }
 
-  const res = await fetch(buildUrl(`/item-donations/${donationId}`), {
-    method: "GET",
-    headers: getDefaultApiHeaders({
-      Authorization: `Bearer ${token}`,
-    }),
-    signal,
-  });
+  const res = await apiFetch(
+    `/item-donations/${donationId}`,
+    {
+      method: "GET",
+      signal,
+    },
+    { token },
+  );
 
   if (!res.ok) {
     throw new Error(`Gagal memuat detail donasi barang (${res.status}).`);

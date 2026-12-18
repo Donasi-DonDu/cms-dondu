@@ -1,4 +1,3 @@
-
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { MouseEvent } from "react";
@@ -26,7 +25,6 @@ import {
   removeSearchHistoryItem,
   saveSearchHistory,
 } from "@/shared/lib/searchHistory";
-import { STORAGE_KEYS } from "@/shared/constants/storage";
 import {
   getNotifications,
   markNotificationRead,
@@ -68,10 +66,48 @@ const FUNDRAISE_NAV_LINK: SiteNavLink = {
   to: "/cara-menggalang-donasi",
 };
 
+const FUNDRAISER_APPLY_ROUTE = "/pengajuan-penggalang-dana";
+// TODO: Ganti route ini ke halaman khusus penggalang terdaftar jika sudah tersedia.
+const REGISTERED_FUNDRAISER_ROUTE = FUNDRAISER_APPLY_ROUTE;
+
+function isRegisteredFundraiserUser(user: StoredAuthUser | null): boolean {
+  if (!user) return false;
+  const record = user as unknown as Record<string, unknown>;
+  const hasApprovedStatus =
+    record.fundraiserStatus === "APPROVED" ||
+    record.fundraiserStatus === "VERIFIED";
+
+  return Boolean(
+    record.isFundraiser ??
+      record.is_fundraiser ??
+      record.hasFundraiserProfile ??
+      hasApprovedStatus,
+  );
+}
+
+function resolveProfileNavTarget(
+  defaultTo: string,
+  user: StoredAuthUser | null,
+): string {
+  if (defaultTo !== FUNDRAISER_APPLY_ROUTE) {
+    return defaultTo;
+  }
+
+  return isRegisteredFundraiserUser(user)
+    ? REGISTERED_FUNDRAISER_ROUTE
+    : FUNDRAISER_APPLY_ROUTE;
+}
+
 interface SiteNavbarProps {
   query: string;
   onQueryChange: (value: string) => void;
   onSearchSubmit?: () => void;
+  /**
+   * Dipanggil saat tombol × (hapus kata pencarian) ditekan. Bila tidak
+   * disediakan, perilakunya kembali ke `onQueryChange("")` — membersihkan
+   * teks saja tanpa navigasi.
+   */
+  onSearchClear?: () => void;
   containerClassName?: string;
   hideNavLinks?: boolean;
 }
@@ -80,6 +116,7 @@ export function SiteNavbar({
   query,
   onQueryChange,
   onSearchSubmit,
+  onSearchClear,
   containerClassName = "site-container",
   hideNavLinks = false,
 }: SiteNavbarProps) {
@@ -389,6 +426,13 @@ export function SiteNavbar({
 
     if (!keyword) {
       setSearchSurface(null);
+
+      // Di halaman hasil pencarian, submit dengan kolom kosong dianggap
+      // membersihkan pencarian: kembali ke katalog, bukan tetap di mode search.
+      if (pathname.startsWith("/search")) {
+        navigate("/katalog");
+      }
+
       return;
     }
 
@@ -452,7 +496,7 @@ export function SiteNavbar({
   };
 
   const handleLogout = async () => {
-    const token = localStorage.getItem(STORAGE_KEYS.token);
+    const token = getAuthToken();
     const refreshToken = getStoredRefreshToken();
 
     setIsMenuOpen(false);
@@ -674,7 +718,7 @@ export function SiteNavbar({
             {query && (
               <button
                 type="button"
-                onClick={() => onQueryChange("")}
+                onClick={() => (onSearchClear ?? onQueryChange)("")}
                 aria-label="Hapus kata pencarian"
                 className="absolute top-1/2 right-10 -translate-y-1/2 text-muted hover:text-ink"
               >
@@ -818,7 +862,7 @@ export function SiteNavbar({
                 {query && (
                   <button
                     type="button"
-                    onClick={() => onQueryChange("")}
+                    onClick={() => (onSearchClear ?? onQueryChange)("")}
                     aria-label="Hapus kata pencarian"
                     className="absolute top-1/2 right-12 -translate-y-1/2 text-muted"
                   >
@@ -866,7 +910,8 @@ export function SiteNavbar({
               {authUser ? (
                 <div className="flex flex-col gap-2">
                   {PROFILE_ACCOUNT_LINKS.map((item) => {
-                    const active = pathname === item.to;
+                    const targetTo = resolveProfileNavTarget(item.to, authUser);
+                    const active = pathname === targetTo;
 
                     return (
                       <button
@@ -875,7 +920,7 @@ export function SiteNavbar({
                         onClick={() => {
                           setIsMenuOpen(false);
                           setOpenMenu(null);
-                          navigate(item.to);
+                          navigate(targetTo);
                         }}
                         className={[
                           "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors",
