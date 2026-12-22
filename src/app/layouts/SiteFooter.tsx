@@ -14,14 +14,9 @@ const SOCIAL_URLS: Record<string, string> = {
 };
 
 interface SiteFooterProps {
-  /** Kelas kontainer mengikuti kontainer konten halaman agar tetap sejajar. */
   containerClassName?: string;
 }
 
-/**
- * Footer tunggal untuk seluruh halaman (landing & katalog).
- * Logo DONDU tampil pada bagian brand footer.
- */
 export function SiteFooter({
   containerClassName = "site-container",
 }: SiteFooterProps) {

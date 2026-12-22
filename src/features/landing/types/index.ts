@@ -1,13 +1,5 @@
 import type { IconName } from '@/shared/types'
 
-/**
- * Tipe khusus fitur landing (konten section).
- *
- * Tipe yang dipakai lintas fitur — `IconName`, `AuthMode`, `Category*`,
- * `Campaign`, serta chrome situs (`NavLink`, `FooterColumn`, `SocialLink`) —
- * berada di `@/shared/types`, bukan di sini.
- */
-
 export interface JourneyStep {
   id: string
   title: string
@@ -21,7 +13,6 @@ export interface DonationStep {
   title: string
   description: string
   icon: IconName
-  /** Langkah yang sedang disorot (kartu hijau penuh). */
   active?: boolean
 }
 

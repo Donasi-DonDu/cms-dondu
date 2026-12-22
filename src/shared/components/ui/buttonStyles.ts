@@ -17,7 +17,6 @@ const SIZE_STYLES: Record<ButtonSize, string> = {
   lg: 'px-6 py-3 text-[13.5px]',
 }
 
-/** Kelas tombol yang dipakai bersama oleh Button (button) dan ButtonLink (anchor). */
 export function buttonClass(
   variant: ButtonVariant = 'primary',
   size: ButtonSize = 'md',

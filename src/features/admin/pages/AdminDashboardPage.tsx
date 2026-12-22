@@ -13,10 +13,6 @@ import { formatRupiah } from '@/features/admin/utils/formatters'
 type ChartMetric = 'money' | 'users' | 'goods' | 'requests'
 type ChartPeriod = '7h' | '30h'
 
-/**
- * Dashboard Overview (PRD 4.2): kartu ringkasan, grafik, antrean prioritas,
- * aktivitas terbaru, dan peringatan sistem. Seluruh angka berasal dari store simulasi.
- */
 export default function AdminDashboardPage() {
   const {
     users,

@@ -2,16 +2,6 @@ import { useNavigate } from "react-router-dom";
 
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 
-/**
- * Tujuan tombol "Buka Penggalangan".
- *
- * - Belum pernah daftar (`status === "none"`) → halaman pengajuan penggalang dana.
- * - Sudah daftar (pending/approved/rejected) → seharusnya ke halaman khusus
- *   penggalang yang belum dibuat. Sementara halaman itu belum ada, semua status
- *   diarahkan ke halaman pengajuan agar tombol tetap berfungsi.
- *
- * Saat halaman barunya sudah jadi, cukup tambahkan cabang statusnya di sini.
- */
 const FUNDRAISE_CTA_PATH = "/pengajuan-penggalang-dana";
 
 export function FundraiseCtaSection() {

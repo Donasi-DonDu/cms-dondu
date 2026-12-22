@@ -1,6 +1,5 @@
 import type { IconName } from "@/shared/types";
 
-/** Dropdown mana yang sedang terbuka di navbar (hanya satu pada satu waktu). */
 export type NavbarMenu = "notif" | "profile" | null;
 
 export interface ProfileNavItem {
@@ -11,14 +10,6 @@ export interface ProfileNavItem {
 
 export const FUNDRAISER_REGISTRATION_ROUTE = "/pengajuan-penggalang-dana";
 
-/**
- * Mengembalikan route tujuan untuk menu penggalang donasi.
- * - Jika belum terdaftar: ke halaman pendaftaran/pengajuan penggalang donasi.
- * - Jika sudah terdaftar: sementara diarahkan juga ke halaman daftar penggalang
- *   karena halaman khusus penggalang terdaftar belum tersedia.
- * TODO: Ganti return value pada cabang `isRegisteredFundraiser` ke route tujuan
- * yang baru jika halaman tersebut sudah selesai dibuat.
- */
 export function getFundraiserDestinationRoute(
   isRegisteredFundraiser: boolean,
 ): string {
@@ -55,7 +46,6 @@ export const PROFILE_ACCOUNT_LINKS: ProfileNavItem[] = [
   ...PROFILE_SECONDARY_LINKS,
 ];
 
-/** Dua huruf awal dari nama pengguna, contoh "Budi Santoso" -> "BS". */
 export function getUserInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
 

@@ -33,7 +33,6 @@ export const CATEGORIES: CategoryDef[] = [
   { id: "lainnya", label: "Lainnya", description: "Barang lain sesuai kebutuhan campaign.", example: "Pastikan barang diterima oleh campaign.", rules: ["Kondisi baik dan layak digunakan."] },
 ];
 
-/** Daftar field tiap kategori — kategori tertentu punya tambahan tanggal kadaluwarsa. */
 export const CATEGORY_FIELDS: Record<CategoryId, FieldDef[]> = {
   pakaian: [
     {
@@ -353,7 +352,6 @@ export const STEP_TITLES: Record<Step, StepTitle> = {
   },
 };
 
-/** Urutan status penyerahan pada langkah sukses — waktu & status aktif diisi saat render. */
 export const TIMELINE_STEPS: TimelineStep[] = [
   {
     title: "Menunggu Penyerahan",

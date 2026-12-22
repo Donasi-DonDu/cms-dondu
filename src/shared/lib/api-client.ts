@@ -19,7 +19,6 @@ export class ApiError extends Error {
   }
 }
 
-/** Konten paginasi pada `meta.pagination` (halaman berjalan berbasis server). */
 export interface ApiPagination {
   current_page: number;
   per_page: number;
@@ -27,7 +26,6 @@ export interface ApiPagination {
   last_page: number;
 }
 
-/** Bentuk sukses semua endpoint API: { meta, data, success }. */
 export interface ApiResponse<T> {
   meta: {
     code: number;
@@ -77,8 +75,6 @@ function extractPayloadFields(payload: unknown): Record<string, string[]> {
       ? (record.meta as Record<string, unknown>)
       : null;
 
-  // Backend menaruh `errors` di dalam `meta` (terverifikasi via response 422 asli);
-  // bentuk top-level tetap dibaca untuk berjaga.
   const errors = meta?.errors ?? record.errors;
 
   if (!errors || typeof errors !== "object") return {};
@@ -136,7 +132,6 @@ function normalizeApiMessage(status: number, rawMessage: string | null): string 
   }
 }
 
-/** Seragamkan pesan galat menjadi satu string untuk ditampilkan di UI. */
 export function formatError(error: unknown): string {
   if (error instanceof ApiError) {
     const fieldMessages = Object.values(error.fields).flat();
@@ -155,7 +150,6 @@ export function formatError(error: unknown): string {
   return "Terjadi kesalahan. Coba lagi.";
 }
 
-/** Ambil pesan error pertama per field dari ApiError (jika tersedia). */
 export function getApiFieldErrors(error: unknown): Record<string, string> {
   if (!(error instanceof ApiError)) return {};
 
@@ -173,12 +167,6 @@ export function buildUrl(path: string): string {
   return `${BASE_URL.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
 }
 
-/**
- * Header standar untuk seluruh panggilan API.
- * Header `ngrok-skip-browser-warning` hanya disertakan bila BASE_URL mengarah ke
- * domain ngrok, agar request GET biasa ke server produksi tidak memicu CORS preflight
- * `OPTIONS` yang tidak perlu.
- */
 export function getDefaultApiHeaders(
   extra: Record<string, string> = {},
 ): Record<string, string> {
@@ -203,17 +191,12 @@ export interface ApiRequestOptions {
 
 export type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-/** Method yang selalu membawa body JSON. */
 const BODY_METHODS: ReadonlySet<ApiMethod> = new Set([
   "POST",
   "PUT",
   "PATCH",
 ]);
 
-/**
- * Hasil eksekusi satu request tanpa logika retry: payload saat sukses,
- * atau ApiError yang sudah disiapkan saat status tidak ok.
- */
 interface PerformResult {
   status: number;
   payload: unknown;
@@ -259,9 +242,6 @@ async function performRequest(
     const rawMessage = extractPayloadMessage(payload);
     const message = normalizeApiMessage(response.status, rawMessage);
 
-    // 401 pada request ber-token: token Sanctum habis. apiRequest yang akan
-    // mencoba refresh token, dan bila sesi benar-benar berakhir ia memanggil
-    // handleSessionExpired().
     return { status: response.status, payload: null, error: new ApiError(message, response.status, fields) };
   }
 
@@ -276,9 +256,6 @@ async function apiRequest<T>(
 ): Promise<T> {
   let result = await performRequest(method, path, body, options);
 
-  // 401 pada request ber-token: token Sanctum habis. Coba tukar refresh
-  // token (rotasi 1x pakai) lalu ulangi request sekali dengan token baru.
-  // Endpoint refresh sendiri dikecualikan agar tidak terjadi loop.
   if (result.error && result.status === 401 && options.token && path !== "auth/refresh") {
     const outcome = await lockedAuthRefresh();
 
@@ -287,8 +264,6 @@ async function apiRequest<T>(
     } else if (outcome.sessionExpired) {
       handleSessionExpired();
     }
-    // sessionExpired=false: refresh gagal karena jaringan/5xx, sesi lokal
-    // dipertahankan sehingga percobaan berikutnya masih bisa memulihkan.
   }
 
   if (result.error) {
@@ -299,21 +274,9 @@ async function apiRequest<T>(
 }
 
 export interface ApiFetchOptions {
-  /** Bearer token request; saat 401 ia dicoba di-refresh lalu request diulang. */
   token?: string | null;
 }
 
-/**
- * `fetch` mentah dengan perlakuan 401 yang sama seperti {@link apiRequest}:
- * bila respons 401 dan request membawa token, tukar refresh token (di bawah
- * lock) lalu ulangi request **sekali** dengan token baru. Mengembalikan
- * `Response` apa adanya tanpa parsing, sehingga cocok untuk unggahan
- * multipart dan respons non-JSON.
- *
- * Catatan: `init.body` harus masih bisa dikirim ulang (string, `FormData`,
- * objek biasa) — `ReadableStream` tidak bisa dipakai dua kali. Galat jaringan
- * diteruskan apa adanya agar pesan error pemanggil tidak berubah.
- */
 export async function apiFetch(
   path: string,
   init: RequestInit = {},
@@ -350,15 +313,9 @@ export async function apiFetch(
     handleSessionExpired();
   }
 
-  // Refresh gagal sementara (jaringan/5xx): sesi dipertahankan, respons 401
-  // diteruskan apa adanya supaya pemanggil menampilkan pesannya sendiri.
   return response;
 }
 
-/**
- * Bearer token sesi berjalan, dibaca dari localStorage.
- * Mengembalikan null bila pengguna belum masuk.
- */
 export function getAuthToken(): string | null {
   try {
     return localStorage.getItem(STORAGE_KEYS.token);
@@ -367,7 +324,6 @@ export function getAuthToken(): string | null {
   }
 }
 
-/** Refresh token sesi 14 hari, dibaca dari localStorage. */
 export function getStoredRefreshToken(): string | null {
   try {
     return localStorage.getItem(STORAGE_KEYS.refreshToken);
@@ -376,11 +332,6 @@ export function getStoredRefreshToken(): string | null {
   }
 }
 
-/**
- * Ubah `expires_at` / `refresh_expires_at` (ISO 8601) dari backend menjadi
- * epoch ms. Memakai `fallback` bila nilai kosong atau tidak terbaca, agar
- * timer watchdog tidak pernah terisi angka tidak valid.
- */
 export function parseExpiryMs(
   value: string | null | undefined,
   fallback: number,
@@ -390,48 +341,23 @@ export function parseExpiryMs(
   return Number.isNaN(parsed) ? fallback : parsed;
 }
 
-/** Event yang di-dispatch ke lapisan aplikasi ketika sesi kedaluwarsa. */
 export const SESSION_EXPIRED_EVENT = "dondu:session-expired";
 
-/**
- * Event yang di-dispatch setelah sesi baru disimpan di login,
- * agar lapisan aplikasi (mis. watchdog sesi) dapat menata ulang timer-nya.
- */
 export const SESSION_RESTORED_EVENT = "dondu:session-restored";
 
-/**
- * Alasan pengalihan ke beranda karena sesi berakhir.
- *
- * Disimpan juga di modul (bukan hanya `location.state`) karena guard halaman
- * terproteksi ikut menavigasi ke beranda pada render yang sama dan bisa
- * menimpa state yang dibawa listener sesi. Banner beranda membaca nilai ini
- * lebih dulu sehingga pesannya selalu "sesi berakhir", berapa pun komponen
- * yang menang balapan.
- */
 export const SESSION_EXPIRED_NOTICE =
   "Sesi kamu sudah berakhir. Silakan masuk kembali.";
 
-/** Alasan sesi berakhir yang belum ditampilkan; null bila tidak ada. */
 let pendingSessionNotice: string | null = null;
 
-/** Membaca alasan sesi berakhir tanpa melupakannya. */
 export function peekSessionNotice(): string | null {
   return pendingSessionNotice;
 }
 
-/** Melupakan alasan sesi berakhir (sudah ditampilkan / sesi baru tersimpan). */
 export function clearSessionNotice(): void {
   pendingSessionNotice = null;
 }
 
-/**
- * Penanganan sesi kedaluwarsa: hapus semua kunci sesi (token, refresh token,
- * profil, dan batas kedaluwarsanya) dari localStorage, lalu dispatch
- * {@link SESSION_EXPIRED_EVENT} agar listener aplikasi mengarahkan pengguna
- * kembali ke halaman beranda dalam keadaan belum login. Aman dipanggil
- * berulang (401 bersamaan): sesi yang sudah dibersihkan tidak memicu event
- * lagi.
- */
 export function handleSessionExpired(): void {
   try {
     if (!localStorage.getItem(STORAGE_KEYS.token)) return;
@@ -448,18 +374,10 @@ export function handleSessionExpired(): void {
   window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
 }
 
-/**
- * Hasil `lockedAuthRefresh`: token baru (sukses), sesi resmi berakhir
- * (refresh token habis/ditolak — bersihkan storage), atau kegagalan
- * sementara (jaringan/5xx — pertahankan sesi, coba lagi nanti).
- */
 type RefreshOutcome =
   | { ok: true; token: string }
   | { ok: false; sessionExpired: boolean };
 
-// Satu Promise bersama: beberapa request paralel yang kena 401 bersamaan
-// ikut menunggu hasil yang sama, sehingga /api/auth/refresh dipanggil
-// tepat 1 kali (refresh token sistem rotasi hanya boleh dipakai 1x).
 let authRefreshInFlight: Promise<RefreshOutcome> | null = null;
 
 export function lockedAuthRefresh(): Promise<RefreshOutcome> {
@@ -471,12 +389,8 @@ export function lockedAuthRefresh(): Promise<RefreshOutcome> {
 }
 
 async function performAuthRefresh(): Promise<RefreshOutcome> {
-  // Dibaca SEBELUM lock: nilai ini menjadi pembanding untuk mendeteksi
-  // rotasi yang dilakukan tab lain selama kita menunggu giliran.
   const sentRefreshToken = getStoredRefreshToken();
 
-  // Tidak ada refresh token tersimpan: tidak ada yang bisa ditukar,
-  // sesi dianggap berakhir.
   if (!sentRefreshToken) {
     return { ok: false, sessionExpired: true };
   }
@@ -486,20 +400,10 @@ async function performAuthRefresh(): Promise<RefreshOutcome> {
       exchangeRefreshToken(sentRefreshToken),
     );
   } catch {
-    // Galat tak terduga (mis. Web Locks bermasalah): anggap kegagalan
-    // sementara agar sesi lokal dipertahankan dan percobaan berikutnya
-    // masih bisa memulihkan.
     return { ok: false, sessionExpired: false };
   }
 }
 
-/**
- * Kunci lintas tab: hanya satu tab yang boleh menukar refresh token pada
- * satu waktu, karena rotasi 1x pakai membuat token lama hangus begitu
- * dipakai. Memakai Web Locks API bila didukung; tanpa dukungannya task
- * berjalan langsung dan pengaman antar tab tetap disediakan oleh cek ulang
- * storage di {@link exchangeRefreshToken}.
- */
 function withCrossTabRefreshLock<T>(task: () => Promise<T>): Promise<T> {
   const locks: LockManager | undefined = (
     navigator as Navigator & { locks?: LockManager }
@@ -512,14 +416,8 @@ function withCrossTabRefreshLock<T>(task: () => Promise<T>): Promise<T> {
   return task();
 }
 
-/** Nama lock Web Locks untuk pertukaran refresh token. */
 const REFRESH_LOCK_NAME = "dondu:auth-refresh";
 
-/**
- * Bearer token yang masih berlaku di localStorage (dibaca bersama batas
- * `dondu_token_expires_at`). Mengembalikan null bila tidak ada atau sudah
- * lewat masa berlaku.
- */
 function readFreshAccessToken(): string | null {
   try {
     const token = localStorage.getItem(STORAGE_KEYS.token);
@@ -535,21 +433,12 @@ function readFreshAccessToken(): string | null {
   }
 }
 
-/**
- * Menukar `sentRefreshToken` dengan pasangan token & refresh token baru.
- * Berjalan di bawah lock lintas tab, sehingga tab yang baru saja kena 401
- * bersamaan tidak saling memakan rotasi refresh token-nya.
- */
 async function exchangeRefreshToken(
   sentRefreshToken: string,
 ): Promise<RefreshOutcome> {
-  // Baca ulang di dalam lock: tab lain mungkin sudah menukar refresh token
-  // sejak 401 kita terjadi, sehingga token yang kita bawa sudah hangus.
   const latestRefreshToken = getStoredRefreshToken();
 
   if (latestRefreshToken && latestRefreshToken !== sentRefreshToken) {
-    // Tab lain sudah sukses rotasi: pakai pasangan token barunya, tanpa
-    // memanggil /auth/refresh lagi.
     const latestToken = readFreshAccessToken();
     if (latestToken) {
       return { ok: true, token: latestToken };
@@ -570,10 +459,6 @@ async function exchangeRefreshToken(
   }
 
   if (!response.ok) {
-    // 401: jendela 14 hari habis / refresh token sudah hangus (rotasi).
-    // 403: sesi dicabut. Keduanya berarti sesi benar-benar berakhir —
-    // kecuali storage sudah berisi pasangan token baru (tab lain atau
-    // login baru di tab lain yang menang lebih dulu).
     if (response.status === 401 || response.status === 403) {
       const newerRefreshToken = getStoredRefreshToken();
       if (newerRefreshToken && newerRefreshToken !== refreshToken) {
@@ -610,8 +495,6 @@ async function exchangeRefreshToken(
       String(parseExpiryMs(data.refresh_expires_at, refreshFallback)),
     );
   } catch {
-    // Penyimpanan tidak tersedia (mis. mode privat); token baru tetap
-    // dipakai untuk request yang sedang diulang.
   }
 
   // Sesi baru tersimpan: watchdog & tab lain menata ulang timer-nya.

@@ -12,11 +12,6 @@ function toFaqId(raw: unknown, index: number): string {
   return `faq-${index + 1}`;
 }
 
-/**
- * Mengambil daftar FAQ publik dari `GET /faqs` dan menormalkannya ke bentuk
- * `HelpFaq`. Respons bisa berupa array langsung atau berbungkus objek
- * (mis. `{ data: [...] }`); baris tanpa `question`/`answer` dibuang.
- */
 export async function getFaqItems(): Promise<HelpFaq[]> {
   const payload = await apiGet<ApiResponse<unknown>>("faqs");
   const data = payload?.data;

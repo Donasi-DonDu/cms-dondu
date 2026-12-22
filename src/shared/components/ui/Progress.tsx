@@ -1,7 +1,5 @@
 interface ProgressProps {
-  /** Nilai 0-100. */
   value: number
-  /** Label aksesibilitas, mis. "Capaian campaign". */
   label: string
   tone?: 'brand' | 'white'
   className?: string

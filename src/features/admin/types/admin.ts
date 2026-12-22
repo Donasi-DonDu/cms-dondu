@@ -1,7 +1,3 @@
-/**
- * Model data Admin Dashboard DonDu.
- * Diselaraskan dengan PRD-DonDu-Admin-Dashboard.md dan PRD Dondu Platform.
- */
 
 export type ViewDataState = 'normal' | 'loading' | 'empty' | 'error'
 
@@ -34,7 +30,6 @@ export type ReportStatus = 'Pending' | 'In Review' | 'Resolved' | 'Rejected'
 
 export type UserAccountStatus = 'Aktif' | 'Nonaktif' | 'Diblokir'
 
-/** Satu baris riwayat perubahan status, dipakai untuk menampilkan jejak keputusan Admin. */
 export interface StatusHistoryEntry {
   status: string
   timestamp: string
@@ -271,23 +266,18 @@ export interface AdminProfileState {
 }
 
 export interface AdminSystemSettings {
-  /** Informasi umum platform yang tampil di halaman publik. */
   platformName: string
   platformDescription: string
   contactEmail: string
   contactPhone: string
-  /** Kebijakan yang berlaku untuk pengguna dan penggalang. */
   goodsModerationPolicy: string
   withdrawalPolicy: string
   reportHandlingPolicy: string
-  /** Keamanan dan akses Admin. */
   requireTwoFactor: boolean
   sessionTimeoutMinutes: number
   allowedAdminEmails: string
-  /** Koneksi payment gateway: status saja, tanpa kunci API. */
   midtransConnected: boolean
   midtransMode: 'Sandbox' | 'Production'
-  /** Moderasi & batas operasional. */
   requireManualGoodsModeration: boolean
   minWithdrawalAmount: number
   autoMaskCitizenId: boolean

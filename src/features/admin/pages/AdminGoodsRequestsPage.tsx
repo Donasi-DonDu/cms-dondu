@@ -35,7 +35,6 @@ const TAB_LABELS: Record<'Semua' | GoodsRequestStatus, string> = {
   Cancelled: 'Dibatalkan',
 }
 
-/** Permintaan Barang (PRD 4.6): pantau permintaan penerima dan mediasi sengketa. */
 export default function AdminGoodsRequestsPage() {
   const { goodsRequests, resolveGoodsRequestDispute, viewStateOverride, setViewStateOverride } =
     useAdminSimulation()

@@ -4,26 +4,13 @@ import { useLocation } from "react-router-dom";
 import { Icon } from "@/shared/components/ui/Icon";
 import { clearSessionNotice, peekSessionNotice } from "@/shared/lib/api-client";
 
-/**
- * Pemberitahuan sekali-tampil tepat di bawah navbar beranda, dibaca dari
- * `location.state.notice`: sesi berakhir, halaman ditolak, atau logout.
- *
- * Dipasang hanya di beranda karena semua pengalihan itu kini mendarat di
- * sana. Tidak menutupi konten, mengumumkan diri lewat `aria-live`, dan
- * bisa ditutup pengguna.
- */
 export function SessionNoticeBanner() {
   const { state, key: locationKey } = useLocation();
   const rawNotice = (state as { notice?: unknown } | null)?.notice;
   const stateNotice = typeof rawNotice === "string" ? rawNotice : null;
 
-  // Alasan sesi berakhir diprioritaskan: guard halaman terproteksi menavigasi
-  // ke beranda pada render yang sama dan bisa menimpa `state`, sedangkan
-  // nilai ini berasal dari sumber kejadiannya sehingga tidak ikut tergeser.
   const notice = peekSessionNotice() ?? stateNotice;
 
-  // Penutupan diikat ke entri riwayat ini saja: navigasi baru (key baru)
-  // membuat notice tampil kembali, jadi tidak perlu effect reset.
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
 
   if (!notice || dismissedKey === locationKey) return null;

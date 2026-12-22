@@ -1,9 +1,5 @@
 import type { ReactNode } from 'react'
 
-/**
- * Baris filter di atas tabel: pencarian, pilihan filter, dan tombol atur ulang.
- * Diletakkan di luar kartu tabel agar kartu tabel tetap fokus pada data.
- */
 export function FilterBar({
   children,
   onReset,
@@ -30,7 +26,6 @@ export function FilterBar({
   )
 }
 
-/** Kolom filter standar agar tinggi dan lebar konsisten antar halaman. */
 export function FilterSearch({
   value,
   onChange,

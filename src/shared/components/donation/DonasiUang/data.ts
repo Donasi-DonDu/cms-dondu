@@ -16,7 +16,6 @@ export const NOMINAL_OPTIONS = [
   100000,
 ];
 
-/** Nominal donasi minimum yang diterima (sinkron dengan preset terkecil). */
 export const MIN_DONATION_AMOUNT = 10000;
 
 export const PAYMENT_METHODS: PaymentMethod[] = [
@@ -215,13 +214,8 @@ export const STEP_TITLES: Record<Step, { title: string; desc: string }> = {
 export const DISCLAIMER =
   "Dengan melakukan pembayaran, kamu menyetujui ketentuan layanan dan kebijakan privasi Dondu.";
 
-/** Durasi default kadaluwarsa pembayaran jika API tidak mengembalikan `expired_at` (24 jam). */
 export const PAYMENT_EXPIRY_SECONDS = 24 * 60 * 60;
 
-/**
- * Versi rupiah penuh ("Rp 10.000") untuk nominal donasi.
- * Berbeda dari `formatRupiah` di `@/shared/utils/format` yang versi ringkas ("Rp 10 rb").
- */
 export function formatRupiah(value: number) {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",

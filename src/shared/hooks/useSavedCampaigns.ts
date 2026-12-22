@@ -6,7 +6,6 @@ import { getAuthToken } from "@/shared/lib/api-client";
 const STORAGE_KEY = "dondu-saved-campaigns";
 const CHANGE_EVENT = "dondu:saved-campaigns-changed";
 
-/** Baca daftar ID campaign tersimpan dari localStorage (bisa dipakai lintas komponen). */
 export function readSavedCampaignIds(): string[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -61,9 +60,6 @@ export function useSavedCampaigns() {
       const token = getAuthToken();
       if (!token) return;
 
-      // Login: sinkronkan ke server agar muncul di halaman "Donasi Tersimpan".
-      // Gagal (offline/dsb) → rollback ke status sebelumnya agar tidak
-      // dianggap tersimpan padahal tidak pernah terkirim.
       void toggleBookmark(id, token).catch(() => {
         setSavedIds(savedIds);
         writeSavedIds(savedIds);

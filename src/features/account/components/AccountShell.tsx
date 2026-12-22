@@ -76,12 +76,6 @@ interface AccountShellProps {
   children: ReactNode;
 }
 
-/**
- * Layout bersama untuk halaman akun & pengaturan Dondu:
- * - Navbar tanpa tautan tengah, tautan "← Kembali ke Beranda",
- * - kartu utama berbingkai tipis dengan sidebar kiri "Pengaturan" (opsional),
- * - gradasi bawah menuju footer, dan SiteFooter.
- */
 export function AccountShell({
   activeTab,
   showSidebar = true,

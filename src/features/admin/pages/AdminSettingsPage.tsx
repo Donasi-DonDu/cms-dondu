@@ -13,7 +13,6 @@ interface SectionProps {
   formVersion: number
 }
 
-/** Kartu satu bagian pengaturan: judul, isi, dan tombol simpan sendiri. */
 function SettingSection({
   title,
   description,

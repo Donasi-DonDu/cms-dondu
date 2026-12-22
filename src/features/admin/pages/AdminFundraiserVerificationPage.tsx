@@ -16,10 +16,6 @@ import type { FundraiserAppStatus } from '@/features/admin/types/admin'
 type AppTab = 'Semua' | FundraiserAppStatus
 type Decision = 'Approved' | 'Rejected' | 'Revision'
 
-/**
- * Verifikasi Penggalang Dana (PRD 4.3A): pemeriksaan identitas KTP, verifikasi wajah,
- * data rekening, dan persetujuan aturan sebelum akun diizinkan membuat campaign.
- */
 export default function AdminFundraiserVerificationPage() {
   const { fundraiserApps, users, decideFundraiserApp, viewStateOverride, setViewStateOverride } =
     useAdminSimulation()

@@ -12,7 +12,6 @@ import type { IconName } from "@/shared/types";
 
 const STORAGE_KEY = "dondu-notification-settings";
 
-/** Key server yang dikelola tiap baris toggle di halaman ini. */
 type ToggleKey = "donationStatus" | "savedCampaignUpdates" | "distributionReports";
 
 const TOGGLE_GROUPS: Record<ToggleKey, (keyof NotificationPreferences)[]> = {
@@ -50,7 +49,6 @@ const NOTIFICATION_ITEMS: {
   },
 ];
 
-/** Nilai toggle = seluruh key server dalam kelompok bernilai true. */
 function deriveToggle(
   preferences: NotificationPreferences,
   key: ToggleKey,

@@ -2,20 +2,11 @@ import { isSafeHttpUrl } from "@/shared/utils/url";
 import { QrCodeSvg } from "./QrCodeSvg";
 
 interface QrisCodeBoxProps {
-  /** Gambar QRIS (URL) atau payload EMVCo dari backend. */
   qrCode?: string;
-  /** Tautan halaman pembayaran; di-encode jadi QR bila QR image/payload tidak tersedia. */
   paymentUrl?: string;
 }
 
-/**
- * Kotak kode QRIS: menampilkan QR asli yang bisa dipindai.
- * Prioritas: gambar QRIS dari backend > payload string dari backend >
- * QR yang di-generate lokal dari `paymentUrl` (halaman invoice).
- */
 export function QrisCodeBox({ qrCode, paymentUrl }: QrisCodeBoxProps) {
-  // Tautan hanya boleh HTTPS (menolak skema berbahaya seperti javascript:);
-  // gambar QR juga menerima data:image — aman di konteks <img> (tanpa eksekusi skrip).
   const qrImage =
     qrCode && (isSafeHttpUrl(qrCode) || /^data:image\//i.test(qrCode))
       ? qrCode
@@ -24,8 +15,6 @@ export function QrisCodeBox({ qrCode, paymentUrl }: QrisCodeBoxProps) {
   const safePaymentUrl = isSafeHttpUrl(paymentUrl) ? paymentUrl : undefined;
 
   return (
-    // items-center: kotak putih QR selalu pas di tengah kotak hijau.
-    // (Jangan lupa ruang kanan kolom scroll cukup — lihat DonasiUangModal.)
     <div className="flex flex-col items-center rounded-xl bg-[#eaf8f3] px-4 py-5">
       <div className="flex size-44 items-center justify-center rounded-xl border border-gray-200 bg-white p-3.5 shadow-2xs">
         {qrImage ? (

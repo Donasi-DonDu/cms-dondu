@@ -25,7 +25,6 @@ interface SelectProps {
   isActive?: boolean;
 }
 
-/** Dropdown pill custom dengan panel listbox ter-style mengikuti desain DonDu. */
 function PillSelect({
   label,
   value,

@@ -36,7 +36,6 @@ function formatDate(value?: string | null): string {
   }).format(date);
 }
 
-/** Halaman informasi profil akun pendonasi. */
 export default function ProfilePage() {
   const storedUser = getStoredAuthUser();
   const [profile, setProfile] = useState<ProfileData | null>(null);

@@ -1,7 +1,3 @@
-/**
- * Tab garis bawah untuk membagi status di dalam satu halaman.
- * Item aktif memakai teks emerald + garis 2px, tanpa kapsul tebal.
- */
 export interface UnderlineTabItem<T extends string> {
   id: T
   label: string

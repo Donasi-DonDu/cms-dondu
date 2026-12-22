@@ -9,20 +9,12 @@ import { LegalHero } from "@/features/landing/components/LegalHero";
 import type { LegalSection } from "@/features/landing/types";
 
 interface LegalPageProps {
-  /** Judul banner hero. */
   title: string;
-  /** Deskripsi pendukung pada banner hero. */
   description: string;
-  /** Paragraf pembuka sebelum daftar pasal. */
   intro: string;
-  /** Daftar pasal yang ditampilkan berurutan. */
   sections: LegalSection[];
 }
 
-/**
- * Shell halaman legal (Syarat & Ketentuan / Kebijakan Privasi).
- * Navbar, banner, konten pasal, dan footer dibagikan agar tampilan konsisten.
- */
 export function LegalPage({
   title,
   description,

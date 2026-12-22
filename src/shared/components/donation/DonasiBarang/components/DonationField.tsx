@@ -13,7 +13,6 @@ interface DonationFieldProps {
   onRemovePhoto: () => void;
 }
 
-/** Merender satu field formulir detail barang sesuai `kind`-nya. */
 export function DonationField({
   field,
   value,

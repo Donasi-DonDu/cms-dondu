@@ -98,7 +98,6 @@ function serialize(input: ItemRequirementInput): Record<string, unknown> {
   };
 }
 
-/** Daftar kebutuhan barang campaign — `GET /api/my-campaigns/{campaign}/item-requirements`. */
 export async function getItemRequirements(
   campaignId: number,
 ): Promise<ItemRequirement[]> {
@@ -108,7 +107,6 @@ export async function getItemRequirements(
   return unwrapList(payload).map(toRequirement);
 }
 
-/** Tambah kebutuhan barang — `POST /api/my-campaigns/{campaign}/item-requirements`. */
 export async function createItemRequirement(
   campaignId: number,
   input: ItemRequirementInput,
@@ -122,7 +120,6 @@ export async function createItemRequirement(
   return toRequirement(data);
 }
 
-/** Ubah kebutuhan barang — `PUT /api/my-campaigns/{campaign}/item-requirements/{requirement}`. */
 export async function updateItemRequirement(
   campaignId: number,
   requirementId: number,
@@ -137,7 +134,6 @@ export async function updateItemRequirement(
   return toRequirement(data);
 }
 
-/** Hapus kebutuhan barang — `DELETE /api/my-campaigns/{campaign}/item-requirements/{requirement}`. */
 export async function deleteItemRequirement(
   campaignId: number,
   requirementId: number,

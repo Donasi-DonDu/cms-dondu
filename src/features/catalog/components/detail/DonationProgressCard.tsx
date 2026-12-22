@@ -14,7 +14,6 @@ interface DonationProgressCardProps {
   onDonate: () => void;
 }
 
-/** Kartu "Perkembangan Donasi" di kolom kanan (mengikuti artboard desain). */
 export function DonationProgressCard({
   campaign,
   onDonate,

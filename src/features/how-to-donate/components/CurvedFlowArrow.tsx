@@ -1,13 +1,8 @@
 interface CurvedFlowArrowProps {
-  /** Arah panah melengkung: kanan, bawah-kanan, atau bawah-kiri. */
   variant?: "right" | "down-right" | "down-left";
   className?: string;
 }
 
-/**
- * Panah lengkung tebal hijau (#06865D) untuk alur langkah berdonasi,
- * mengikuti gaya akar-icons:arrow-forward-thick-fill pada desain Figma.
- */
 export function CurvedFlowArrow({
   variant = "right",
   className = "",

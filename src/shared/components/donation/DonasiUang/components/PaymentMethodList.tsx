@@ -6,7 +6,6 @@ import { ProviderPicker } from "./ProviderPicker";
 
 interface PaymentMethodListProps {
   payment: PaymentMethodId;
-  /** Id provider yang dipilih di state — dipakai menandai baris aktif pada daftar. */
   providerId: string;
   selectedProvider: ProviderOption | null;
   searchQuery: string;
@@ -18,7 +17,6 @@ interface PaymentMethodListProps {
   onExpand: () => void;
 }
 
-/** Daftar metode pembayaran — tiap baris bisa terbuka jadi pilih provider. */
 export function PaymentMethodList({
   payment,
   providerId,

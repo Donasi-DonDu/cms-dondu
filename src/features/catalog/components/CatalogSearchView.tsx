@@ -19,10 +19,6 @@ import type { CatalogItem } from "@/features/catalog/types";
 import { CampaignCard } from "@/shared/components/ui/CampaignCard";
 import { saveSearchHistory } from "@/shared/lib/searchHistory";
 
-/**
- * Tampilan hasil pencarian campaign menggunakan `GET /api/campaigns`
- * serta penyimpanan riwayat pencarian terbaru.
- */
 export function CatalogSearchView() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -77,8 +73,6 @@ export function CatalogSearchView() {
     };
   }, [urlQuery, page]);
 
-  // Opsi kategori & lokasi dari master data; daftar statis tetap dipakai
-  // sebagai fallback saat offline.
   useEffect(() => {
     void getMasterData().then((master) => {
       if (master.campaign_categories.length > 0) {

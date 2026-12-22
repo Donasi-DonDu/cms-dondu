@@ -51,9 +51,6 @@ export function CampaignSection({ query, onResetQuery }: CampaignSectionProps) {
     }
   }, [])
 
-  // Refetch daftar campaign saat kategori berubah. Percaya API saat
-  // `fromFallback` false (termasuk hasil kosong); pertahankan data saat ini
-  // bila memang memakai fallback (offline).
   useEffect(() => {
     const controller = new AbortController()
     const startedAt = Date.now()

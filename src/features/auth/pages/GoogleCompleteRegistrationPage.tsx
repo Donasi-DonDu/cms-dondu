@@ -28,11 +28,6 @@ function isPendingRegistration(
   );
 }
 
-/**
- * Halaman pengisian data diri ("Isi Datamu") untuk pengguna baru Google OAuth.
- * Memakai tampilan yang sama dengan langkah Isi Datamu pada registrasi,
- * tanpa kolom password karena autentikasi dilakukan melalui akun Google.
- */
 export default function GoogleCompleteRegistrationPage() {
   const navigate = useNavigate();
   const location = useLocation();

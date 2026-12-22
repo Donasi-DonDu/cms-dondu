@@ -32,7 +32,6 @@ import { LoginRequiredModal } from "@/features/auth/components/LoginRequiredModa
 const DETAIL_GRID =
   "grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)] lg:gap-8";
 
-/** Ubah CatalogItem (API publik) menjadi bentuk detail campaign. */
 function toDetailCampaign(item: CatalogItem): CampaignDetailResult["campaign"] {
   return {
     ...item,

@@ -8,10 +8,6 @@ import { StatusBadge } from '@/features/admin/components/StatusBadge'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
 import { getInitials } from '@/features/admin/utils/formatters'
 
-/**
- * Profil Admin (PRD 4.11): identitas akun Administrator, keamanan kata sandi,
- * dan riwayat aktivitas yang dilakukan oleh akun ini.
- */
 export default function AdminProfilePage() {
   const { profile, activityLogs, updateAdminProfile, pushToast } = useAdminSimulation()
 

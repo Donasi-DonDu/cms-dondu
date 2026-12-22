@@ -10,11 +10,6 @@ export interface AdminSessionUser {
   role: 'admin'
 }
 
-/**
- * Membersihkan jejak sesi simulasi Admin lama: kunci `dondu_admin_sim_session`
- * dan token `sim-admin-token` yang masih tersisa di `dondu_token`.
- * Tanpa pembersihan ini, /admin masih bisa dibuka lewat localStorage tanpa login.
- */
 function clearLegacySimulation(): void {
   try {
     localStorage.removeItem(SIM_ADMIN_STORAGE_KEY)
@@ -40,10 +35,6 @@ export function clearAdminSession(): void {
   }
 }
 
-/**
- * Sesi Admin yang sah hanya berasal dari login backend dengan `role === 'admin'`.
- * Tidak ada pintu masuk lain.
- */
 export function getActiveAdminSession(): AdminSessionUser | null {
   clearLegacySimulation()
 

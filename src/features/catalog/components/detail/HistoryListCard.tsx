@@ -6,7 +6,6 @@ interface HistoryListCardProps {
   entries: HistoryEntry[];
 }
 
-/** Kartu riwayat (penyaluran dana / donasi barang) dengan chip status. */
 export function HistoryListCard({ title, entries }: HistoryListCardProps) {
   return (
     <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">

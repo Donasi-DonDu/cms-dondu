@@ -1,7 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
 
-/** Label rute Admin, dipakai untuk merangkai breadcrumb dari URL. */
 const ROUTE_LABELS: Array<{ match: string; label: string }> = [
   { match: '/admin/penggalang-dana', label: 'Verifikasi Penggalang Dana' },
   { match: '/admin/barang/moderasi', label: 'Moderasi Donasi Barang' },
@@ -28,10 +27,6 @@ function labelForPath(pathname: string): string {
   return found?.label ?? 'Dashboard'
 }
 
-/**
- * Breadcrumb di topbar: Admin / Halaman aktif.
- * Terpisah dari judul halaman agar tidak ada teks ganda di layar.
- */
 export function AdminBreadcrumb() {
   const location = useLocation()
   const current = labelForPath(location.pathname)
@@ -55,10 +50,6 @@ export function AdminBreadcrumb() {
   )
 }
 
-/**
- * Header halaman Admin: judul, keterangan, dan aksi utama.
- * Satu tempat untuk seluruh halaman agar ukuran judul dan jarak antar blok konsisten.
- */
 export function PageHeader({
   title,
   description,

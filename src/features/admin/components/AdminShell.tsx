@@ -226,8 +226,6 @@ export function AdminShell({
     setLoggingOut(true)
 
     try {
-      // Cabut access (dan refresh) token di backend, sama seperti keluar
-      // dari pengaturan akun. Kegagalan jaringan tidak menghalangi keluar.
       if (token) await logout(token, refreshToken)
     } catch {
       // Sesi tetap dibersihkan secara lokal.

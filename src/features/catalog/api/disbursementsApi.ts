@@ -35,7 +35,6 @@ function formatDate(value: unknown): string {
   }).format(date);
 }
 
-/** Jumlah barang dari `items_distributed` (array of { quantity }) bila ada. */
 function formatItemSummary(itemsDistributed: unknown): string {
   if (!Array.isArray(itemsDistributed) || itemsDistributed.length === 0) {
     return "Barang disalurkan";
@@ -90,11 +89,6 @@ function toDistributionItem(
   };
 }
 
-/**
- * Mengambil laporan penyaluran publik dari `GET /api/disbursements`
- * (campaign active/completed, berpaginasi). Gagal/tanpa respons →
- * `fromFallback: true` dengan daftar kosong agar pemanggil memakai data lokal.
- */
 export async function getDisbursements(params?: {
   page?: number;
   perPage?: number;

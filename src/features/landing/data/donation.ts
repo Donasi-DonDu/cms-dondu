@@ -1,6 +1,5 @@
 import type { DonationStep, JourneyStep, TrackingFeature } from '@/features/landing/types'
 
-/** Section "Lebih Dekat dengan Perjalanan Donasimu". */
 export const JOURNEY_STEPS: JourneyStep[] = [
   {
     id: 'donasikan',
@@ -28,7 +27,6 @@ export const JOURNEY_STEPS: JourneyStep[] = [
   },
 ]
 
-/** Stepper "Donasi Uang". */
 export const MONEY_STEPS: DonationStep[] = [
   {
     id: 'uang-pilih',
@@ -57,7 +55,6 @@ export const MONEY_STEPS: DonationStep[] = [
   },
 ]
 
-/** Stepper "Donasi Barang" (alur dibaca dari kanan ke kiri pada desain). */
 export const GOODS_STEPS: DonationStep[] = [
   {
     id: 'barang-pilih',
@@ -87,7 +84,6 @@ export const GOODS_STEPS: DonationStep[] = [
   },
 ]
 
-/** Section "Donasi Yang Kamu Berikan, Bisa Kamu Pantau". */
 export const TRACKING_FEATURES: TrackingFeature[] = [
   {
     id: 'penggalang',

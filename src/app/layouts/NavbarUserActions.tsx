@@ -37,7 +37,6 @@ function Dropdown({ isOpen, onClose, children }: DropdownProps) {
   );
 }
 
-/** Status pengambilan data notifikasi dari server. */
 export type NotificationStatus = "idle" | "loading" | "error" | "success";
 
 interface NotificationBellProps {
@@ -45,12 +44,9 @@ interface NotificationBellProps {
   onOpen: () => void;
   onClose: () => void;
   items: NotificationItem[];
-  /** Jumlah belum dibaca menurut server; fallback = hitung dari `items`. */
   unreadCount?: number;
   status?: NotificationStatus;
-  /** Pesan galat pengambilan data (saat `status === "error"`). */
   error?: string;
-  /** True selama proses "tandai semua dibaca" berjalan. */
   isMarking?: boolean;
   onMarkAllRead: () => void;
   onMarkRead?: (id: NotificationItem["id"]) => void;

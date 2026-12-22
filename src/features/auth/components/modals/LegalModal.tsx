@@ -13,11 +13,6 @@ interface LegalModalProps {
   acceptLabel: string;
 }
 
-/**
- * Modal dokumen legal (Syarat & Ketentuan / Kebijakan Privasi).
- * Struktur mengikuti desain Dondu 1: judul + tombol tutup bulat,
- * isi berpasal, checkbox persetujuan, lalu tombol "Setuju & Kembali".
- */
 export function LegalModal({
   isOpen,
   onClose,

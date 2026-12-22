@@ -1,7 +1,3 @@
-/**
- * Status Badge DonDu: pil warna lembut dengan titik 6px dan teks kontras WCAG AA.
- * Lima keluarga warna resmi (DESIGN.md bagian 7), tidak ada warna status baru.
- */
 
 type BadgeTone = 'emerald' | 'amber' | 'orange' | 'red' | 'blue' | 'neutral'
 

@@ -25,10 +25,6 @@ const TAB_LABELS: Record<CampaignTab, string> = {
   Inactive: 'Nonaktif',
 }
 
-/**
- * Verifikasi Campaign (PRD 4.3B): pemeriksaan poster, rencana penggunaan dana,
- * dokumen pendukung, dan riwayat keputusan sebelum penggalangan dipublikasikan.
- */
 export default function AdminCampaignsPage() {
   const { campaigns, moderateCampaign, viewStateOverride, setViewStateOverride } =
     useAdminSimulation()

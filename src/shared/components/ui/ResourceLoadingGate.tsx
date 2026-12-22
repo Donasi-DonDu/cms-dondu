@@ -183,10 +183,6 @@ async function waitForAllRouteResources(): Promise<void> {
   await Promise.race([Promise.all(tasks), timeout]);
 }
 
-/**
- * Penanda di dalam <Suspense> untuk memberi tahu ResourceLoadingGate bahwa
- * komponen halaman lazy untuk rute saat ini telah selesai diunduh dan dirender.
- */
 export function RouteReadyMarker() {
   const { pathname } = useLocation();
   const { notifyRouteRendered } = useContext(RouteReadinessContext);
@@ -198,12 +194,6 @@ export function RouteReadyMarker() {
   return null;
 }
 
-/**
- * Fallback <Suspense> saat chunk halaman belum termuat:
- * - Saat preload awal (#dondu-preloader) masih tampil, kembalikan null agar tidak ganda.
- * - Setelah itu, tampilkan DonduLoadingOverlay sampai chunk selesai diunduh.
- */
-/** Flag untuk menampilkan atau menyembunyikan DonduLoadingOverlay tanpa menghapus implementasinya. */
 const ENABLE_DONDU_LOADING_OVERLAY = false;
 
 import { CampaignCardSkeleton } from "@/shared/components/ui/CampaignCardSkeleton";
@@ -292,10 +282,6 @@ export function RouteSuspenseFallback() {
   return <DonduLoadingOverlay title={getLoadingTitle(pathname)} />;
 }
 
-/**
- * Menjaga layar loading DonDu tetap tampil apabila resource halaman
- * (chunk JS, CSS, font, gambar eager, atau CSS background-image) belum selesai dimuat.
- */
 export function ResourceLoadingGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const [renderedPath, setRenderedPath] = useState<string | null>(null);

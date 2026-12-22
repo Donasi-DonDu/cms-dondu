@@ -40,7 +40,6 @@ export interface FundraiserSubmissionSummary {
   status: FundraiserApplicationStatus;
   registrationNumber: string;
   submittedAtLabel: string;
-  /** Alasan penolakan / catatan revisi dari server (status `rejected`). */
   rejectionReason?: string;
   steps: {
     emailVerified: boolean;

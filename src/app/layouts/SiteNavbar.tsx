@@ -45,7 +45,6 @@ interface IndicatorRect {
   width: number;
 }
 
-/** Menyimpan posisi garis aktif terakhir agar tetap bergeser mulus antar halaman. */
 let cachedNavIndicator: IndicatorRect | null = null;
 
 interface SiteNavLink {
@@ -102,11 +101,6 @@ interface SiteNavbarProps {
   query: string;
   onQueryChange: (value: string) => void;
   onSearchSubmit?: () => void;
-  /**
-   * Dipanggil saat tombol × (hapus kata pencarian) ditekan. Bila tidak
-   * disediakan, perilakunya kembali ke `onQueryChange("")` — membersihkan
-   * teks saja tanpa navigasi.
-   */
   onSearchClear?: () => void;
   containerClassName?: string;
   hideNavLinks?: boolean;
@@ -123,11 +117,6 @@ export function SiteNavbar({
   const navigate = useNavigate();
   const { pathname, state } = useLocation();
 
-  /**
-   * Rute asal yang dibawa `location.state` (mis. halaman yang sedang
-   * terbuka saat sesi berakhir). Diteruskan ke `/login` agar setelah
-   * masuk kembali pengguna kembali ke halaman yang tadi dibuka.
-   */
   const returnTo =
     typeof (state as { from?: unknown } | null)?.from === "string"
       ? (state as { from: string }).from
@@ -162,9 +151,6 @@ export function SiteNavbar({
 
   useEffect(() => {
     const syncAuth = () => setAuthUser(getStoredAuthUser());
-    // `storage` hanya fire di tab lain; sesi yang berakhir di tab ini
-    // (401 / TTL) harus disinkronkan lewat event sesi agar navbar
-    // langsung kembali menampilkan tombol Masuk/Daftar.
     window.addEventListener("storage", syncAuth);
     window.addEventListener(SESSION_EXPIRED_EVENT, syncAuth);
     window.addEventListener(SESSION_RESTORED_EVENT, syncAuth);
@@ -177,7 +163,6 @@ export function SiteNavbar({
 
   const isAuthenticated = authUser !== null;
 
-  /** Pesan galat yang sesuai konteks (401 = sesi kedaluwarsa, bukan salah login). */
   const describeNotifError = (err: unknown) =>
     err instanceof ApiError && err.status === 401
       ? "Sesi sudah berakhir. Silakan masuk kembali."
@@ -362,7 +347,6 @@ export function SiteNavbar({
 
   const closeNavbarMenu = () => setOpenMenu(null);
 
-  /** Tandai seluruh notifikasi belum dibaca, optimistik dengan rollback. */
   const markAllNotificationsRead = async () => {
     const token = getAuthToken();
     const unreadItems = notifications.filter((item) => !item.read);
@@ -393,7 +377,6 @@ export function SiteNavbar({
     }
   };
 
-  /** Tandai satu notifikasi dibaca (dari daftar), optimistik dengan rollback. */
   const markNotificationAsRead = async (id: NotificationItem["id"]) => {
     const token = getAuthToken();
     const target = notifications.find((item) => item.id === id);
@@ -427,8 +410,6 @@ export function SiteNavbar({
     if (!keyword) {
       setSearchSurface(null);
 
-      // Di halaman hasil pencarian, submit dengan kolom kosong dianggap
-      // membersihkan pencarian: kembali ke katalog, bukan tetap di mode search.
       if (pathname.startsWith("/search")) {
         navigate("/katalog");
       }
@@ -470,8 +451,6 @@ export function SiteNavbar({
       return;
     }
 
-    // Dari halaman lain, kembali ke Beranda tanpa hash.
-    // LandingPage akan mengatur scroll ke posisi paling atas.
     if (!isLanding) {
       navigate("/");
       return;

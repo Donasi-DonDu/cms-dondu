@@ -8,7 +8,6 @@ import type { DonationHistoryEntry } from "@/features/account/data/accountData";
 import { formatRupiah } from "@/shared/utils/format";
 
 export interface DonationHistoryParams {
-  /** Filter jenis: `money` | `item`. Undefined = semua. */
   type?: "money" | "item";
   search?: string;
   page?: number;
@@ -21,7 +20,6 @@ export interface DonationHistoryResult {
   fromFallback: boolean;
 }
 
-/** Label status donasi ke tampilan Indonesia. */
 const STATUS_LABELS: Record<string, string> = {
   // Donasi uang
   pending: "Menunggu Pembayaran",
@@ -65,7 +63,6 @@ function toStringValue(value: unknown, fallback = ""): string {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
 }
 
-/** Ringkasan baris riwayat: rupiah untuk uang, jumlah+metode untuk barang. */
 function buildSummary(entry: Record<string, unknown>): string {
   const type = toStringValue(entry.type);
 
@@ -99,11 +96,6 @@ function toEntry(entry: Record<string, unknown>): DonationHistoryEntry | null {
   };
 }
 
-/**
- * Mengambil riwayat donasi gabungan uang & barang dari `GET /api/donations/history`.
- * Bila token tidak ada atau request gagal, mengembalikan hasil kosong ber-flag
- * `fromFallback` agar halaman tetap menampilkan keadaan tanpa error.
- */
 export async function getDonationHistory(
   params: DonationHistoryParams = {},
 ): Promise<DonationHistoryResult> {
@@ -143,8 +135,6 @@ export async function getDonationHistory(
       .map(toEntry)
       .filter((entry): entry is DonationHistoryEntry => entry !== null);
 
-    // Paginasi bisa berada di `data.meta.pagination` atau `meta.pagination`
-    // tergantung resource — keduanya dibaca.
     const innerMeta = data?.meta as Record<string, unknown> | undefined;
     const pagination = (innerMeta?.pagination ??
       payload?.meta?.pagination) as Partial<ApiPagination> | undefined;

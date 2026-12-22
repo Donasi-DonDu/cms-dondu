@@ -108,7 +108,6 @@ function mapMessage(raw: Record<string, unknown>): ConversationMessage {
   };
 }
 
-/** `GET /api/conversations?filter=all|unread|favorite&per_page=15` */
 export async function getConversations(
   filter: ConversationFilter = "all",
   perPage = 30,
@@ -148,7 +147,6 @@ export async function getConversations(
     .map(mapConversation);
 }
 
-/** `POST /api/campaigns/{campaignId}/conversations` */
 export async function startCampaignConversation(
   campaignId: number | string,
 ): Promise<ConversationItem> {
@@ -162,7 +160,6 @@ export async function startCampaignConversation(
   return mapConversation(data ?? {});
 }
 
-/** `GET /api/conversations/{id}/messages?per_page=30` */
 export async function getConversationMessages(
   conversationId: number | string,
   perPage = 50,
@@ -199,7 +196,6 @@ export async function getConversationMessages(
     .map(mapMessage);
 }
 
-/** `POST /api/conversations/{id}/messages` */
 export async function sendConversationMessage(
   conversationId: number | string,
   content: string,
@@ -214,7 +210,6 @@ export async function sendConversationMessage(
   return mapMessage(data ?? {});
 }
 
-/** `PUT /api/conversations/{id}/read` */
 export async function markConversationRead(
   conversationId: number | string,
 ): Promise<void> {
@@ -222,7 +217,6 @@ export async function markConversationRead(
   await apiPut<ApiResponse<null>>(`conversations/${conversationId}/read`, {}, { token });
 }
 
-/** `PUT /api/conversations/{id}/favorite` */
 export async function toggleConversationFavorite(
   conversationId: number | string,
   favorite: boolean,
@@ -235,7 +229,6 @@ export async function toggleConversationFavorite(
   );
 }
 
-/** `DELETE /api/conversations/{id}` */
 export async function deleteConversation(
   conversationId: number | string,
 ): Promise<void> {

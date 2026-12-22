@@ -10,11 +10,6 @@ import { waitMinSkeletonDuration } from "@/shared/utils/skeletonDelay";
 import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
 import type { CatalogItem } from "@/features/catalog/types";
 
-/**
- * Seksi "Segera Berakhir": campaign dengan batas waktu terdekat.
- * Data diawali statis (ENDING_SOON) lalu diganti hasil `GET /api/campaigns`
- * (diurutkan sisa hari terkecil) bila API terjangkau.
- */
 export function EndingSoonSection() {
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);

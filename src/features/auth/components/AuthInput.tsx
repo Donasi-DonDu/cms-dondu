@@ -9,13 +9,6 @@ interface AuthInputProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
 }
 
-/**
- * Input form auth.
- *
- * Tampilan mengikuti desain Dondu 1: label kecil abu tua (bukan kapital),
- * kotak input 42px dengan border abu, dan tombol mata di sisi kanan untuk
- * field password.
- */
 export function AuthInput({
   label,
   error,

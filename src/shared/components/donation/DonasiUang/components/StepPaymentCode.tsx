@@ -13,7 +13,6 @@ import { QrisCodeBox } from "./QrisCodeBox";
 interface StepPaymentCodeProps {
   payment: PaymentMethodId;
   summaryBankLabel: string;
-  /** Logo metode terpilih — tampil di baris "Metode" ringkasan. */
   summaryLogoSrc?: string;
   nominal: number;
   serviceFee?: number;
@@ -43,7 +42,6 @@ const MONTHS_ID = [
   "Desember",
 ];
 
-/** Format detik sisa menjadi HH:MM:SS. */
 function formatCountdown(totalSeconds: number) {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -53,7 +51,6 @@ function formatCountdown(totalSeconds: number) {
     .join(":");
 }
 
-/** "14 November 2026  13.02 WIB" */
 function formatDueDate(date: Date) {
   const day = date.getDate();
   const month = MONTHS_ID[date.getMonth()];
@@ -63,18 +60,12 @@ function formatDueDate(date: Date) {
   return `${day} ${month} ${year}  ${hours}.${minutes} WIB`;
 }
 
-/** "23:59 WIB" */
 function formatDeadline(date: Date) {
   const hours = String(date.getHours()).padStart(2, "0");
   const minutes = String(date.getMinutes()).padStart(2, "0");
   return `${hours}:${minutes} WIB`;
 }
 
-/**
- * Langkah 2: kode pembayaran beserta hitung mundur kadaluwarsa.
- * Timer dijalankan saat komponen ini dimount (saat masuk step 2)
- * dan berhenti otomatis saat komponen dilepas.
- */
 export function StepPaymentCode({
   payment,
   summaryBankLabel,

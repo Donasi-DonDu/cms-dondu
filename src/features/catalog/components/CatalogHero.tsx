@@ -9,10 +9,6 @@ interface CatalogHeroProps {
 
 const SEGMENTS = 4;
 
-/**
- * Hero halaman katalog: campaign unggulan beserta ringkasan dana,
- * sisa waktu, dan tombol donasi (mengikuti artboard desain).
- */
 export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
   const percent = campaignProgressPercent(
     campaign.progressPercentage,

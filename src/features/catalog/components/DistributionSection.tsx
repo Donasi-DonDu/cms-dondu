@@ -8,11 +8,6 @@ import type { DistributionItem } from "@/features/catalog/types";
 import { SkeletonCrossfade } from "@/shared/components/ui/SkeletonCrossfade";
 import { waitMinSkeletonDuration } from "@/shared/utils/skeletonDelay";
 
-/**
- * Seksi "Penyaluran Donasi" — latar hijau dengan carousel kartu penyaluran
- * yang melebar sampai tepi layar (mengikuti desain).
- * Data diambil dari `GET /api/disbursements`; bila gagal, memakai data lokal.
- */
 export function DistributionSection() {
   const [items, setItems] = useState<DistributionItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -24,8 +19,6 @@ export function DistributionSection() {
     void getDisbursements({ perPage: 8 })
       .then((result) => {
         if (cancelled) return;
-        // API kosong (mis. backend belum punya laporan) atau gagal →
-        // pakai data lokal agar seksi tetap tampil, sesuai dokumentasi komponen.
         setItems(result.items.length > 0 ? result.items : DISTRIBUTIONS);
       })
       .catch(() => {

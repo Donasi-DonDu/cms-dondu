@@ -54,8 +54,6 @@ export default function CatalogPage() {
       .then((master) => {
         if (controller.signal.aborted) return;
 
-        // Kota dari master data menjadi opsi filter lokasi; bawaan reset ke
-        // "Semua Lokasi" karena label statis "Lokasi" tidak ada di daftar dinamis.
         if (master.cities.length > 0) {
           setLocationOptions(["Semua Lokasi", ...new Set(master.cities)]);
           setCity("Semua Lokasi");
@@ -99,8 +97,6 @@ export default function CatalogPage() {
         if (result.pagination) {
           setPagination(result.pagination);
         }
-        // Daftar kategori cadangan dari hasil API (id hasil iterasi) hanya
-        // dipakai bila master data belum berhasil dimuat.
         if (!masterCategoriesLoadedRef.current) {
           const uniqueNames = [...new Set(result.items.map((c) => c.category).filter(Boolean))] as string[];
           setCategoryList([

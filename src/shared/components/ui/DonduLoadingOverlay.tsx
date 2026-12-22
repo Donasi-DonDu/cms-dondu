@@ -5,10 +5,6 @@ interface DonduLoadingOverlayProps {
   subtitle?: string;
 }
 
-/**
- * Overlay loading DonDu dengan ikon bunga mekar dan progress bar,
- * mengacu pada DonDu_Loading_Flower_Replace_Only.html.
- */
 export function DonduLoadingOverlay({
   title = "Memuat Halaman Dondu...",
   subtitle = "Mohon tunggu sebentar.",

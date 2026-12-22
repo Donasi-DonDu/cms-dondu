@@ -13,7 +13,6 @@ export interface CatalogItem {
   donors: number
   daysLeft: number
   heroDaysLeft?: number
-  /** Persentase capaian dari `progress_percentage` backend, bila tersedia. */
   progressPercentage?: number
   deadline: string
   status: string
@@ -37,7 +36,6 @@ export interface CatalogFilterState {
   query: string
 }
 
-/** Halalaman detail campaign */
 export interface DonationItem {
   name: string
   description: string

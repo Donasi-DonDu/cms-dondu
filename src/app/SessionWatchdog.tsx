@@ -9,26 +9,8 @@ import {
   SESSION_RESTORED_EVENT,
 } from "@/shared/lib/api-client";
 
-/** Interval heartbeat default (ms). Bisa dioverride lewat `VITE_SESSION_HEARTBEAT_MS`. */
 const DEFAULT_HEARTBEAT_MS = 60_000;
 
-/**
- * Menjaga sesi pengguna yang sudah login tetap hidup tanpa memuat ulang
- * halaman, dengan dukungan refresh token (14 hari) di backend:
- *
- * - **Heartbeat** — setiap 60 detik mengirim `GET /profile` dengan token.
- *   Saat token 1 jam habis, respons 401 ditangani api-client: refresh
- *   token ditukar secara otomatis lalu request diulang, sehingga pengguna
- *   tidak tergeser dari dashboard. Bila sesi benar-benar berakhir, storage
- *   dibersihkan dan pengguna diarahkan ke halaman beranda sebagai
- *   pengunjung yang belum login.
- * - **Fokus tab** — langsung ping begitu tab terlihat kembali, jadi
- *   pengguna yang berpindah tab tidak menunggu heartbeat.
- * - **TTL refresh** — logout otomatis hanya di batas kedaluwarsa refresh
- *   token (`dondu_refresh_expires_at`), bukan di batas token 1 jam;
- *   bahkan bila pengguna idle. Bila sesi lama tanpa refresh token,
- *   jatuh kembali ke `dondu_token_expires_at`.
- */
 export function SessionWatchdog() {
   useEffect(() => {
     const heartbeatMs =
@@ -45,11 +27,6 @@ export function SessionWatchdog() {
       try {
         await apiGet("profile", { token });
       } catch {
-        // 401 → apiRequest sudah mencoba refresh token; bila sesi berakhir
-        // ia memanggil handleSessionExpired() dan listener global mengarahkan
-        // ke beranda (status belum login).
-        // Galat lain (jaringan, server 5xx) diabaikan dan dicoba ulang
-        // pada heartbeat berikutnya.
       } finally {
         inFlight = false;
       }
@@ -103,8 +80,6 @@ export function SessionWatchdog() {
     const onSessionRestored = () => armTtl();
     window.addEventListener(SESSION_RESTORED_EVENT, onSessionRestored);
 
-    // Perubahan sesi di tab lain (event storage hanya di-tab lain),
-    // termasuk refresh token yang baru ditukar tab lain.
     const onStorage = (event: StorageEvent) => {
       if (
         event.key === STORAGE_KEYS.token ||
@@ -115,10 +90,6 @@ export function SessionWatchdog() {
         armTtl();
       }
 
-      // Sesi dihapus dari tab lain (logout atau `localStorage.clear()`):
-      // tab ini ikut dianggap berakhir, sehingga pengguna tidak tertinggal
-      // di halaman terproteksi dengan UI yang tampak masih login. Navbar
-      // sudah menangani reset UI-nya lewat event `storage` sendiri.
       const sessionCleared =
         event.newValue === null &&
         (event.key === null || event.key === STORAGE_KEYS.token);

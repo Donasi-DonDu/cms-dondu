@@ -23,10 +23,6 @@ const TAB_LABELS: Record<ReportTab, string> = {
   Semua: 'Semua',
 }
 
-/**
- * Laporan Pengguna (PRD 4.9): penanganan laporan dan pengaduan pengguna
- * terkait barang, permintaan, akun, atau campaign.
- */
 export default function AdminUserReportsPage() {
   const { reports, updateReportStatus, viewStateOverride, setViewStateOverride } =
     useAdminSimulation()

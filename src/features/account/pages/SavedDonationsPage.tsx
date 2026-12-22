@@ -20,13 +20,10 @@ export default function SavedDonationsPage() {
   const [bookmarks, setBookmarks] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  /** True bila sesi tidak tersedia (belum login / token kedaluwarsa). */
   const [needsAuth, setNeedsAuth] = useState(false);
 
   useEffect(() => {
     const fetchBookmarks = async () => {
-      // Key token yang benar dari STORAGE_KEYS ("dondu_token") — membaca key
-      // yang salah membuat request terkirim tanpa Authorization → 401.
       const token = getAuthToken();
       if (!token) {
         setNeedsAuth(true);
@@ -38,8 +35,6 @@ export default function SavedDonationsPage() {
         const localIds = readSavedCampaignIds();
         let result = await getBookmarks(token);
 
-        // Simpanan lokal yang belum ada di server (mis. dibuat saat tamu) →
-        // dorong dulu sekali agar tidak hilang dari daftar bookmark.
         const serverIds = new Set(result.items.map((c) => c.id));
         const missing = localIds.filter((id) => !serverIds.has(id));
         if (missing.length > 0) {
@@ -64,8 +59,6 @@ export default function SavedDonationsPage() {
           // Abaikan jika storage tidak tersedia
         }
       } catch (err) {
-        // 401 dengan token valid: api-client sudah membersihkan sesi lokal
-        // dan memberi tahu listener — cukup tampilkan ajakan login ulang.
         if (err instanceof ApiError && err.status === 401) {
           setNeedsAuth(true);
         } else {

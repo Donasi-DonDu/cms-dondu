@@ -8,16 +8,7 @@ interface ModalProps {
   onClose: () => void;
   label: string;
   className?: string;
-  /**
-   * Lebar panel. "lg" untuk modal berat seperti Donasi Uang
-   * (1000px / 92vh), default untuk modal ringan seperti pilihan jenis donasi.
-   */
   size?: "default" | "lg";
-  /**
-   * Saat true, panel tidak ikut scroll: anak-anaknya yang mengatur
-   * (header tetap, body scroll, footer tetap) supaya tombol utama
-   * selalu kelihatan di layar pendek.
-   */
   scrollBody?: boolean;
   children: ReactNode;
 }

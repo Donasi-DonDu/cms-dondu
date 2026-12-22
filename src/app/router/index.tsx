@@ -80,7 +80,6 @@ const AdminNotificationsPage = lazy(() => import("@/features/admin/pages/AdminNo
 const AdminActivityLogsPage = lazy(() => import("@/features/admin/pages/AdminActivityLogsPage"));
 const AdminSettingsPage = lazy(() => import("@/features/admin/pages/AdminSettingsPage"));
 
-/** Gulir ke atas saat route berganti, kecuali navigasinya menyasar anchor. */
 export function ScrollManager() {
   const { pathname, hash } = useLocation();
 

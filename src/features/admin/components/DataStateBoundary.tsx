@@ -15,10 +15,6 @@ interface DataStateBoundaryProps {
   children: ReactNode
 }
 
-/**
- * Empat kondisi data: loading, empty, error, dan normal (R-27).
- * Empty dan error selalu menyebut sebabnya, bukan hanya "tidak ada data".
- */
 export function DataStateBoundary({
   state,
   loadingLabel = 'Memuat data platform DonDu...',

@@ -3,7 +3,6 @@ import { PaymentLogo } from "./PaymentLogo";
 
 interface StepSuccessProps {
   summaryBankLabel: string;
-  /** Logo metode terpilih — tampil di baris "Metode" ringkasan. */
   summaryLogoSrc?: string;
   nominal: number;
   totalAmount?: number;

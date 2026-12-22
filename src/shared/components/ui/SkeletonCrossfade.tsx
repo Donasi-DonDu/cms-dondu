@@ -7,10 +7,6 @@ interface SkeletonCrossfadeProps {
   className?: string;
 }
 
-/**
- * Transisi halus dari layer skeleton (fade + slight scale down) ke konten asli
- * (fade + unblur + slide up), mengikuti pola animasi widget skeleton.
- */
 export function SkeletonCrossfade({
   loading,
   skeleton,

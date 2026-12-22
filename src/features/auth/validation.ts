@@ -76,7 +76,6 @@ export function validateNewPasswordFields(values: {
   return errors;
 }
 
-/** Memvalidasi nama lengkap dan nomor telepon untuk form pendaftaran. */
 function validateNameAndPhone(values: {
   name: string;
   phone: string;
@@ -177,10 +176,6 @@ export function hasFieldErrors(errors: Record<string, string | undefined>): bool
   return Object.values(errors).some(Boolean);
 }
 
-/**
- * Memformat error API khusus konteks autentikasi agar pesan 401/404/422
- * selalu konsisten dan ramah pengguna dalam Bahasa Indonesia.
- */
 export function formatAuthError(
   error: unknown,
   context: AuthErrorContext,

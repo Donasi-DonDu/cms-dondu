@@ -1,9 +1,5 @@
 import type { LegalSection } from "./terms";
 
-/**
- * Konten Kebijakan Privasi Dondu.
- * Teks diambil dari desain Dondu 1 (screen "Kebijakan Privasi").
- */
 export const privacyTitle = "Kebijakan Privasi Dondu";
 
 export const privacySections: LegalSection[] = [

@@ -1,6 +1,5 @@
 import type { TermsSection } from '@/features/landing/types'
 
-/** Paragraf pembuka halaman Syarat & Ketentuan. */
 export const TERMS_INTRO =
   'Selamat datang di Dondu. Dengan menggunakan Dondu, kamu memahami dan menyetujui ketentuan yang mengatur penggunaan platform, akun, serta aktivitas donasi. Ketentuan ini berlaku bagi seluruh pengguna Dondu, baik sebagai pendonasi maupun sebagai penggalang dana.'
 

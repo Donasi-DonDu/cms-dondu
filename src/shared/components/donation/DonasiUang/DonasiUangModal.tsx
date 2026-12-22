@@ -45,7 +45,6 @@ export function DonasiUangModal({
   const [donationResult, setDonationResult] = useState<CreateMoneyDonationResult | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
-  /** Kunci bersama cek manual & auto-polling agar request tidak menumpuk. */
   const statusCheckLock = useRef(false);
 
   const resetAll = () => {
@@ -289,11 +288,6 @@ export function DonasiUangModal({
       ? "QRIS"
       : selectedProviderObj?.label || selectedPayment?.name || "BRIVA";
 
-  /**
-   * Logo untuk baris "Metode" di ringkasan step 2 & 3 — logo yang sama dengan
-   * yang dipilih pengguna di step 1 (provider terpilih, lalu fallback ke logo
-   * pertama kategori metodenya).
-   */
   const summaryLogoSrc =
     selectedProviderObj?.logoSrc ??
     selectedPayment?.logos[0]?.src ??

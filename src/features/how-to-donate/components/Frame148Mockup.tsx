@@ -81,9 +81,6 @@ interface Frame148MockupProps {
   className?: string;
 }
 
-/**
- * Mockup layar pencarian & kartu campaign sesuai Figma Frame 148.
- */
 export function Frame148Mockup({ className = "" }: Frame148MockupProps) {
   return (
     <div

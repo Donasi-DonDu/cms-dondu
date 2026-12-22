@@ -50,7 +50,6 @@ const WITHDRAWAL_STATUS_LABEL: Record<string, string> = {
   rejected: "Ditolak",
 };
 
-/** Status alokasi berikutnya dalam transisi berurutan; null bila sudah akhir. */
 function nextAllocationStatus(status: string): AllocationStatus | null {
   if (status === "scheduled" || status === "waiting_delivery") return "received";
   if (status === "received") return "in_distribution";

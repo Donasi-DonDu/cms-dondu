@@ -63,8 +63,6 @@ export function StepAmount({
           inputMode="numeric"
           value={nominal === 0 ? "" : nominal.toLocaleString("id-ID")}
           onChange={(e) => {
-            // Biarkan angka saja, maksimal 12 digit (Rp 999.999.999.999),
-            // titik pemisah ribuan disisipkan otomatis saat render.
             const digits = e.target.value.replace(/\D/g, "").slice(0, 12);
             if (digits === "") {
               onNominalChange(0);

@@ -6,7 +6,6 @@ interface SectionHeadingProps {
   align?: 'left' | 'center' | 'right'
   className?: string
   titleClassName?: string
-  /** Deskripsi ditampilkan miring seperti pada desain. */
   italicDescription?: boolean
 }
 
