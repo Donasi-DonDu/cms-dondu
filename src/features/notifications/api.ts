@@ -1,12 +1,6 @@
 import { apiGet, apiPut, type ApiResponse } from "@/shared/lib/api-client";
 import type { NotificationItem } from "@/features/notifications/data/notifications";
 
-/**
- * GET  /api/notifications        (Auth) — daftar notifikasi milik user,
- *                                  menyertakan `unread_count` & paginasi
- * PUT  /api/notifications/{id}/read (Auth) — tandai satu notifikasi dibaca
- */
-
 type RawRecord = Record<string, unknown>;
 
 export interface NotificationListParams {
@@ -16,7 +10,6 @@ export interface NotificationListParams {
 
 export interface NotificationListResult {
   items: NotificationItem[];
-  /** Jumlah belum dibaca menurut server; fallback = hitung dari daftar. */
   unreadCount: number;
   pagination?: {
     current_page: number;
@@ -76,7 +69,6 @@ function toTimestamp(value: unknown): number | null {
   return null;
 }
 
-/** Waktu relatif singkat berbahasa Indonesia ("Baru saja", "5 menit lalu", ...). */
 function formatRelativeTime(value: unknown): string {
   const timestamp = toTimestamp(value);
   if (timestamp === null) return "";
@@ -189,10 +181,45 @@ function extractUnreadCount(
   return items.filter((item) => !item.read).length;
 }
 
+const NOTIFICATIONS_CACHE_TTL_MS = 15_000;
+
+interface NotificationLoadOptions {
+  force?: boolean;
+}
+
+interface NotificationsCacheEntry {
+  result: NotificationListResult;
+  timestamp: number;
+}
+
+const notificationsCache = new Map<string, NotificationsCacheEntry>();
+
+export function invalidateNotificationsCache(): void {
+  notificationsCache.clear();
+}
+
+function notificationsCacheKey(
+  token: string,
+  params?: NotificationListParams,
+): string {
+  return `${token}::${params?.page ?? ""}::${params?.per_page ?? ""}`;
+}
+
 export async function getNotifications(
   token: string,
   params?: NotificationListParams,
+  options?: NotificationLoadOptions,
 ): Promise<NotificationListResult> {
+  const key = notificationsCacheKey(token, params);
+  const cached = notificationsCache.get(key);
+  if (
+    cached &&
+    !options?.force &&
+    Date.now() - cached.timestamp < NOTIFICATIONS_CACHE_TTL_MS
+  ) {
+    return cached.result;
+  }
+
   const searchParams = new URLSearchParams();
   if (params?.page) searchParams.set("page", String(params.page));
   if (params?.per_page) searchParams.set("per_page", String(params.per_page));
@@ -219,11 +246,15 @@ export async function getNotifications(
      }
     : undefined;
 
-  return {
+  const result: NotificationListResult = {
     items,
     unreadCount: extractUnreadCount(payload, items),
     ...(pagination !== undefined && { pagination }),
   };
+
+  notificationsCache.set(key, { result, timestamp: Date.now() });
+
+  return result;
 }
 
 export function markNotificationRead(
