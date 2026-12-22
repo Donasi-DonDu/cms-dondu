@@ -5,16 +5,12 @@ import {
   SESSION_RESTORED_EVENT,
 } from "@/shared/lib/api-client";
 
-/** Masa berlaku token Sanctum di backend (1 jam). */
 export const SESSION_TTL_MS = 60 * 60 * 1000;
 
-/** Masa berlaku refresh token di backend (14 hari). */
 export const REFRESH_SESSION_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
-/**
- * Nilai `expires_at` / `refresh_expires_at` yang dibalikkan backend
- * (ISO 8601). Keduanya opsional agar pemanggil lama tetap berfungsi.
- */
+export const AUTH_CHANGED_EVENT = "dondu:auth-changed";
+
 export interface AuthTokenMeta {
   expires_at?: string;
   refresh_token?: string;
@@ -31,10 +27,6 @@ export interface StoredAuthUser {
   created_at?: string;
 }
 
-/**
- * Membaca sesi pengguna yang tersimpan di localStorage.
- * Mengembalikan null apabila pengguna belum masuk.
- */
 export function getStoredAuthUser(): StoredAuthUser | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.user);
@@ -81,18 +73,6 @@ export function isUserAuthenticated(): boolean {
   return getStoredAuthUser() !== null;
 }
 
-/**
- * Menyimpan sesi hasil login: token, profil pengguna, refresh token, dan
- * batas kedaluwarsanya (`expires_at` / `refresh_expires_at` dari backend,
- * fallback ke `SESSION_TTL_MS` / `REFRESH_SESSION_TTL_MS` bila tidak ada)
- * agar watchdog sesi bisa menata ulang timer-nya. Juga menginformasikan
- * lapisan aplikasi lewat {@link SESSION_RESTORED_EVENT}.
- *
- * Parameter ketiga menerima dua bentuk: objek {@link AuthTokenMeta} (alur
- * login biasa) atau cukup string refresh token (alur Google OAuth). Bila
- * refresh token tidak dikirimkan, kunci lamanya dibersihkan agar tidak
- * menyimpan token yang sudah tidak sah.
- */
 export function persistAuthSession(
   token: string,
   user: object,
@@ -132,13 +112,9 @@ export function persistAuthSession(
   clearSessionNotice();
 
   window.dispatchEvent(new Event(SESSION_RESTORED_EVENT));
+  window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 
-/**
- * Bersihkan seluruh kunci sesi (token, refresh token, user, dan batas
- * kedaluwarsanya) setelah logout. Tidak dispatch event: alur logout
- * sendiri yang mengatur navigasi.
- */
 export function clearAuthSession(): void {
   try {
     localStorage.removeItem(STORAGE_KEYS.token);
@@ -149,9 +125,10 @@ export function clearAuthSession(): void {
   } catch {
     // Penyimpanan tidak tersedia; abaikan.
   }
+
+  window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 
-/** Membaca refresh token pasangan sesi yang sedang aktif. */
 export function getStoredRefreshToken(): string | null {
   try {
     return localStorage.getItem(STORAGE_KEYS.refreshToken);
@@ -160,7 +137,6 @@ export function getStoredRefreshToken(): string | null {
   }
 }
 
-/** Menghapus seluruh kunci sesi lokal: token, refresh token, profil, kedaluwarsa. */
 export function clearStoredSession(): void {
   clearAuthSession();
 }
