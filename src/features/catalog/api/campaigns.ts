@@ -40,7 +40,6 @@ export interface RawCampaignListItem {
   fundraiser: RawFundraiser;
 }
 
-/** Response list campaign: data langsung array, bukan { items: [...] }. */
 export interface RawCampaignListData extends Array<RawCampaignListItem> {}
 
 export interface CampaignListResult {
@@ -162,7 +161,6 @@ function parseDecimalString(value: string | null | undefined): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-/** `progress_percentage` backend bisa number, string, atau null; hanya dipakai bila valid. */
 function toOptionalNumber(value: string | number | null | undefined): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && value.trim()) {
@@ -359,10 +357,6 @@ export async function getCampaignDetail(
   return { campaign: toCampaignDetailItem(payload.data) };
 }
 
-/**
- * Fetch comments untuk campaign tertentu.
- * Menangani dua bentuk response: langsung array atau { items: [...] }.
- */
 export async function getComments(
   campaignId: string,
 ): Promise<RawComment[]> {
@@ -392,7 +386,6 @@ export async function postComment(
   return payload.data;
 }
 
-/** Soft-delete komentar milik sendiri (atau admin) via `DELETE /api/comments/{id}`. */
 export async function deleteComment(
   commentId: string | number,
   token: string,
@@ -402,7 +395,6 @@ export async function deleteComment(
 
 /* ── Bookmark API ── */
 
-/** Status bookmark saat ini untuk satu campaign (dipakai di CampaignCard / DonationProgressCard). */
 export async function getBookmarkStatus(
   campaignId: string,
   token: string,
@@ -420,8 +412,6 @@ export async function getBookmarkStatus(
         ? (data.data as Array<Record<string, unknown>>)
         : [];
     return entries.some((b) => {
-      // Bentuk resmi: objek campaign (id = campaign id).
-      // Bentuk lama: baris bookmark { id: <bookmark id>, campaign_id }.
       const id = b?.campaign_id ?? b?.id;
       return id !== undefined && id !== null && Number(id) === Number(campaignId);
     });
@@ -430,7 +420,6 @@ export async function getBookmarkStatus(
   }
 }
 
-/** Toggle bookmark satu campaign — idempotent (POST /bookmarks). */
 export async function toggleBookmark(
   campaignId: string,
   token: string,
@@ -448,7 +437,24 @@ export async function toggleBookmark(
   }
 }
 
-/** Daftar campaign yang di-bookmark user (paginasi). */
+export async function addBookmark(
+  campaignId: string,
+  token: string,
+): Promise<void> {
+  await apiPost<ApiResponse<null>>(
+    `bookmarks`,
+    { campaign_id: Number(campaignId) },
+    { token },
+  );
+}
+
+export async function removeBookmark(
+  campaignId: string,
+  token: string,
+): Promise<void> {
+  await apiDelete(`bookmarks/${campaignId}`, { token });
+}
+
 export async function getBookmarks(
   token: string,
   params?: { page?: number; per_page?: number },
@@ -468,8 +474,6 @@ export async function getBookmarks(
     | null
     | undefined;
 
-  // Bentuk resmi: data = { data: [objek campaign lengkap], meta: { pagination } }
-  // (format sama seperti GET /campaigns). Bentuk array langsung juga didukung.
   const entries: Array<Record<string, unknown>> = Array.isArray(data)
     ? data
     : Array.isArray(data?.data)
@@ -510,7 +514,6 @@ export async function getBookmarks(
   return { items, pagination };
 }
 
-/** Ekstrak daftar kategori unik dari respons daftar campaign. */
 export function extractCategoriesFromList(
   rawItems: RawCampaignListItem[],
 ): RawCategory[] {
