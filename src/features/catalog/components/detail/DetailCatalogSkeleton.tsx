@@ -1,6 +1,3 @@
-/**
- * Placeholder skeleton untuk `DetailCatalogPage` saat detail campaign dimuat dari API.
- */
 export function DetailCatalogSkeleton() {
   return (
     <div

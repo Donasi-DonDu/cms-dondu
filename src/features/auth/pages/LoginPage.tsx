@@ -38,9 +38,6 @@ export default function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [modalNotice, setModalNotice] = useState<string | null>(null);
 
-  // Pesan sukses (mis. setelah registrasi) atau rute asal dikirim lewat state.
-  // AdminGate mengirim rute asal /admin/... supaya pengguna kembali ke sana
-  // setelah berhasil masuk.
   const locationState = location.state as {
     notice?: string;
     from?: string;
@@ -53,8 +50,6 @@ export default function LoginPage() {
       ? locationState.from
       : null;
 
-  // Pengguna yang sudah masuk tidak perlu melihat form login lagi: langsung
-  // dilanjutkan ke rute asal, atau ke dashboard Admin / beranda sesuai peran.
   useEffect(() => {
     const token = localStorage.getItem(STORAGE_KEYS.token);
     const user = getStoredAuthUser();
@@ -65,8 +60,6 @@ export default function LoginPage() {
       requestedFrom === "/admin" ||
       (requestedFrom?.startsWith("/admin/") ?? false);
 
-    // Akun non-admin tidak dikirim balik ke /admin agar tidak berputar dengan
-    // AdminGate; ia tetap di halaman login dengan pesan penolakan.
     if (wantsAdmin && !isAdmin) return;
 
     navigate(requestedFrom ?? (isAdmin ? "/admin" : "/"), { replace: true });
@@ -106,11 +99,13 @@ export default function LoginPage() {
           role: response.data.role,
           is_fundraiser: response.data.is_fundraiser,
         },
-        response.data.refresh_token,
+        {
+          expires_at: response.data.expires_at,
+          refresh_token: response.data.refresh_token,
+          refresh_expires_at: response.data.refresh_expires_at,
+        },
       );
 
-      // Tanpa rute asal, akun admin langsung ke dashboard Admin dan
-      // pengguna biasa ke beranda.
       const target =
         requestedFrom ?? (response.data.role === "admin" ? "/admin" : "/");
       navigate(target, { replace: true });

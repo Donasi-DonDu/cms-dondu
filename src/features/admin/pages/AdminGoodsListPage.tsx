@@ -11,10 +11,6 @@ import { StatCard } from '@/features/admin/components/StatCard'
 import { StatusBadge } from '@/features/admin/components/StatusBadge'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
 
-/**
- * Daftar Donasi Barang (PRD 4.5): barang yang tampil di katalog beserta
- * permintaan masuk yang belum selesai. Moderasi pengajuan ada di halaman terpisah.
- */
 export default function AdminGoodsListPage() {
   const { goods, goodsRequests, viewStateOverride, setViewStateOverride } = useAdminSimulation()
 

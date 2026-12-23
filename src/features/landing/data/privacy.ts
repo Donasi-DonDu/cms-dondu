@@ -1,6 +1,5 @@
 import type { PrivacySection } from '@/features/landing/types'
 
-/** Paragraf pembuka halaman Kebijakan Privasi. */
 export const PRIVACY_INTRO =
   'Kebijakan Privasi ini menjelaskan bagaimana Dondu mengumpulkan, menggunakan, menjaga, dan memproses informasi pengguna ketika menggunakan layanan Dondu. Dengan menggunakan Dondu, pengguna memahami dan menyetujui pemrosesan informasi sebagaimana dijelaskan dalam kebijakan ini.'
 

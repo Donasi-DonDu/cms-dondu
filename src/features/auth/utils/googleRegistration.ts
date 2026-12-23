@@ -7,7 +7,6 @@ export type PendingGoogleRegistration = Pick<
   "registration_token" | "email" | "name"
 >;
 
-/** Menyimpan data sementara registrasi Google ke sessionStorage agar aman saat reload. */
 export function savePendingGoogleRegistration(
   data: PendingGoogleRegistration,
 ): void {
@@ -21,7 +20,6 @@ export function savePendingGoogleRegistration(
   }
 }
 
-/** Membaca data sementara registrasi Google dari sessionStorage. */
 export function readPendingGoogleRegistration(): PendingGoogleRegistration | null {
   try {
     const raw = window.sessionStorage.getItem(GOOGLE_REGISTRATION_STORAGE_KEY);
@@ -46,7 +44,6 @@ export function readPendingGoogleRegistration(): PendingGoogleRegistration | nul
   }
 }
 
-/** Menghapus data sementara registrasi Google setelah proses selesai atau dibatalkan. */
 export function clearPendingGoogleRegistration(): void {
   try {
     window.sessionStorage.removeItem(GOOGLE_REGISTRATION_STORAGE_KEY);

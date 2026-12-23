@@ -26,10 +26,6 @@ const ACTIONS: ModerationAction[] = [
   { status: 'Rejected', label: 'Tolak', tone: 'danger' },
 ]
 
-/**
- * Moderasi Donasi Barang (PRD 4.4): antrean unggahan menunggu pemeriksaan,
- * keputusan setujui/revisi/tolak, serta tindak lanjut barang aktif.
- */
 export default function AdminGoodsModerationPage() {
   const { goods, moderateGoods, deleteGoods, viewStateOverride, setViewStateOverride } =
     useAdminSimulation()
@@ -54,9 +50,6 @@ export default function AdminGoodsModerationPage() {
   }, [goods])
 
   const categoryOptions = useMemo(() => {
-    // Dua jenis kategori boleh berbagi nama (mis. "Kesehatan" untuk Barang dan
-    // Campaign), jadi opsi diambil dari nama unik pada barang yang benar-benar ada
-    // agar tidak menghasilkan opsi kembar.
     const used = Array.from(new Set(goods.map((g) => g.category)))
     return [
       { value: 'Semua', label: 'Semua Kategori' },

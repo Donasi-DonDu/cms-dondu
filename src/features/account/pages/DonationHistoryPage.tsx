@@ -26,7 +26,6 @@ const TYPE_QUERY: Record<Exclude<DonationTypeFilter, "Semua">, ServerTypeFilter>
 
 const PER_PAGE = 15;
 
-/** Halaman daftar riwayat donasi uang dan barang milik pengguna. */
 export default function DonationHistoryPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] =
@@ -63,8 +62,6 @@ export default function DonationHistoryPage() {
     return () => window.clearTimeout(timer);
   }, [searchQuery]);
 
-  // Loading diaktifkan dari event handler (bukan sinkron di dalam effect)
-  // agar tidak memicu render berantai.
   useEffect(() => {
     const requestId = ++requestIdRef.current;
 

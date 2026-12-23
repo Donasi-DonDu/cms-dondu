@@ -26,8 +26,16 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
 ]
 
 export const SOCIAL_LINKS: SocialLink[] = [
-  { label: 'Instagram', href: 'https://instagram.com', icon: 'instagram' },
-  { label: 'TikTok', href: 'https://tiktok.com', icon: 'tiktok' },
+  {
+    label: 'Instagram',
+    href: 'https://www.instagram.com/dondu.peduli?bqrl=dnNraG1zMDB2bHV1',
+    icon: 'instagram',
+  },
+  {
+    label: 'TikTok',
+    href: 'https://www.tiktok.com/@dondu.peduli?_r=1&_t=ZS-9C8DftHpsWa',
+    icon: 'tiktok',
+  },
   { label: 'WhatsApp', href: 'https://wa.me/622150001234', icon: 'whatsapp' },
 ]
 

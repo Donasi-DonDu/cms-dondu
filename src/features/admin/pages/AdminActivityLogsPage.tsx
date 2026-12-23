@@ -11,7 +11,6 @@ import { StatusBadge } from '@/features/admin/components/StatusBadge'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
 import type { ActivityLogEntry } from '@/features/admin/types/admin'
 
-/** Log Aktivitas (PRD 4.13): catatan audit permanen dan read-only. */
 export default function AdminActivityLogsPage() {
   const { activityLogs, viewStateOverride, setViewStateOverride } = useAdminSimulation()
   const [search, setSearch] = useState('')

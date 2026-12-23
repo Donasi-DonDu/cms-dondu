@@ -1,12 +1,20 @@
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@/shared/components/ui/Icon";
 import { Button } from "@/shared/components/ui/Button";
+import { getAuthToken } from "@/shared/lib/api-client";
+import { getStoredAuthUser } from "@/shared/lib/auth";
 
 interface OrganizerCardProps {
   organizer: string;
+  campaignId?: string;
+  onRequireLogin?: () => void;
 }
 
-export function OrganizerCard({ organizer }: OrganizerCardProps) {
+export function OrganizerCard({
+  organizer,
+  campaignId,
+  onRequireLogin,
+}: OrganizerCardProps) {
   const navigate = useNavigate();
 
   const initials = organizer
@@ -15,6 +23,21 @@ export function OrganizerCard({ organizer }: OrganizerCardProps) {
     .slice(0, 2)
     .join("")
     .toUpperCase();
+
+  const chatTarget = campaignId
+    ? `/katalog/chat?campaign_id=${encodeURIComponent(campaignId)}`
+    : "/katalog/chat";
+
+  const isLoggedIn = Boolean(getAuthToken() || getStoredAuthUser());
+
+  const handleContactClick = () => {
+    if (!isLoggedIn) {
+      onRequireLogin?.();
+      return;
+    }
+
+    navigate(chatTarget);
+  };
 
   return (
     <article className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
@@ -44,11 +67,7 @@ export function OrganizerCard({ organizer }: OrganizerCardProps) {
         </div>
       </div>
 
-      <Button 
-        size="md" 
-        className="mt-4 w-full"
-        onClick={() => navigate("/katalog/chat")}
-      >
+      <Button size="md" className="mt-4 w-full" onClick={handleContactClick}>
         Hubungi Penggalang
       </Button>
     </article>

@@ -9,7 +9,6 @@ interface ProviderPickerProps {
   onQueryChange: (value: string) => void;
 }
 
-/** Pencarian + daftar provider (VA / e-wallet) yang bisa dipilih. */
 export function ProviderPicker({
   providers,
   selectedId,

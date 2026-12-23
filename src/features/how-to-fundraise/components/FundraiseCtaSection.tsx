@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 
+const FUNDRAISE_CTA_PATH = "/pengajuan-penggalang-dana";
+
 export function FundraiseCtaSection() {
-  const [showNotice, setShowNotice] = useState(false);
+  const navigate = useNavigate();
 
   return (
     <section className="relative overflow-hidden bg-white pt-10 pb-16 sm:pt-14 sm:pb-24">
@@ -35,20 +37,11 @@ export function FundraiseCtaSection() {
                   Sampaikan kebutuhanmu melalui Dondu dan mulai proses penggalangan
                   dana setelah akunmu berhasil diverifikasi.
                 </p>
-
-                {showNotice ? (
-                  <p
-                    role="status"
-                    className="mt-4 inline-flex rounded-xl bg-white/15 px-4 py-2 text-[12px] font-medium text-white backdrop-blur-xs"
-                  >
-                    Fitur pengajuan penggalangan dana sedang dalam pengembangan dan akan segera hadir.
-                  </p>
-                ) : null}
               </div>
 
               <button
                 type="button"
-                onClick={() => setShowNotice(true)}
+                onClick={() => navigate(FUNDRAISE_CTA_PATH)}
                 className="group inline-flex h-[46px] shrink-0 cursor-pointer items-center gap-2.5 rounded-full bg-white px-6 text-[13px] font-semibold text-[#05875d] shadow-sm transition duration-300 hover:-translate-y-0.5 hover:bg-brand-50 active:scale-[0.98] sm:h-[48px] sm:px-7 sm:text-[13.5px]"
               >
                 <img

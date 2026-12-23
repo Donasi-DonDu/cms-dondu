@@ -10,8 +10,10 @@ interface CatalogFiltersProps {
   categories: readonly string[];
   location: string;
   onLocationChange: (value: string) => void;
+  locationOptions?: readonly string[];
   sort: string;
   onSortChange: (value: string) => void;
+  sortOptions?: readonly string[];
 }
 
 interface SelectProps {
@@ -23,7 +25,6 @@ interface SelectProps {
   isActive?: boolean;
 }
 
-/** Dropdown pill custom dengan panel listbox ter-style mengikuti desain DonDu. */
 function PillSelect({
   label,
   value,
@@ -209,8 +210,10 @@ export function CatalogFilters({
   categories,
   location,
   onLocationChange,
+  locationOptions = LOCATION_OPTIONS,
   sort,
   onSortChange,
+  sortOptions = SORT_OPTIONS,
 }: CatalogFiltersProps) {
   return (
     <div className="relative z-20 mt-4 rounded-2xl border border-line bg-white">
@@ -220,9 +223,9 @@ export function CatalogFilters({
           <PillSelect
             label="Filter lokasi"
             value={location}
-            options={LOCATION_OPTIONS}
+            options={locationOptions}
             onChange={onLocationChange}
-            isActive={location !== LOCATION_OPTIONS[0]}
+            isActive={location !== locationOptions[0]}
           />
         </div>
 
@@ -231,10 +234,10 @@ export function CatalogFilters({
           <PillSelect
             label="Urutkan campaign"
             value={sort}
-            options={SORT_OPTIONS}
+            options={sortOptions}
             onChange={onSortChange}
             align="right"
-            isActive={sort !== SORT_OPTIONS[0]}
+            isActive={sort !== sortOptions[0]}
           />
         </div>
       </div>

@@ -1,8 +1,6 @@
 interface BlobProps {
   className?: string
-  /** Kekuatan warna: strong = hijau pekat di tepi, soft = hijau pucat. */
   tone?: 'strong' | 'mint' | 'brand' | 'soft'
-  /** Sisi lingkaran yang paling pekat; sisi seberangnya memudar jadi transparan. */
   edge?: 'left' | 'right' | 'top' | 'bottom'
 }
 
@@ -20,11 +18,6 @@ const DIRECTIONS = {
   bottom: 'to top',
 } as const
 
-/**
- * Lingkaran gradasi dekoratif khas desain Dondu: bertepi tegas (tanpa blur),
- * pekat di satu sisi lalu memudar. Berada di belakang konten dan boleh meluber
- * keluar section agar menyambung ke section berikutnya.
- */
 export function Blob({ className = '', tone = 'mint', edge = 'left' }: BlobProps) {
   return (
     <div

@@ -1,4 +1,3 @@
-
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { MouseEvent } from "react";
@@ -26,7 +25,6 @@ import {
   removeSearchHistoryItem,
   saveSearchHistory,
 } from "@/shared/lib/searchHistory";
-import { STORAGE_KEYS } from "@/shared/constants/storage";
 import {
   getNotifications,
   markNotificationRead,
@@ -47,7 +45,6 @@ interface IndicatorRect {
   width: number;
 }
 
-/** Menyimpan posisi garis aktif terakhir agar tetap bergeser mulus antar halaman. */
 let cachedNavIndicator: IndicatorRect | null = null;
 
 interface SiteNavLink {
@@ -68,10 +65,43 @@ const FUNDRAISE_NAV_LINK: SiteNavLink = {
   to: "/cara-menggalang-donasi",
 };
 
+const FUNDRAISER_APPLY_ROUTE = "/pengajuan-penggalang-dana";
+// TODO: Ganti route ini ke halaman khusus penggalang terdaftar jika sudah tersedia.
+const REGISTERED_FUNDRAISER_ROUTE = FUNDRAISER_APPLY_ROUTE;
+
+function isRegisteredFundraiserUser(user: StoredAuthUser | null): boolean {
+  if (!user) return false;
+  const record = user as unknown as Record<string, unknown>;
+  const hasApprovedStatus =
+    record.fundraiserStatus === "APPROVED" ||
+    record.fundraiserStatus === "VERIFIED";
+
+  return Boolean(
+    record.isFundraiser ??
+      record.is_fundraiser ??
+      record.hasFundraiserProfile ??
+      hasApprovedStatus,
+  );
+}
+
+function resolveProfileNavTarget(
+  defaultTo: string,
+  user: StoredAuthUser | null,
+): string {
+  if (defaultTo !== FUNDRAISER_APPLY_ROUTE) {
+    return defaultTo;
+  }
+
+  return isRegisteredFundraiserUser(user)
+    ? REGISTERED_FUNDRAISER_ROUTE
+    : FUNDRAISER_APPLY_ROUTE;
+}
+
 interface SiteNavbarProps {
   query: string;
   onQueryChange: (value: string) => void;
   onSearchSubmit?: () => void;
+  onSearchClear?: () => void;
   containerClassName?: string;
   hideNavLinks?: boolean;
 }
@@ -80,17 +110,13 @@ export function SiteNavbar({
   query,
   onQueryChange,
   onSearchSubmit,
+  onSearchClear,
   containerClassName = "site-container",
   hideNavLinks = false,
 }: SiteNavbarProps) {
   const navigate = useNavigate();
   const { pathname, state } = useLocation();
 
-  /**
-   * Rute asal yang dibawa `location.state` (mis. halaman yang sedang
-   * terbuka saat sesi berakhir). Diteruskan ke `/login` agar setelah
-   * masuk kembali pengguna kembali ke halaman yang tadi dibuka.
-   */
   const returnTo =
     typeof (state as { from?: unknown } | null)?.from === "string"
       ? (state as { from: string }).from
@@ -125,9 +151,6 @@ export function SiteNavbar({
 
   useEffect(() => {
     const syncAuth = () => setAuthUser(getStoredAuthUser());
-    // `storage` hanya fire di tab lain; sesi yang berakhir di tab ini
-    // (401 / TTL) harus disinkronkan lewat event sesi agar navbar
-    // langsung kembali menampilkan tombol Masuk/Daftar.
     window.addEventListener("storage", syncAuth);
     window.addEventListener(SESSION_EXPIRED_EVENT, syncAuth);
     window.addEventListener(SESSION_RESTORED_EVENT, syncAuth);
@@ -140,7 +163,6 @@ export function SiteNavbar({
 
   const isAuthenticated = authUser !== null;
 
-  /** Pesan galat yang sesuai konteks (401 = sesi kedaluwarsa, bukan salah login). */
   const describeNotifError = (err: unknown) =>
     err instanceof ApiError && err.status === 401
       ? "Sesi sudah berakhir. Silakan masuk kembali."
@@ -325,7 +347,6 @@ export function SiteNavbar({
 
   const closeNavbarMenu = () => setOpenMenu(null);
 
-  /** Tandai seluruh notifikasi belum dibaca, optimistik dengan rollback. */
   const markAllNotificationsRead = async () => {
     const token = getAuthToken();
     const unreadItems = notifications.filter((item) => !item.read);
@@ -356,7 +377,6 @@ export function SiteNavbar({
     }
   };
 
-  /** Tandai satu notifikasi dibaca (dari daftar), optimistik dengan rollback. */
   const markNotificationAsRead = async (id: NotificationItem["id"]) => {
     const token = getAuthToken();
     const target = notifications.find((item) => item.id === id);
@@ -389,6 +409,11 @@ export function SiteNavbar({
 
     if (!keyword) {
       setSearchSurface(null);
+
+      if (pathname.startsWith("/search")) {
+        navigate("/katalog");
+      }
+
       return;
     }
 
@@ -426,8 +451,6 @@ export function SiteNavbar({
       return;
     }
 
-    // Dari halaman lain, kembali ke Beranda tanpa hash.
-    // LandingPage akan mengatur scroll ke posisi paling atas.
     if (!isLanding) {
       navigate("/");
       return;
@@ -452,7 +475,7 @@ export function SiteNavbar({
   };
 
   const handleLogout = async () => {
-    const token = localStorage.getItem(STORAGE_KEYS.token);
+    const token = getAuthToken();
     const refreshToken = getStoredRefreshToken();
 
     setIsMenuOpen(false);
@@ -674,7 +697,7 @@ export function SiteNavbar({
             {query && (
               <button
                 type="button"
-                onClick={() => onQueryChange("")}
+                onClick={() => (onSearchClear ?? onQueryChange)("")}
                 aria-label="Hapus kata pencarian"
                 className="absolute top-1/2 right-10 -translate-y-1/2 text-muted hover:text-ink"
               >
@@ -818,7 +841,7 @@ export function SiteNavbar({
                 {query && (
                   <button
                     type="button"
-                    onClick={() => onQueryChange("")}
+                    onClick={() => (onSearchClear ?? onQueryChange)("")}
                     aria-label="Hapus kata pencarian"
                     className="absolute top-1/2 right-12 -translate-y-1/2 text-muted"
                   >
@@ -866,7 +889,8 @@ export function SiteNavbar({
               {authUser ? (
                 <div className="flex flex-col gap-2">
                   {PROFILE_ACCOUNT_LINKS.map((item) => {
-                    const active = pathname === item.to;
+                    const targetTo = resolveProfileNavTarget(item.to, authUser);
+                    const active = pathname === targetTo;
 
                     return (
                       <button
@@ -875,7 +899,7 @@ export function SiteNavbar({
                         onClick={() => {
                           setIsMenuOpen(false);
                           setOpenMenu(null);
-                          navigate(item.to);
+                          navigate(targetTo);
                         }}
                         className={[
                           "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors",

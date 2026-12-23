@@ -8,10 +8,6 @@ interface AdminTableCardProps {
   children: ReactNode
 }
 
-/**
- * Kontainer tabel terpadu: tab, toolbar, tabel, dan footer dalam satu kartu putih.
- * Batas antar bagian memakai garis tipis #F0F0F0 agar mata fokus ke baris data.
- */
 export function AdminTableCard({
   tabs,
   toolbar,

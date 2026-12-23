@@ -18,10 +18,6 @@ type DetailTab = 'profil' | 'campaign' | 'barang' | 'donasi' | 'permintaan' | 'l
 type StatusFilter = 'Semua' | UserAccountStatus
 type FundraiserFilter = 'Semua' | 'Penggalang' | 'Bukan Penggalang'
 
-/**
- * Kelola Pengguna (PRD 4.3): daftar akun, pencarian, filter status akun dan status
- * penggalang, detail berisi riwayat, serta aksi aktif/nonaktif/blokir beralasan.
- */
 export default function AdminUsersPage() {
   const {
     users,

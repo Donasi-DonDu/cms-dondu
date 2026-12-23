@@ -100,14 +100,8 @@ function normalizeMasterData(payload: unknown): MasterData {
   };
 }
 
-/** Promise berjalan dibagikan agar satu sesi hanya memanggil `GET /master-data` sekali. */
 let inflight: Promise<MasterData> | null = null;
 
-/**
- * Mengambil data master (kategori campaign, kategori barang, posko aktif, kota)
- * dari `GET /api/master-data`. Gagal/401/404 mengembalikan data kosong agar
- * pemanggil bisa jatuh ke fallback lokal.
- */
 export async function getMasterData(): Promise<MasterData> {
   if (!inflight) {
     inflight = apiGet<ApiResponse<unknown>>("master-data")

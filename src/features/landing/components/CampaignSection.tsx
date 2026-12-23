@@ -13,7 +13,6 @@ import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
 
 interface CampaignSectionProps {
   query: string
-  onDonate?: (campaign: Campaign) => void
   onResetQuery: () => void
 }
 
@@ -26,7 +25,7 @@ const INITIAL_PILLS: CategoryPill[] = [{ id: 0, label: 'Semua' }]
 
 const ITEMS_PER_REQUEST = 8
 
-export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSectionProps) {
+export function CampaignSection({ query, onResetQuery }: CampaignSectionProps) {
   const [items, setItems] = useState<Campaign[]>([])
   const [loading, setLoading] = useState(true)
   const [pills, setPills] = useState<CategoryPill[]>(INITIAL_PILLS)
@@ -52,9 +51,6 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
     }
   }, [])
 
-  // Refetch daftar campaign saat kategori berubah. Percaya API saat
-  // `fromFallback` false (termasuk hasil kosong); pertahankan data saat ini
-  // bila memang memakai fallback (offline).
   useEffect(() => {
     const controller = new AbortController()
     const startedAt = Date.now()
@@ -179,7 +175,7 @@ export function CampaignSection({ query, onDonate, onResetQuery }: CampaignSecti
                   delayMs={Math.min(index * 70, 280)}
                   className="h-full"
                 >
-                  <CampaignCard campaign={campaign} onDonate={onDonate} />
+                  <CampaignCard campaign={campaign} />
                 </ScrollReveal>
               ))}
             </div>

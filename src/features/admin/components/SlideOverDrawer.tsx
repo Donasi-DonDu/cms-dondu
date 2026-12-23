@@ -17,10 +17,6 @@ interface SlideOverDrawerProps {
   children: ReactNode
 }
 
-/**
- * Panel detail geser kanan berdesain tenang (rounded-l-2xl, hairline border)
- * dengan tombol Escape dan navigasi antrean Sebelumnya/Berikutnya.
- */
 export function SlideOverDrawer({
   isOpen,
   onClose,

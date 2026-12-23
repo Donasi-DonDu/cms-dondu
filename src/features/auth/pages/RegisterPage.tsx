@@ -24,10 +24,6 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  /**
-   * Rute asal yang dibawa beranda saat pengguna datang dari halaman yang
-   * sesinya berakhir; diteruskan ke `/login` setelah registrasi selesai.
-   */
   const { from: rawFrom } = (location.state ?? {}) as { from?: unknown };
   const returnTo =
     typeof rawFrom === "string" &&

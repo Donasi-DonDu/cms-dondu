@@ -1,6 +1,3 @@
-/**
- * Placeholder skeleton untuk `CampaignCard` saat data campaign sedang dimuat dari API.
- */
 export function CampaignCardSkeleton() {
   return (
     <article

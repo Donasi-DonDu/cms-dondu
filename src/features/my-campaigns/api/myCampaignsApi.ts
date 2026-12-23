@@ -148,7 +148,6 @@ function toCampaign(raw: Record<string, unknown>): MyCampaign {
   };
 }
 
-/** Daftar campaign milik sendiri — `GET /api/my-campaigns`. */
 export async function getMyCampaigns(params?: {
   page?: number;
   perPage?: number;
@@ -184,7 +183,6 @@ export async function getMyCampaigns(params?: {
   }
 }
 
-/** Detail campaign milik sendiri — `GET /api/my-campaigns/{id}`. */
 export async function getMyCampaign(id: number): Promise<MyCampaign> {
   const payload = await apiGet<unknown>(`my-campaigns/${id}`);
   const data = unwrap(payload);
@@ -192,7 +190,6 @@ export async function getMyCampaign(id: number): Promise<MyCampaign> {
   return toCampaign(data);
 }
 
-/** Buat campaign — `POST /api/my-campaigns`. */
 export async function createMyCampaign(
   input: MyCampaignInput,
 ): Promise<MyCampaign> {
@@ -210,7 +207,6 @@ export async function createMyCampaign(
   return toCampaign(data);
 }
 
-/** Ubah campaign — `PUT /api/my-campaigns/{id}`. */
 export async function updateMyCampaign(
   id: number,
   input: MyCampaignInput,
@@ -229,12 +225,10 @@ export async function updateMyCampaign(
   return toCampaign(data);
 }
 
-/** Hapus campaign — `DELETE /api/my-campaigns/{id}`. */
 export async function deleteMyCampaign(id: number): Promise<void> {
   await apiDelete<unknown>(`my-campaigns/${id}`);
 }
 
-/** Preview campaign — `GET /api/my-campaigns/{id}/preview`. */
 export async function previewMyCampaign(id: number): Promise<MyCampaign> {
   const payload = await apiGet<unknown>(`my-campaigns/${id}/preview`);
   const data = unwrap(payload);
@@ -242,7 +236,6 @@ export async function previewMyCampaign(id: number): Promise<MyCampaign> {
   return toCampaign(data);
 }
 
-/** Ajukan campaign ke review — `POST /api/my-campaigns/{id}/submit`. */
 export async function submitMyCampaign(id: number): Promise<MyCampaign> {
   const payload = await apiPost<unknown>(`my-campaigns/${id}/submit`, {});
   const data = unwrap(payload);
@@ -250,7 +243,6 @@ export async function submitMyCampaign(id: number): Promise<MyCampaign> {
   return toCampaign(data);
 }
 
-/** Label status campaign untuk ditampilkan ke pengguna. */
 export function myCampaignStatusLabel(status: string): string {
   switch (status) {
     case "draft":

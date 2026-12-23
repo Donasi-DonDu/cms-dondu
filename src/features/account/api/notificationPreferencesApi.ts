@@ -6,7 +6,6 @@ import {
   type ApiResponse,
 } from "@/shared/lib/api-client";
 
-/** 10 preferensi notifikasi sesuai `GET /api/profile/notification-preferences`. */
 export interface NotificationPreferences {
   fundraiser_status_changes: boolean;
   fundraiser_revision_requests: boolean;
@@ -47,11 +46,6 @@ function normalize(raw: unknown): NotificationPreferences {
   return result;
 }
 
-/**
- * Mengambil preferensi notifikasi pengguna.
- * Melempar ApiError saat tanpa token/server terjangkau agar pemanggil memakai
- * default lokal.
- */
 export async function getNotificationPreferences(): Promise<NotificationPreferences> {
   const token = getAuthToken();
   if (!token) throw new ApiError("Belum masuk.", 401);
@@ -63,10 +57,6 @@ export async function getNotificationPreferences(): Promise<NotificationPreferen
   return normalize(payload?.data);
 }
 
-/**
- * Memperbarui preferensi (partial merge — hanya kirim yang berubah).
- * Mengembalikan seluruh 10 preferensi terbaru dari server.
- */
 export async function updateNotificationPreferences(
   patch: Partial<NotificationPreferences>,
 ): Promise<NotificationPreferences> {

@@ -42,7 +42,6 @@ export interface ProfileData {
 export interface UpdateProfilePayload {
   name?: string;
   phone?: string;
-  address?: string;
 }
 
 export interface UpdateBankAccountPayload {
@@ -109,10 +108,6 @@ function toProfile(raw: Record<string, unknown>): ProfileData {
   };
 }
 
-/**
- * Mengambil profil pengguna dari `GET /api/profile`.
- * Melempar ApiError (401/404/offline) agar pemanggil bisa pakai fallback lokal.
- */
 export async function getProfile(): Promise<ProfileData> {
   const token = getAuthToken();
   if (!token) throw new ApiError("Belum masuk.", 401);
@@ -127,10 +122,6 @@ export async function getProfile(): Promise<ProfileData> {
   return toProfile(data);
 }
 
-/**
- * Memperbarui profil (`PUT /api/profile`, field opsional) lalu menyinkronkan
- * nama/telepon di localStorage agar navbar ikut terbaru.
- */
 export async function updateProfile(
   body: UpdateProfilePayload,
 ): Promise<ProfileData> {
@@ -166,9 +157,6 @@ export async function updateProfile(
   return profile;
 }
 
-/**
- * Mengubah rekening bank utama fundraiser terverifikasi (`PUT /api/profile/bank-account`).
- */
 export async function updateProfileBankAccount(
   body: UpdateBankAccountPayload,
 ): Promise<BankAccountInfo> {
@@ -189,9 +177,6 @@ export async function updateProfileBankAccount(
   return bankAccount;
 }
 
-/**
- * Menghapus akun pengguna secara permanen (`DELETE /api/profile`).
- */
 export async function deleteProfile(body: DeleteAccountPayload): Promise<void> {
   const token = getAuthToken();
   if (!token) throw new ApiError("Belum masuk.", 401);

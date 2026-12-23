@@ -47,7 +47,6 @@ function toNumber(value: unknown, fallback = 0): number {
   return fallback;
 }
 
-/** `progress_percentage` backend bila tersedia (number/string valid); `undefined` bila tidak ada. */
 function toOptionalNumber(value: unknown): number | undefined {
   if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
   if (typeof value === "string" && value.trim()) {
@@ -170,10 +169,6 @@ function emptyCampaignsResult(
   };
 }
 
-/**
- * Mengambil daftar campaign aktif dari endpoint publik `GET /api/campaigns`.
- * Menggunakan fallback ke data katalog lokal apabila API belum terjangkau di lingkungan lokal.
- */
 export async function searchCampaigns({
   search = "",
   categoryId,
@@ -244,10 +239,6 @@ export async function searchCampaigns({
   }
 }
 
-/**
- * Mengambil detail satu campaign publik dari `GET /api/campaigns/{id}`.
- * Mengembalikan `null` bila gagal atau tidak ditemukan.
- */
 export async function fetchCampaignById(
   id: string,
   signal?: AbortSignal,

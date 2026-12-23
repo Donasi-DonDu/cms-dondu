@@ -1,5 +1,7 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
 import {
+  ApiError,
+  apiFetch,
   apiPost,
   buildUrl,
   getDefaultApiHeaders,
@@ -55,7 +57,6 @@ export interface CreateMoneyDonationResult {
   transactionCode: string;
   paymentCode: string;
   paymentUrl?: string;
-  /** URL gambar QRIS asli (jika backend/midtrans mengembalikan `qr_code`/`payment_qr_code`). */
   qrCode?: string;
   paymentMethod: string;
   paymentStatus: string;
@@ -127,9 +128,6 @@ function unwrapData<T>(payload: ApiResponse<T> | T): T {
   return payload as T;
 }
 
-/**
- * Mengambil daftar kategori barang dari endpoint publik `GET /api/master-data`.
- */
 export async function fetchMasterItemCategories(
   signal?: AbortSignal,
 ): Promise<MasterItemCategory[]> {
@@ -163,10 +161,6 @@ export async function fetchMasterItemCategories(
     }));
 }
 
-/**
- * Mengambil kebutuhan barang (`item_requirements`) dan lokasi penyerahan (`dropoff_locations`)
- * dari endpoint publik `GET /api/campaigns/{id}`.
- */
 export async function fetchCampaignDonationMeta(
   campaignId?: string,
   signal?: AbortSignal,
@@ -290,9 +284,6 @@ function mapMoneyDonationData(
   };
 }
 
-/**
- * Mengirim transaksi donasi uang ke `POST /api/money-donations`.
- */
 export async function createMoneyDonation(
   payload: CreateMoneyDonationPayload,
 ): Promise<CreateMoneyDonationResult> {
@@ -323,9 +314,6 @@ export async function createMoneyDonation(
   return mapMoneyDonationData(data, normalizedMethod, payload.amount);
 }
 
-/**
- * Mengambil status & detail transaksi donasi uang dari `GET /api/money-donations/{id}`.
- */
 export async function fetchMoneyDonationDetail(
   donationId: number | string,
   signal?: AbortSignal,
@@ -335,16 +323,20 @@ export async function fetchMoneyDonationDetail(
     throw new Error("Token autentikasi tidak ditemukan.");
   }
 
-  const res = await fetch(buildUrl(`/money-donations/${donationId}`), {
-    method: "GET",
-    headers: getDefaultApiHeaders({
-      Authorization: `Bearer ${token}`,
-    }),
-    signal,
-  });
+  const res = await apiFetch(
+    `/money-donations/${donationId}`,
+    {
+      method: "GET",
+      signal,
+    },
+    { token },
+  );
 
   if (!res.ok) {
-    throw new Error(`Gagal memeriksa status pembayaran (${res.status}).`);
+    throw new ApiError(
+      `Gagal memeriksa status pembayaran (${res.status}).`,
+      res.status,
+    );
   }
 
   const response = (await res.json()) as
@@ -359,13 +351,14 @@ async function uploadDonationItemImage(file: File, token: string): Promise<strin
   formData.append("file", file);
   formData.append("type", "item_image");
 
-  const response = await fetch(buildUrl("/uploads"), {
-    method: "POST",
-    headers: getDefaultApiHeaders({
-      Authorization: `Bearer ${token}`,
-    }),
-    body: formData,
-  });
+  const response = await apiFetch(
+    "/uploads",
+    {
+      method: "POST",
+      body: formData,
+    },
+    { token },
+  );
 
   if (!response.ok) {
     throw new Error(`Gagal mengunggah foto barang (${response.status}).`);
@@ -411,10 +404,6 @@ function formatDropoffSchedule(rawDateTime?: string): string | undefined {
   return rawDateTime.trim().replace("T", " ").slice(0, 16);
 }
 
-/**
- * Mengunggah foto barang (jika ada) via `POST /api/uploads` (`type=item_image`)
- * lalu mengirim detail donasi barang ke `POST /api/item-donations`.
- */
 export async function createItemDonation(
   payload: CreateItemDonationPayload,
 ): Promise<CreateItemDonationResult> {
@@ -485,9 +474,6 @@ export async function createItemDonation(
   };
 }
 
-/**
- * Mengambil detail donasi barang terbaru dari `GET /api/item-donations/{id}` (Tahap 4).
- */
 export async function fetchItemDonationDetail(
   donationId: number | string,
   signal?: AbortSignal,
@@ -497,13 +483,14 @@ export async function fetchItemDonationDetail(
     throw new Error("Token autentikasi tidak ditemukan.");
   }
 
-  const res = await fetch(buildUrl(`/item-donations/${donationId}`), {
-    method: "GET",
-    headers: getDefaultApiHeaders({
-      Authorization: `Bearer ${token}`,
-    }),
-    signal,
-  });
+  const res = await apiFetch(
+    `/item-donations/${donationId}`,
+    {
+      method: "GET",
+      signal,
+    },
+    { token },
+  );
 
   if (!res.ok) {
     throw new Error(`Gagal memuat detail donasi barang (${res.status}).`);

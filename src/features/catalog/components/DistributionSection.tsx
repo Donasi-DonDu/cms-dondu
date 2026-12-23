@@ -3,15 +3,11 @@ import { useEffect, useState } from "react";
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { Icon } from "@/shared/components/ui/Icon";
 import { getDisbursements } from "@/features/catalog/api/disbursementsApi";
+import { DISTRIBUTIONS } from "@/features/catalog/data/catalog";
 import type { DistributionItem } from "@/features/catalog/types";
 import { SkeletonCrossfade } from "@/shared/components/ui/SkeletonCrossfade";
 import { waitMinSkeletonDuration } from "@/shared/utils/skeletonDelay";
 
-/**
- * Seksi "Penyaluran Donasi" — latar hijau dengan carousel kartu penyaluran
- * yang melebar sampai tepi layar (mengikuti desain).
- * Data diambil dari `GET /api/disbursements`; bila gagal, memakai data lokal.
- */
 export function DistributionSection() {
   const [items, setItems] = useState<DistributionItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,10 +19,10 @@ export function DistributionSection() {
     void getDisbursements({ perPage: 8 })
       .then((result) => {
         if (cancelled) return;
-        setItems(result.fromFallback ? [] : result.items);
+        setItems(result.items.length > 0 ? result.items : DISTRIBUTIONS);
       })
       .catch(() => {
-        if (!cancelled) setItems([]);
+        if (!cancelled) setItems(DISTRIBUTIONS);
       })
       .finally(async () => {
         await waitMinSkeletonDuration(startedAt);

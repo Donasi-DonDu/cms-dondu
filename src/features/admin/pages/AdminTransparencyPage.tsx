@@ -15,10 +15,6 @@ import { formatRupiah } from '@/features/admin/utils/formatters'
 type UsageTab = 'Semua' | 'Penggunaan Dana' | 'Penyaluran Barang'
 type Section = 'laporan' | 'campaign'
 
-/**
- * Laporan dan Transparansi (PRD 4.9B): verifikasi laporan penggunaan dana dan
- * penyaluran barang, ditambah ringkasan alokasi dana per campaign untuk publikasi.
- */
 export default function AdminTransparencyPage() {
   const { usageReports, campaigns, verifyUsageReport, viewStateOverride, setViewStateOverride } =
     useAdminSimulation()

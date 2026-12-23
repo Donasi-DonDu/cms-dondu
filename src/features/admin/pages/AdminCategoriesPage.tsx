@@ -14,10 +14,6 @@ import type { GoodsCategory } from '@/features/admin/types/admin'
 type CategoryType = 'Campaign' | 'Barang'
 type TypeFilter = 'Semua' | CategoryType
 
-/**
- * Kelola Kategori (PRD 4.7): dua kelompok kategori, kategori Campaign untuk
- * penggalangan dana, dan kategori Barang untuk marketplace donasi.
- */
 export default function AdminCategoriesPage() {
   const { categories, saveCategory, deleteCategory, viewStateOverride, setViewStateOverride } =
     useAdminSimulation()

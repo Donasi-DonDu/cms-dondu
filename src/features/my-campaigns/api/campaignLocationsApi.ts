@@ -7,7 +7,6 @@ import {
 
 export interface CampaignLocation {
   id: number;
-  /** ID posko master bila terkait; null untuk lokasi kustom campaign. */
   location_id: number | null;
   name: string;
   address: string;
@@ -17,7 +16,6 @@ export interface CampaignLocation {
   pic_name: string;
   pic_phone: string;
   operational_hours: string;
-  /** Posko master tidak bisa diubah (PUT → 403) dan hanya dilepas dari campaign. */
   is_master: boolean;
 }
 
@@ -73,8 +71,6 @@ function str(value: unknown): string {
 }
 
 function toLocation(raw: Record<string, unknown>): CampaignLocation {
-  // Pivot campaign_locations membawa data posko; deteksi master via
-  // keberadaan `location_id` / flag `is_master` dari server.
   const nested = raw.location as Record<string, unknown> | undefined;
   const source =
     nested && typeof nested === "object"
@@ -115,7 +111,6 @@ function serializeCustom(input: CustomLocationInput): Record<string, unknown> {
   };
 }
 
-/** Daftar lokasi penyerahan barang campaign — `GET /api/my-campaigns/{campaign}/locations`. */
 export async function getCampaignLocations(
   campaignId: number,
 ): Promise<CampaignLocation[]> {
@@ -125,7 +120,6 @@ export async function getCampaignLocations(
   return unwrapList(payload).map(toLocation);
 }
 
-/** Tambah posko master ke campaign — `POST /api/my-campaigns/{campaign}/locations` `{ location_id }`. */
 export async function addMasterLocation(
   campaignId: number,
   locationId: number,
@@ -139,7 +133,6 @@ export async function addMasterLocation(
   return toLocation(data);
 }
 
-/** Tambah lokasi kustom campaign — `POST /api/my-campaigns/{campaign}/locations`. */
 export async function addCustomLocation(
   campaignId: number,
   input: CustomLocationInput,
@@ -153,10 +146,6 @@ export async function addCustomLocation(
   return toLocation(data);
 }
 
-/**
- * Ubah lokasi campaign — `PUT /api/my-campaigns/{campaign}/locations/{location}`.
- * Posko master menghasilkan `403` (diteruskan sebagai ApiError).
- */
 export async function updateCampaignLocation(
   campaignId: number,
   locationRowId: number,
@@ -171,10 +160,6 @@ export async function updateCampaignLocation(
   return toLocation(data);
 }
 
-/**
- * Hapus lokasi — `DELETE /api/my-campaigns/{campaign}/locations/{location}`.
- * Posko master hanya melepas relasi; lokasi kustom ikut terhapus.
- */
 export async function deleteCampaignLocation(
   campaignId: number,
   locationRowId: number,

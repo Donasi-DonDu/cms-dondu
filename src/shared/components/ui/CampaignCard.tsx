@@ -7,17 +7,15 @@ import {
   formatNumber,
   formatRupiah,
 } from '@/shared/utils/format'
-import { Button } from '@/shared/components/ui/Button'
 import { buttonClass } from '@/shared/components/ui/buttonStyles'
 import { Icon } from '@/shared/components/ui/Icon'
 import { Progress } from '@/shared/components/ui/Progress'
 
 interface CampaignCardProps {
   campaign: Campaign
-  onDonate?: (campaign: Campaign) => void
 }
 
-export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
+export function CampaignCard({ campaign }: CampaignCardProps) {
   const { isSaved: hasSaved, toggle } = useSavedCampaigns();
   const isSaved = hasSaved(campaign.id);
 
@@ -133,22 +131,12 @@ export function CampaignCard({ campaign, onDonate }: CampaignCardProps) {
         </div>
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
-          {onDonate ? (
-            <Button
-              size="md"
-              className="relative z-10"
-              onClick={() => onDonate(campaign)}
-            >
-              {donateButtonContent}
-            </Button>
-          ) : (
-            <Link
-              to={href}
-              className={buttonClass("primary", "md", "relative z-10")}
-            >
-              {donateButtonContent}
-            </Link>
-          )}
+          <Link
+            to={`${href}?donasi=1`}
+            className={buttonClass("primary", "md", "relative z-10")}
+          >
+            {donateButtonContent}
+          </Link>
 
           <Link
             to={href}

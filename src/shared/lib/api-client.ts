@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
+import type { RefreshResponse } from "@/features/auth/types";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api/";
 
@@ -18,7 +19,6 @@ export class ApiError extends Error {
   }
 }
 
-/** Konten paginasi pada `meta.pagination` (halaman berjalan berbasis server). */
 export interface ApiPagination {
   current_page: number;
   per_page: number;
@@ -26,7 +26,6 @@ export interface ApiPagination {
   last_page: number;
 }
 
-/** Bentuk sukses semua endpoint API: { meta, data, success }. */
 export interface ApiResponse<T> {
   meta: {
     code: number;
@@ -76,8 +75,6 @@ function extractPayloadFields(payload: unknown): Record<string, string[]> {
       ? (record.meta as Record<string, unknown>)
       : null;
 
-  // Backend menaruh `errors` di dalam `meta` (terverifikasi via response 422 asli);
-  // bentuk top-level tetap dibaca untuk berjaga.
   const errors = meta?.errors ?? record.errors;
 
   if (!errors || typeof errors !== "object") return {};
@@ -135,7 +132,6 @@ function normalizeApiMessage(status: number, rawMessage: string | null): string 
   }
 }
 
-/** Seragamkan pesan galat menjadi satu string untuk ditampilkan di UI. */
 export function formatError(error: unknown): string {
   if (error instanceof ApiError) {
     const fieldMessages = Object.values(error.fields).flat();
@@ -154,7 +150,6 @@ export function formatError(error: unknown): string {
   return "Terjadi kesalahan. Coba lagi.";
 }
 
-/** Ambil pesan error pertama per field dari ApiError (jika tersedia). */
 export function getApiFieldErrors(error: unknown): Record<string, string> {
   if (!(error instanceof ApiError)) return {};
 
@@ -172,12 +167,6 @@ export function buildUrl(path: string): string {
   return `${BASE_URL.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
 }
 
-/**
- * Header standar untuk seluruh panggilan API.
- * Header `ngrok-skip-browser-warning` hanya disertakan bila BASE_URL mengarah ke
- * domain ngrok, agar request GET biasa ke server produksi tidak memicu CORS preflight
- * `OPTIONS` yang tidak perlu.
- */
 export function getDefaultApiHeaders(
   extra: Record<string, string> = {},
 ): Record<string, string> {
@@ -202,19 +191,24 @@ export interface ApiRequestOptions {
 
 export type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-/** Method yang selalu membawa body JSON. */
 const BODY_METHODS: ReadonlySet<ApiMethod> = new Set([
   "POST",
   "PUT",
   "PATCH",
 ]);
 
-async function apiRequest<T>(
+interface PerformResult {
+  status: number;
+  payload: unknown;
+  error: ApiError | null;
+}
+
+async function performRequest(
   method: ApiMethod,
   path: string,
-  body?: unknown,
-  options: ApiRequestOptions = {},
-): Promise<T> {
+  body: unknown,
+  options: ApiRequestOptions,
+): Promise<PerformResult> {
   const headers = getDefaultApiHeaders(options.headers);
 
   const hasBody = BODY_METHODS.has(method) && body !== undefined;
@@ -248,22 +242,80 @@ async function apiRequest<T>(
     const rawMessage = extractPayloadMessage(payload);
     const message = normalizeApiMessage(response.status, rawMessage);
 
-    // 401 pada request ber-token: sesi kedaluwarsa / dicabut; bersihkan
-    // sesi lokal dan beri tahu lapisan aplikasi untuk kembali ke beranda.
-    if (response.status === 401 && options.token) {
-      handleSessionExpired();
-    }
-
-    throw new ApiError(message, response.status, fields);
+    return { status: response.status, payload: null, error: new ApiError(message, response.status, fields) };
   }
 
-  return payload as T;
+  return { status: response.status, payload, error: null };
 }
 
-/**
- * Bearer token sesi berjalan, dibaca dari localStorage.
- * Mengembalikan null bila pengguna belum masuk.
- */
+async function apiRequest<T>(
+  method: ApiMethod,
+  path: string,
+  body?: unknown,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  let result = await performRequest(method, path, body, options);
+
+  if (result.error && result.status === 401 && options.token && path !== "auth/refresh") {
+    const outcome = await lockedAuthRefresh();
+
+    if (outcome.ok) {
+      result = await performRequest(method, path, body, { ...options, token: outcome.token });
+    } else if (outcome.sessionExpired) {
+      handleSessionExpired();
+    }
+  }
+
+  if (result.error) {
+    throw result.error;
+  }
+
+  return result.payload as T;
+}
+
+export interface ApiFetchOptions {
+  token?: string | null;
+}
+
+export async function apiFetch(
+  path: string,
+  init: RequestInit = {},
+  options: ApiFetchOptions = {},
+): Promise<Response> {
+  const send = (token: string | null): Promise<Response> => {
+    const headers: Record<string, string> = { ...getDefaultApiHeaders() };
+
+    new Headers(init.headers ?? undefined).forEach((value, key) => {
+      headers[key] = value;
+    });
+
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    return fetch(buildUrl(path), { ...init, headers });
+  };
+
+  const token = options.token ?? null;
+  const response = await send(token);
+
+  if (response.status !== 401 || !token) {
+    return response;
+  }
+
+  const outcome = await lockedAuthRefresh();
+
+  if (outcome.ok) {
+    return send(outcome.token);
+  }
+
+  if (outcome.sessionExpired) {
+    handleSessionExpired();
+  }
+
+  return response;
+}
+
 export function getAuthToken(): string | null {
   try {
     return localStorage.getItem(STORAGE_KEYS.token);
@@ -272,46 +324,40 @@ export function getAuthToken(): string | null {
   }
 }
 
-/** Event yang di-dispatch ke lapisan aplikasi ketika sesi kedaluwarsa. */
+export function getStoredRefreshToken(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.refreshToken);
+  } catch {
+    return null;
+  }
+}
+
+export function parseExpiryMs(
+  value: string | null | undefined,
+  fallback: number,
+): number {
+  if (!value) return fallback;
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? fallback : parsed;
+}
+
 export const SESSION_EXPIRED_EVENT = "dondu:session-expired";
 
-/**
- * Event yang di-dispatch setelah sesi baru disimpan di login,
- * agar lapisan aplikasi (mis. watchdog sesi) dapat menata ulang timer-nya.
- */
 export const SESSION_RESTORED_EVENT = "dondu:session-restored";
 
-/**
- * Alasan pengalihan ke beranda karena sesi berakhir.
- *
- * Disimpan juga di modul (bukan hanya `location.state`) karena guard halaman
- * terproteksi ikut menavigasi ke beranda pada render yang sama dan bisa
- * menimpa state yang dibawa listener sesi. Banner beranda membaca nilai ini
- * lebih dulu sehingga pesannya selalu "sesi berakhir", berapa pun komponen
- * yang menang balapan.
- */
 export const SESSION_EXPIRED_NOTICE =
   "Sesi kamu sudah berakhir. Silakan masuk kembali.";
 
-/** Alasan sesi berakhir yang belum ditampilkan; null bila tidak ada. */
 let pendingSessionNotice: string | null = null;
 
-/** Membaca alasan sesi berakhir tanpa melupakannya. */
 export function peekSessionNotice(): string | null {
   return pendingSessionNotice;
 }
 
-/** Melupakan alasan sesi berakhir (sudah ditampilkan / sesi baru tersimpan). */
 export function clearSessionNotice(): void {
   pendingSessionNotice = null;
 }
 
-/**
- * Penanganan sesi kedaluwarsa: hapus token & user dari localStorage, lalu
- * dispatch {@link SESSION_EXPIRED_EVENT} agar listener aplikasi mengarahkan
- * pengguna ke halaman beranda. Aman dipanggil berulang (401 bersamaan):
- * sesi yang sudah dibersihkan tidak memicu event lagi.
- */
 export function handleSessionExpired(): void {
   try {
     if (!localStorage.getItem(STORAGE_KEYS.token)) return;
@@ -319,12 +365,142 @@ export function handleSessionExpired(): void {
     localStorage.removeItem(STORAGE_KEYS.refreshToken);
     localStorage.removeItem(STORAGE_KEYS.user);
     localStorage.removeItem(STORAGE_KEYS.tokenExpiresAt);
+    localStorage.removeItem(STORAGE_KEYS.refreshExpiresAt);
   } catch {
     // Penyimpanan tidak tersedia; tetap teruskan event ke listener.
   }
 
   pendingSessionNotice = SESSION_EXPIRED_NOTICE;
   window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
+
+type RefreshOutcome =
+  | { ok: true; token: string }
+  | { ok: false; sessionExpired: boolean };
+
+let authRefreshInFlight: Promise<RefreshOutcome> | null = null;
+
+export function lockedAuthRefresh(): Promise<RefreshOutcome> {
+  authRefreshInFlight ??= performAuthRefresh().finally(() => {
+    authRefreshInFlight = null;
+  });
+
+  return authRefreshInFlight;
+}
+
+async function performAuthRefresh(): Promise<RefreshOutcome> {
+  const sentRefreshToken = getStoredRefreshToken();
+
+  if (!sentRefreshToken) {
+    return { ok: false, sessionExpired: true };
+  }
+
+  try {
+    return await withCrossTabRefreshLock(() =>
+      exchangeRefreshToken(sentRefreshToken),
+    );
+  } catch {
+    return { ok: false, sessionExpired: false };
+  }
+}
+
+function withCrossTabRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks: LockManager | undefined = (
+    navigator as Navigator & { locks?: LockManager }
+  ).locks;
+
+  if (locks && typeof locks.request === "function") {
+    return locks.request(REFRESH_LOCK_NAME, task) as Promise<T>;
+  }
+
+  return task();
+}
+
+const REFRESH_LOCK_NAME = "dondu:auth-refresh";
+
+function readFreshAccessToken(): string | null {
+  try {
+    const token = localStorage.getItem(STORAGE_KEYS.token);
+    const rawExpiresAt = localStorage.getItem(STORAGE_KEYS.tokenExpiresAt);
+    if (!token || !rawExpiresAt) return null;
+
+    const expiresAt = Number(rawExpiresAt);
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return null;
+
+    return token;
+  } catch {
+    return null;
+  }
+}
+
+async function exchangeRefreshToken(
+  sentRefreshToken: string,
+): Promise<RefreshOutcome> {
+  const latestRefreshToken = getStoredRefreshToken();
+
+  if (latestRefreshToken && latestRefreshToken !== sentRefreshToken) {
+    const latestToken = readFreshAccessToken();
+    if (latestToken) {
+      return { ok: true, token: latestToken };
+    }
+  }
+
+  const refreshToken = latestRefreshToken ?? sentRefreshToken;
+
+  let response: Response;
+  try {
+    response = await fetch(buildUrl("auth/refresh"), {
+      method: "POST",
+      headers: getDefaultApiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+  } catch {
+    return { ok: false, sessionExpired: false };
+  }
+
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      const newerRefreshToken = getStoredRefreshToken();
+      if (newerRefreshToken && newerRefreshToken !== refreshToken) {
+        const latestToken = readFreshAccessToken();
+        if (latestToken) {
+          return { ok: true, token: latestToken };
+        }
+      }
+
+      return { ok: false, sessionExpired: true };
+    }
+
+    return { ok: false, sessionExpired: false };
+  }
+
+  const payload = (await response.json().catch(() => null)) as RefreshResponse | null;
+  const data = payload?.data;
+
+  if (!data?.token || !data.refresh_token) {
+    return { ok: false, sessionExpired: false };
+  }
+
+  try {
+    const tokenFallback = Date.now() + 60 * 60 * 1000;
+    const refreshFallback = Date.now() + 14 * 24 * 60 * 60 * 1000;
+    localStorage.setItem(STORAGE_KEYS.token, data.token);
+    localStorage.setItem(STORAGE_KEYS.refreshToken, data.refresh_token);
+    localStorage.setItem(
+      STORAGE_KEYS.tokenExpiresAt,
+      String(parseExpiryMs(data.expires_at, tokenFallback)),
+    );
+    localStorage.setItem(
+      STORAGE_KEYS.refreshExpiresAt,
+      String(parseExpiryMs(data.refresh_expires_at, refreshFallback)),
+    );
+  } catch {
+  }
+
+  // Sesi baru tersimpan: watchdog & tab lain menata ulang timer-nya.
+  window.dispatchEvent(new Event(SESSION_RESTORED_EVENT));
+
+  return { ok: true, token: data.token };
 }
 
 export function apiGet<T>(

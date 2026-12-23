@@ -35,7 +35,6 @@ export interface CreatePasswordData {
   confirmPassword: string;
 }
 
-/** Data pengguna pada respons login (username bisa null). */
 export interface AuthUser {
   id: number;
   username?: string | null;
@@ -45,7 +44,6 @@ export interface AuthUser {
   is_fundraiser: boolean;
 }
 
-/** Data pengguna pada respons registrasi (belum ada token). */
 export interface RegisteredUser {
   id: number;
   name: string;
@@ -54,7 +52,12 @@ export interface RegisteredUser {
   role: string;
 }
 
-/** Pasangan token yang dikembalikan `POST /login` dan Google exchange. */
+export interface AuthTokenMeta {
+  expires_at: string;
+  refresh_token: string;
+  refresh_expires_at: string;
+}
+
 export interface TokenPair {
   token: string;
   expires_at?: string;
@@ -66,7 +69,6 @@ export interface TokenPair {
 
 export type LoginResponse = ApiResponse<AuthUser & TokenPair>;
 
-/** Respons user lama pada POST /api/auth/google/exchange atau /complete-registration. */
 export type GoogleExchangeAuthenticatedData = AuthUser &
   TokenPair & {
     fundraiser_status?: string;
@@ -74,7 +76,6 @@ export type GoogleExchangeAuthenticatedData = AuthUser &
     requires_registration?: false;
   };
 
-/** Respons user baru pada POST /api/auth/google/exchange yang perlu melengkapi data diri. */
 export interface GoogleExchangeRegistrationData {
   requires_registration: true;
   registration_token: string;
@@ -86,19 +87,18 @@ export type GoogleExchangeData =
   | GoogleExchangeAuthenticatedData
   | GoogleExchangeRegistrationData;
 
-/** Respons POST /api/auth/google/exchange. */
 export type GoogleExchangeResponse = ApiResponse<GoogleExchangeData>;
 
-/** Payload POST /api/auth/google/complete-registration. */
 export interface GoogleCompleteRegistrationData {
   registration_token: string;
   name: string;
   phone: string;
 }
 
-/** Respons POST /api/auth/google/complete-registration. */
 export type GoogleCompleteRegistrationResponse =
   ApiResponse<GoogleExchangeAuthenticatedData>;
+
+export type RefreshResponse = ApiResponse<{ token: string } & AuthTokenMeta>;
 export type LogoutResponse = ApiResponse<null>;
 export type RegisterResponse = ApiResponse<RegisteredUser>;
 

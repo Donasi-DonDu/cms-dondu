@@ -1,4 +1,3 @@
-/** Logo bunga/hati resmi DonDu dari `index.html`, dengan gaya presisi Admin. */
 export function AdminLogo({
   compact = false,
   onDark = false,

@@ -1,10 +1,9 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
 import {
   ApiError,
+  apiFetch,
   apiGet,
   apiPost,
-  buildUrl,
-  getDefaultApiHeaders,
   type ApiResponse,
 } from "@/shared/lib/api-client";
 import type {
@@ -127,16 +126,11 @@ function normalizeRemoteStatus(
   return null;
 }
 
-/** Ambil string non-kosong dari nilai server, atau `undefined`. */
 function toStringValue(value: unknown): string | undefined {
   if (typeof value === "string" && value.trim()) return value.trim();
   return undefined;
 }
 
-/**
- * Mengambil status verifikasi penggalang dana dari localStorage dan/atau backend.
- * Jatuh kembali secara aman ke localStorage atau status `"none"` saat offline/401/404.
- */
 export async function getFundraiserVerificationStatus(): Promise<FundraiserSubmissionSummary> {
   const localSummary = readStoredSubmission();
   const token = getAuthToken();
@@ -194,10 +188,13 @@ export async function getFundraiserVerificationStatus(): Promise<FundraiserSubmi
           application.fundraiser_status,
       };
 
+      const normalizedRemoteStatus = normalizeRemoteStatus(merged.status);
+      // Endpoint /me bisa masih mengembalikan "none" tepat setelah submit;
+      // pertahankan status lokal yang sudah tersimpan agar halaman status tampil.
       const remoteStatus =
-        normalizeRemoteStatus(merged.status) ??
-        localSummary?.status ??
-        "none";
+        normalizedRemoteStatus && normalizedRemoteStatus !== "none"
+          ? normalizedRemoteStatus
+          : (localSummary?.status ?? normalizedRemoteStatus ?? "none");
 
       const remoteTimestamp =
         merged.submitted_at ?? merged.created_at ?? payload.submitted_at;
@@ -245,14 +242,6 @@ export async function getFundraiserVerificationStatus(): Promise<FundraiserSubmi
   return localSummary ?? DEFAULT_SUBMISSION_SUMMARY;
 }
 
-/**
- * Mengirim pengajuan verifikasi penggalang dana ke backend (jika token tersedia)
- * dan selalu menyimpan ringkasan status `pending` ke localStorage.
- *
- * Urutan: KYC otomatis multipart (`/fundraiser-verifications`) dulu;
- * bila jaringan gagal, jatuh ke jalur legacy (`/uploads` + `/fundraiser-verification`).
- * Galat 422 KYC diteruskan ke pemanggil agar pesan per-field tampil.
- */
 export async function submitFundraiserVerification(
   state: FundraiserWizardState,
 ): Promise<FundraiserSubmissionSummary> {
@@ -317,13 +306,14 @@ export async function submitFundraiserVerification(
         formData.append("file", state.ktpFile);
         formData.append("type", "ktp");
 
-        const uploadResponse = await fetch(buildUrl("/uploads"), {
-          method: "POST",
-          headers: getDefaultApiHeaders({
-            Authorization: `Bearer ${token}`,
-          }),
-          body: formData,
-        });
+        const uploadResponse = await apiFetch(
+          "/uploads",
+          {
+            method: "POST",
+            body: formData,
+          },
+          { token },
+        );
 
         if (uploadResponse.ok) {
           const uploadPayload = (await uploadResponse
@@ -363,7 +353,6 @@ export async function submitFundraiserVerification(
   return summary;
 }
 
-/** Menghapus status pengajuan penggalang dana yang tersimpan di localStorage. */
 export function resetLocalFundraiserSubmission(): void {
   try {
     localStorage.removeItem(FUNDRAISER_SUBMISSION_STORAGE_KEY);
@@ -374,7 +363,6 @@ export function resetLocalFundraiserSubmission(): void {
 
 // ── OTP email penggalang dana ──
 
-/** Mengirim kode OTP verifikasi email ke alamat yang dituju. */
 export async function sendFundraiserOtp(email: string): Promise<void> {
   await apiPost<ApiResponse<unknown> | unknown>(
     "/fundraiser-verification/send-otp",
@@ -383,7 +371,6 @@ export async function sendFundraiserOtp(email: string): Promise<void> {
   );
 }
 
-/** Mengirim ulang kode OTP (dipanggil setelah cooldown). */
 export async function resendFundraiserOtp(email: string): Promise<void> {
   await apiPost<ApiResponse<unknown> | unknown>(
     "/fundraiser-verification/resend-otp",
@@ -392,10 +379,6 @@ export async function resendFundraiserOtp(email: string): Promise<void> {
   );
 }
 
-/**
- * Memverifikasi kode OTP 6 digit. Mengembalikan `verification_token`
- * bila backend memberikannya; melempar `ApiError` (termasuk 422) saat gagal.
- */
 export async function verifyFundraiserOtp(
   email: string,
   otp: string,
@@ -425,7 +408,6 @@ export async function verifyFundraiserOtp(
 
 // ── Submit KYC automated (multipart) ──
 
-/** Mengubah data URL (hasil kamera) menjadi `File` untuk unggahan multipart. */
 export async function dataUrlToFile(
   dataUrl: string,
   fileName: string,
@@ -448,11 +430,6 @@ export interface AutomatedKycPayload {
   selfieFile: File;
 }
 
-/**
- * Mengirim verifikasi KYC otomatis ke `POST /fundraiser-verifications`
- * (multipart: `full_name`, `nik`, `ktp_image`, `selfie_image`).
- * 422 dilempar sebagai `ApiError` berisi pesan per-field dari `meta.errors`.
- */
 export async function submitAutomatedKyc(
   payload: AutomatedKycPayload,
 ): Promise<void> {
@@ -462,13 +439,14 @@ export async function submitAutomatedKyc(
   formData.append("ktp_image", payload.ktpFile);
   formData.append("selfie_image", payload.selfieFile);
 
-  const response = await fetch(buildUrl("/fundraiser-verifications"), {
-    method: "POST",
-    headers: getDefaultApiHeaders(
-      getAuthToken() ? { Authorization: `Bearer ${getAuthToken()}` } : {},
-    ),
-    body: formData,
-  });
+  const response = await apiFetch(
+    "/fundraiser-verifications",
+    {
+      method: "POST",
+      body: formData,
+    },
+    { token: getAuthToken() },
+  );
 
   if (response.ok) return;
 

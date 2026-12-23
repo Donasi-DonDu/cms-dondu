@@ -3,7 +3,6 @@ import type { ReactElement } from "react";
 import qrcode from "qrcode-generator";
 
 interface QrCodeSvgProps {
-  /** Teks/payload yang akan di-encode menjadi QR (URL pembayaran, string EMVCo, dll). */
   text: string;
   className?: string;
 }

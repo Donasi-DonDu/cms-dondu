@@ -10,10 +10,6 @@ interface CampaignCarouselProps {
 const AUTOPLAY_MS = 4200
 const GAP = 20
 
-/**
- * Galeri kampanye dengan peek effect (kartu tetangga terlihat sebagian),
- * autoplay mulus, dan loop tanpa jeda memakai duplikasi slide.
- */
 export function CampaignCarousel({ items }: CampaignCarouselProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
@@ -92,8 +88,6 @@ export function CampaignCarousel({ items }: CampaignCarouselProps) {
     setIndex(((target % total) + total) % total)
   }, [total])
 
-  // Mundur dari slide pertama: lompat (tanpa animasi) ke klon pertama lalu geser
-  // satu langkah ke slide terakhir, supaya tidak menyapu seluruh track.
   const goPrev = useCallback(() => {
     if (index > 0) {
       setAnimate(true)

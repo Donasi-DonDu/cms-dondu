@@ -1,12 +1,10 @@
-import type { AuthMode } from '@/shared/types'
+import { useNavigate } from 'react-router-dom'
+
 import { Button } from '@/shared/components/ui/Button'
 import { ScrollReveal } from '@/shared/components/ui/ScrollReveal'
 
-interface CTASectionProps {
-  onOpenAuth: (mode: AuthMode) => void
-}
-
-export function CTASection({ onOpenAuth }: CTASectionProps) {
+export function CTASection() {
+  const navigate = useNavigate()
   return (
     <section className="bg-[linear-gradient(to_bottom,transparent_60%,#dcece6)] pb-16 sm:pb-20">
       <div className="container-x">
@@ -26,7 +24,7 @@ export function CTASection({ onOpenAuth }: CTASectionProps) {
             <Button
               variant="white"
               size="lg"
-              onClick={() => onOpenAuth('register')}
+              onClick={() => navigate('/pengajuan-penggalang-dana')}
               className="group w-fit shrink-0 cursor-pointer px-6 py-3.5 text-brand-600 transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
             >
               <img

@@ -6,7 +6,6 @@ import DonationModal from "@/shared/components/donation/DonationModal";
 import { DonasiUangModal } from "@/shared/components/donation/DonasiUang/DonasiUangModal";
 import { DonasiBarangModal } from "@/shared/components/donation/DonasiBarang/DonasiBarangModal";
 
-/** Data minimum yang dibutuhkan alur donasi (judul campaign untuk modal Donasi Uang). */
 export interface DonationTarget {
   id?: string;
   title: string;

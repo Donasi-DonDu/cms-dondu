@@ -2,7 +2,6 @@ import type {
   CategoryDef,
   CategoryId,
   FieldDef,
-  HandoverLocation,
   Step,
   StepTitle,
   TimelineStep,
@@ -34,7 +33,6 @@ export const CATEGORIES: CategoryDef[] = [
   { id: "lainnya", label: "Lainnya", description: "Barang lain sesuai kebutuhan campaign.", example: "Pastikan barang diterima oleh campaign.", rules: ["Kondisi baik dan layak digunakan."] },
 ];
 
-/** Daftar field tiap kategori — kategori tertentu punya tambahan tanggal kadaluwarsa. */
 export const CATEGORY_FIELDS: Record<CategoryId, FieldDef[]> = {
   pakaian: [
     {
@@ -335,38 +333,6 @@ export const CATEGORY_FIELDS: Record<CategoryId, FieldDef[]> = {
   ],
 };
 
-/** Data lokasi penyerahan dijalankan lokal di modal agar `shared` tidak mengimpor `features`. */
-export const HANDOVER_LOCATIONS: HandoverLocation[] = [
-  {
-    id: "posko-1",
-    name: "Posko Karthula - Probolinggo",
-    address: "Jl. Raya Panglima Sudirman",
-    time: "08.00 - 17.00 WIB",
-    distance: "± 1,8 km",
-  },
-  {
-    id: "posko-2",
-    name: "Posko Karthula - Probolinggo",
-    address: "Jl. Raya Panglima Sudirman",
-    time: "08.00 - 17.00 WIB",
-    distance: "± 1,8 km",
-  },
-  {
-    id: "posko-3",
-    name: "Posko Karthula - Probolinggo",
-    address: "Jl. Raya Panglima Sudirman",
-    time: "08.00 - 17.00 WIB",
-    distance: "± 1,8 km",
-  },
-  {
-    id: "posko-4",
-    name: "Posko Karthula - Probolinggo",
-    address: "Jl. Raya Panglima Sudirman",
-    time: "08.00 - 17.00 WIB",
-    distance: "± 1,8 km",
-  },
-];
-
 export const STEP_TITLES: Record<Step, StepTitle> = {
   1: {
     title: "Donasi Barang",
@@ -386,7 +352,6 @@ export const STEP_TITLES: Record<Step, StepTitle> = {
   },
 };
 
-/** Urutan status penyerahan pada langkah sukses — waktu & status aktif diisi saat render. */
 export const TIMELINE_STEPS: TimelineStep[] = [
   {
     title: "Menunggu Penyerahan",

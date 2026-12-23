@@ -1,7 +1,3 @@
-/**
- * Konten Syarat dan Ketentuan Dondu.
- * Teks diambil dari desain Dondu 1 (screen "S&K").
- */
 export interface LegalSection {
   title: string;
   body: string;

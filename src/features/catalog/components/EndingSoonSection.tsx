@@ -9,18 +9,8 @@ import { SkeletonCrossfade } from "@/shared/components/ui/SkeletonCrossfade";
 import { waitMinSkeletonDuration } from "@/shared/utils/skeletonDelay";
 import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
 import type { CatalogItem } from "@/features/catalog/types";
-import type { Campaign } from "@/shared/types";
 
-interface EndingSoonSectionProps {
-  onDonate?: (campaign: Campaign) => void;
-}
-
-/**
- * Seksi "Segera Berakhir": campaign dengan batas waktu terdekat.
- * Data diawali statis (ENDING_SOON) lalu diganti hasil `GET /api/campaigns`
- * (diurutkan sisa hari terkecil) bila API terjangkau.
- */
-export function EndingSoonSection({ onDonate }: EndingSoonSectionProps) {
+export function EndingSoonSection() {
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -104,7 +94,7 @@ export function EndingSoonSection({ onDonate }: EndingSoonSectionProps) {
           <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
             {items.map((campaign, index) => (
               <ScrollReveal key={campaign.id} direction="scale" delayMs={index * 100}>
-                <CampaignCard campaign={campaign} onDonate={onDonate} />
+                <CampaignCard campaign={campaign} />
               </ScrollReveal>
             ))}
           </div>

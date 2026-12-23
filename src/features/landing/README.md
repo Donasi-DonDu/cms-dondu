@@ -40,10 +40,14 @@ karena juga dikonsumsi `features/catalog` dan `SiteFooter`.
 
 ## Navigasi & autentikasi
 
-Landing **tidak** memiliki modal auth sendiri. `Navbar` dan `CTASection` memanggil
+Landing **tidak** memiliki modal auth sendiri. `Navbar` memanggil
 `openAuth('login' | 'register')`, yang di `LandingPage` diteruskan ke rute
 `/login` atau `/register`. Navbar global (`src/app/layouts/SiteNavbar`) sudah
 menautkan *Masuk* / *Daftar* ke rute yang sama.
+
+Tombol "Mulai Galang Dana" pada `CTASection` tidak lagi membuka auth: ia
+langsung menavigasi ke rute `/pengajuan-penggalang-dana` (halaman pengajuan
+menjadi penggalang donasi).
 
 Tombol "Donasi Sekarang" pada card kampanye berbeda: ia memakai
 `useDonationFlow` (`src/shared/hooks/`), sehingga belum login akan menampilkan

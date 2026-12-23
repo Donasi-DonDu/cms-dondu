@@ -8,19 +8,15 @@ import { persistAuthSession } from "@/shared/lib/auth";
 
 import "@/features/auth/styles/auth.css";
 
-/** Pesan galat khusus tukar kode: kode expired (60 dtk), sudah terpakai, atau tidak valid. */
 const EXCHANGE_CODE_INVALID_MESSAGE =
   "Kode autentikasi Google tidak valid atau sudah kedaluwarsa. Silakan masuk ulang dengan Google.";
 
-/** Pesan bila URL callback tidak membawa `code` sama sekali. */
 const NO_CODE_MESSAGE =
   "Tautan masuk tidak lengkap atau sudah kedaluwarsa. Silakan coba lagi.";
 
-/** Pesan umum untuk kode galat Google yang tidak terpetakan. */
 const GOOGLE_ERROR_FALLBACK_MESSAGE =
   "Autentikasi Google gagal. Silakan coba lagi.";
 
-/** Pesan ramah per kode galat `?error=` dari Google/backend. */
 const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
   account_inactive:
     "Akun kamu tidak aktif. Hubungi admin untuk mengaktifkan kembali akunmu.",
@@ -47,8 +43,6 @@ export default function GoogleCallbackPage() {
   const errorDescription = searchParams.get("error_description");
   const code = searchParams.get("code");
 
-  // Galat dari Google/backend sebelum kode terbit (mis. access_denied) atau kode tidak ada.
-  // Prioritas pesan: kode error terpetakan > error_description > pesan umum.
   const urlError =
     errorCode || errorDescription
       ? (errorCode ? GOOGLE_ERROR_MESSAGES[errorCode] : undefined) ||
@@ -60,8 +54,6 @@ export default function GoogleCallbackPage() {
 
   const error = urlError ?? exchangeError;
 
-  // Kode callback bersifat sekali pakai: cegah pertukaran ganda
-  // (React StrictMode menjalankan effect dua kali di lingkungan development).
   const exchangingRef = useRef(false);
 
   useEffect(() => {
@@ -70,8 +62,6 @@ export default function GoogleCallbackPage() {
 
     exchangingRef.current = true;
 
-    // Tukar kode sekali pakai menjadi token secara langsung
-    // (kode hanya berlaku 60 detik dan sekali pakai).
     exchangeGoogleCode(code)
       .then((response) => {
         const data = response.data;
@@ -100,22 +90,21 @@ export default function GoogleCallbackPage() {
             role: data.role,
             is_fundraiser: data.is_fundraiser,
           },
-          data.refresh_token,
+          {
+            expires_at: data.expires_at,
+            refresh_token: data.refresh_token,
+            refresh_expires_at: data.refresh_expires_at,
+          },
         );
 
         // Selaras dengan form login biasa: akun admin menuju dashboard Admin.
         navigate(data.role === "admin" ? "/admin" : "/", { replace: true });
       })
       .catch((err: unknown) => {
-        // Gagal koneksi (status 0) atau galat server: pesan sudah dinormalisasi
-        // di api-client, tampilkan apa adanya.
         if (err instanceof ApiError && (err.status === 0 || err.status >= 500)) {
           setExchangeError(formatError(err));
           return;
         }
-        // 4xx: kode sudah terpakai/kedaluwarsa/ditolak (401, 422).
-        // formatError tidak dipakai karena pesan 401 dinormalisasi menjadi
-        // teks kata sandi salah yang menyesatkan di konteks OAuth.
         setExchangeError(EXCHANGE_CODE_INVALID_MESSAGE);
       });
   }, [urlError, code, navigate]);

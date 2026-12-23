@@ -34,7 +34,6 @@ const CATEGORY_TARGETS: Record<AdminNotificationCategory, string> = {
   Sistem: 'Sistem',
 }
 
-/** Notifikasi Admin (PRD 4.12): daftar peringatan aktivitas yang perlu tindak lanjut. */
 export default function AdminNotificationsPage() {
   const navigate = useNavigate()
   const {

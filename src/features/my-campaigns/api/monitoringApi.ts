@@ -1,10 +1,9 @@
 import {
+  apiFetch,
   apiGet,
   apiPost,
   apiPut,
-  buildUrl,
   getAuthToken,
-  getDefaultApiHeaders,
 } from "@/shared/lib/api-client";
 
 export interface CampaignDonationRow {
@@ -114,11 +113,6 @@ function unwrap(payload: unknown): Record<string, unknown> | null {
   return payload as Record<string, unknown>;
 }
 
-/**
- * Monitoring campaign: daftar donasi masuk + alokasi barang —
- * `GET /api/fundraiser/campaigns/{id}/donations`.
- * Bentuk respons fleksibel (donations/allocations di level mana pun).
- */
 export async function getCampaignDonations(
   campaignId: number,
 ): Promise<CampaignDonationsResult> {
@@ -215,14 +209,12 @@ export async function getCampaignDonations(
   }
 }
 
-/** Konfirmasi penerimaan barang — `PUT /api/fundraiser/item-allocations/{id}/receive`. */
 export async function receiveItemAllocation(
   allocationId: number,
 ): Promise<void> {
   await apiPut<unknown>(`fundraiser/item-allocations/${allocationId}/receive`, {});
 }
 
-/** Transisi status alokasi (`received → in_distribution → distributed`) — `PUT /api/fundraiser/item-allocations/{id}/status`. */
 export async function setItemAllocationStatus(
   allocationId: number,
   status: AllocationStatus,
@@ -232,7 +224,6 @@ export async function setItemAllocationStatus(
   });
 }
 
-/** Daftar pencairan dana milik sendiri — `GET /api/fundraiser/withdrawals`. */
 export async function getWithdrawals(): Promise<WithdrawalRow[]> {
   const payload = await apiGet<unknown>("fundraiser/withdrawals");
   const data = unwrap(payload);
@@ -253,7 +244,6 @@ export async function getWithdrawals(): Promise<WithdrawalRow[]> {
   });
 }
 
-/** Ajukan pencairan dana — `POST /api/fundraiser/withdrawals` (`available_balance` atomik, 422 bila kurang). */
 export async function createWithdrawal(
   input: WithdrawalInput,
 ): Promise<void> {
@@ -267,7 +257,6 @@ export async function createWithdrawal(
   });
 }
 
-/** Daftar laporan penggunaan — `GET /api/fundraiser/campaigns/{id}/usage-reports`. */
 export async function getUsageReports(
   campaignId: number,
 ): Promise<UsageReportRow[]> {
@@ -290,11 +279,6 @@ export async function getUsageReports(
   }));
 }
 
-/**
- * Unggah laporan penggunaan — `POST /api/fundraiser/campaigns/{id}/usage-reports`.
- * Bukti diunggah dulu ke `POST /uploads` (type `usage_report`), path-nya
- * dikirim bersama field laporan.
- */
 export async function createUsageReport(
   campaignId: number,
   input: UsageReportInput,
@@ -307,13 +291,14 @@ export async function createUsageReport(
       formData.append("file", input.receiptFile);
       formData.append("type", "usage_report");
 
-      const uploadResponse = await fetch(buildUrl("/uploads"), {
-        method: "POST",
-        headers: getDefaultApiHeaders({
-          Authorization: `Bearer ${token}`,
-        }),
-        body: formData,
-      });
+      const uploadResponse = await apiFetch(
+        "/uploads",
+        {
+          method: "POST",
+          body: formData,
+        },
+        { token },
+      );
 
       if (uploadResponse.ok) {
         const uploadPayload = (await uploadResponse.json().catch(() => null)) as {

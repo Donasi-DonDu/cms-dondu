@@ -1,12 +1,24 @@
 import type { IconName } from "@/shared/types";
 
-/** Dropdown mana yang sedang terbuka di navbar (hanya satu pada satu waktu). */
 export type NavbarMenu = "notif" | "profile" | null;
 
 export interface ProfileNavItem {
   label: string;
   icon: IconName;
   to: string;
+}
+
+export const FUNDRAISER_REGISTRATION_ROUTE = "/pengajuan-penggalang-dana";
+
+export function getFundraiserDestinationRoute(
+  isRegisteredFundraiser: boolean,
+): string {
+  if (isRegisteredFundraiser) {
+    // Sementara mengarah ke halaman daftar penggalang
+    return FUNDRAISER_REGISTRATION_ROUTE;
+  }
+
+  return FUNDRAISER_REGISTRATION_ROUTE;
 }
 
 export const PROFILE_PRIMARY_LINKS: ProfileNavItem[] = [
@@ -16,7 +28,7 @@ export const PROFILE_PRIMARY_LINKS: ProfileNavItem[] = [
   {
     label: "Pengajuan Menjadi Penggalang Donasi",
     icon: "heart-hand",
-    to: "/pengajuan-penggalang-dana",
+    to: FUNDRAISER_REGISTRATION_ROUTE,
   },
 ];
 
@@ -34,7 +46,6 @@ export const PROFILE_ACCOUNT_LINKS: ProfileNavItem[] = [
   ...PROFILE_SECONDARY_LINKS,
 ];
 
-/** Dua huruf awal dari nama pengguna, contoh "Budi Santoso" -> "BS". */
 export function getUserInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
 

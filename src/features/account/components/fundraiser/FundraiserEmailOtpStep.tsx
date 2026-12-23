@@ -80,11 +80,6 @@ export function FundraiserEmailOtpStep({
     setModalError(null);
   }, [clearAutoVerifyTimer]);
 
-  /**
-   * Verifikasi 6 digit ke `POST /fundraiser-verification/verify-otp`.
-   * Offline (status 0) → tetap lanjut seperti mode lokal agar pengguna
-   * tidak terkunci; galat lain → tampilkan pesan & minta ulangi.
-   */
   const verifyOtp = useCallback(
     async (code: string) => {
       if (verifyingRef.current) return;

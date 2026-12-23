@@ -5,25 +5,12 @@ import {
   apiGet,
   getAuthToken,
   handleSessionExpired,
+  SESSION_EXPIRED_EVENT,
   SESSION_RESTORED_EVENT,
 } from "@/shared/lib/api-client";
 
-/** Interval heartbeat default (ms). Bisa dioverride lewat `VITE_SESSION_HEARTBEAT_MS`. */
 const DEFAULT_HEARTBEAT_MS = 60_000;
 
-/**
- * Menjaga sesi pengguna yang sudah login tetap hidup tanpa memuat ulang
- * halaman, sehingga token yang kedaluwarsa (1 jam) langsung mengeluar-
- * kan pengguna dari dashboard:
- *
- * - **Heartbeat** — setiap 60 detik mengirim `GET /profile` dengan token.
- *   Respons 401 ditangani global oleh api-client (bersih storage + event
- *   sesi kedaluwarsa), lalu pengguna diarahkan ke halaman beranda.
- * - **Fokus tab** — langsung ping begitu tab terlihat kembali, jadi
- *   pengguna yang berpindah tab tidak menunggu heartbeat.
- * - **TTL token** — logout otomatis di batas kedaluwarsa yang dicatat
- *   saat login (`dondu_token_expires_at`), bahkan bila pengguna idle.
- */
 export function SessionWatchdog() {
   useEffect(() => {
     const heartbeatMs =
@@ -40,9 +27,6 @@ export function SessionWatchdog() {
       try {
         await apiGet("profile", { token });
       } catch {
-        // 401 → apiRequest sudah memanggil handleSessionExpired() dan
-        // listener global mengarahkan ke login. Galat lain (jaringan,
-        // server 5xx) diabaikan dan dicoba ulang pada heartbeat berikutnya.
       } finally {
         inFlight = false;
       }
@@ -58,7 +42,9 @@ export function SessionWatchdog() {
       let rawExpiresAt: string | null = null;
       try {
         token = getAuthToken();
-        rawExpiresAt = localStorage.getItem(STORAGE_KEYS.tokenExpiresAt);
+        rawExpiresAt =
+          localStorage.getItem(STORAGE_KEYS.refreshExpiresAt) ??
+          localStorage.getItem(STORAGE_KEYS.tokenExpiresAt);
       } catch {
         // Penyimpanan tidak tersedia; tidak ada timer yang bisa ditata.
       }
@@ -94,13 +80,23 @@ export function SessionWatchdog() {
     const onSessionRestored = () => armTtl();
     window.addEventListener(SESSION_RESTORED_EVENT, onSessionRestored);
 
-    // Login di tab lain (event storage hanya di-tab lain).
     const onStorage = (event: StorageEvent) => {
       if (
         event.key === STORAGE_KEYS.token ||
-        event.key === STORAGE_KEYS.tokenExpiresAt
+        event.key === STORAGE_KEYS.tokenExpiresAt ||
+        event.key === STORAGE_KEYS.refreshToken ||
+        event.key === STORAGE_KEYS.refreshExpiresAt
       ) {
         armTtl();
+      }
+
+      const sessionCleared =
+        event.newValue === null &&
+        (event.key === null || event.key === STORAGE_KEYS.token);
+
+      if (sessionCleared) {
+        armTtl();
+        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
       }
     };
     window.addEventListener("storage", onStorage);

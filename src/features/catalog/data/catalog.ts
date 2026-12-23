@@ -1,14 +1,5 @@
 import type { CatalogItem, DistributionItem } from '@/features/catalog/types'
 
-/**
- * Data halaman katalog.
- *
- * Isi campaign, kategori, dan nominal masih mengikuti artboard desain
- * (10 campaign identik) supaya tampilan sama persis dengan mockup.
- * Saat API katalog siap, cukup ganti sumber data di file ini — komponen
- * tidak perlu diubah.
- */
-
 const CAMPAIGN_IMAGE = '/landing/karhutla.jpg'
 
 const BASE_CAMPAIGN = {
@@ -37,18 +28,6 @@ export const CATALOG_ITEMS: CatalogItem[] = Array.from({ length: 10 }, (_, index
   id: `campaign-${index + 1}`,
 }))
 
-/** Pill kategori pada toolbar filter (mengikuti desain: 7 pill "Bencana Alam"). */
-export const CATALOG_CATEGORIES = [
-  'Semua',
-  'Bencana Alam',
-  'Bencana Alam',
-  'Bencana Alam',
-  'Bencana Alam',
-  'Bencana Alam',
-  'Bencana Alam',
-  'Bencana Alam',
-] as const
-
 export const LOCATION_OPTIONS = [
   'Lokasi',
   'Semua Lokasi',
@@ -60,7 +39,6 @@ export const LOCATION_OPTIONS = [
 
 export const SORT_OPTIONS = ['Terbaru', 'Terpopuler', 'Hampir Tercapai'] as const
 
-/** Kartu pada seksi "Penyaluran Donasi" (latar hijau). */
 export const DISTRIBUTIONS: DistributionItem[] = Array.from({ length: 4 }, (_, index) => ({
   id: `distribution-${index + 1}`,
   title: 'Di Saat Karhutla Membutuhkan, Bantuan Kita Menjadi Harapan',
@@ -73,8 +51,6 @@ export const DISTRIBUTIONS: DistributionItem[] = Array.from({ length: 4 }, (_, i
   date: '1 November 2026',
 }))
 
-/** Seksi "Segera Berakhir" memakai dua campaign dengan batas waktu terdekat. */
 export const ENDING_SOON: CatalogItem[] = CATALOG_ITEMS.slice(0, 2)
 
-/** Jumlah kartu per halaman pada grid katalog (4 baris x 2 kolom). */
 export const ITEMS_PER_PAGE = 8

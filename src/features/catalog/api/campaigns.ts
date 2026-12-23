@@ -40,7 +40,6 @@ export interface RawCampaignListItem {
   fundraiser: RawFundraiser;
 }
 
-/** Response list campaign: data langsung array, bukan { items: [...] }. */
 export interface RawCampaignListData extends Array<RawCampaignListItem> {}
 
 export interface CampaignListResult {
@@ -162,7 +161,6 @@ function parseDecimalString(value: string | null | undefined): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-/** `progress_percentage` backend bisa number, string, atau null; hanya dipakai bila valid. */
 function toOptionalNumber(value: string | number | null | undefined): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && value.trim()) {
@@ -359,10 +357,6 @@ export async function getCampaignDetail(
   return { campaign: toCampaignDetailItem(payload.data) };
 }
 
-/**
- * Fetch comments untuk campaign tertentu.
- * Menangani dua bentuk response: langsung array atau { items: [...] }.
- */
 export async function getComments(
   campaignId: string,
 ): Promise<RawComment[]> {
@@ -392,7 +386,6 @@ export async function postComment(
   return payload.data;
 }
 
-/** Soft-delete komentar milik sendiri (atau admin) via `DELETE /api/comments/{id}`. */
 export async function deleteComment(
   commentId: string | number,
   token: string,
@@ -402,44 +395,36 @@ export async function deleteComment(
 
 /* ── Bookmark API ── */
 
-/** Status bookmark saat ini untuk satu campaign (dipakai di CampaignCard / DonationProgressCard). */
-export async function getBookmarkStatus(
-  campaignId: string,
-  token: string,
-): Promise<boolean> {
-  try {
-    const payload = await apiGet<ApiResponse<unknown>>(`bookmarks`, { token });
-    const data = payload.data as { data?: Array<{ campaign_id: number }> } | null;
-    if (!data || !Array.isArray(data)) return false;
-    return data.some((b) => Number(b.campaign_id) === Number(campaignId));
-  } catch {
-    return false;
-  }
-}
-
-/** Toggle bookmark satu campaign — idempotent (POST /bookmarks). */
-export async function toggleBookmark(
+export async function addBookmark(
   campaignId: string,
   token: string,
 ): Promise<void> {
-  // Idempoten: cek dulu, jika sudah bookmark delete, kalau belum add
-  const already = await getBookmarkStatus(campaignId, token);
-  if (already) {
-    await apiDelete(`bookmarks/${campaignId}`, { token });
-  } else {
-    await apiPost<ApiResponse<null>>(
-      `bookmarks`,
-      { campaign_id: Number(campaignId) },
-      { token },
-    );
-  }
+  await apiPost<ApiResponse<null>>(
+    `bookmarks`,
+    { campaign_id: Number(campaignId) },
+    { token },
+  );
 }
 
-/** Daftar campaign yang di-bookmark user (paginasi). */
+export async function removeBookmark(
+  campaignId: string,
+  token: string,
+): Promise<void> {
+  await apiDelete(`bookmarks/${campaignId}`, { token });
+}
+
 export async function getBookmarks(
   token: string,
   params?: { page?: number; per_page?: number },
-): Promise<{ items: CatalogItem[]; pagination: { current_page: number; per_page: number; total: number; last_page: number } }> {
+): Promise<{
+  items: CatalogItem[];
+  pagination: {
+    current_page: number;
+    per_page: number;
+    total: number;
+    last_page: number;
+  };
+}> {
   const searchParams = new URLSearchParams();
   if (params?.page) searchParams.set("page", String(params.page));
   if (params?.per_page) searchParams.set("per_page", String(params.per_page));
@@ -448,38 +433,54 @@ export async function getBookmarks(
     ? `bookmarks?${searchParams.toString()}`
     : "bookmarks";
 
-  const payload = await apiGet<ApiResponse<unknown>>(path, { token });
-  const raw = payload.data as { data?: Array<{ campaign_id: number }>; meta?: { pagination?: { current_page: number; per_page: number; total: number; last_page: number } } } | undefined;
-  const entries = Array.isArray(raw?.data) ? raw.data : [];
-  const pagination = raw?.meta?.pagination ?? {
-    current_page: 1,
-    per_page: entries.length,
-    total: entries.length,
-    last_page: 1,
-  };
+  const payload = await apiGet<ApiResponse<any>>(path, { token });
 
-  // Fetch detail masing-masing campaign agar dapat info lengkap (gambar, amount, dll)
-  const token_ = token;
+  // Paginasi Laravel bisa di payload.meta.pagination (envelope DonDu)
+  // atau di payload.data.meta.pagination (Laravel Resource wrapper).
+  const pagination = payload.meta?.pagination ||
+    payload.data?.meta?.pagination || {
+      current_page: 1,
+      per_page: params?.per_page ?? 15,
+      total: 0,
+      last_page: 1,
+    };
+
+  // Data bisa langsung di payload.data atau di payload.data.data.
+  const rawEntries = Array.isArray(payload.data)
+    ? payload.data
+    : Array.isArray(payload.data?.data)
+      ? payload.data.data
+      : [];
+
   const items = (
     await Promise.all(
-      entries.map(async (entry) => {
+      rawEntries.map(async (entry: any) => {
+        // Jika sudah ada data lengkap (id dan title), langsung gunakan.
+        if (entry && entry.id != null && typeof entry.title === "string") {
+          return toCatalogItem(entry as RawCampaignListItem);
+        }
+
+        // Jika hanya ada ID (misal { campaign_id: 12 }), fetch detailnya.
+        const campaignId = entry?.campaign_id ?? entry?.id;
+        if (campaignId == null) return null;
+
         try {
-          const det = await apiGet<ApiResponse<RawCampaignDetail>>(
-            `campaigns/${entry.campaign_id}`,
-            { token: token_ },
-          );
-          return det.data ? toCatalogItem(det.data) : null;
+          const detail = await getCampaignDetail(String(campaignId), token);
+          return detail.campaign;
         } catch {
           return null;
         }
       }),
     )
-  ).filter((i): i is CatalogItem => i !== null);
+  ).filter((item): item is CatalogItem => item !== null);
+
+  if (pagination.total === 0) {
+    pagination.total = items.length;
+  }
 
   return { items, pagination };
 }
 
-/** Ekstrak daftar kategori unik dari respons daftar campaign. */
 export function extractCategoriesFromList(
   rawItems: RawCampaignListItem[],
 ): RawCategory[] {

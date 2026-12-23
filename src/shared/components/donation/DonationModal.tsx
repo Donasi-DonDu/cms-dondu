@@ -23,17 +23,8 @@ const donationOptions = [
   },
 ];
 
-/** Durasi tampilan state hijau sebelum alur donasi dilanjutkan. */
 const SELECT_FEEDBACK_MS = 450;
 
-/**
- * Modal pilihan bentuk donasi ("Donasikan Sekarang").
- * Bangun di atas Modal.tsx supaya portal, Escape, kunci scroll body,
- * backdrop, dan radius panel sama dengan modal lain.
- *
- * Opsi yang diklik menyala hijau sejenak sebagai umpan balik visual
- * sebelum modal tujuan (Donasi Uang / Donasi Barang) dibuka.
- */
 export default function DonationModal({
   open,
   onClose,

@@ -5,12 +5,6 @@ import type {
   PickupLocation,
 } from "@/features/catalog/types";
 
-/**
- * Data dummy halaman detail campaign (mengikuti artboard desain).
- * Saat API detail dari backend siap, cukup ganti sumber data di file ini —
- * komponen tidak perlu diubah.
- */
-
 export const DONATION_ITEMS: DonationItem[] = [
   {
     name: "Makanan Instan",

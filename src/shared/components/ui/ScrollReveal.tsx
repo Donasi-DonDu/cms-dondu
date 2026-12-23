@@ -17,10 +17,6 @@ const HIDDEN_TRANSFORM: Record<RevealDirection, string> = {
   scale: "scale-[0.96] translate-y-3 opacity-0",
 };
 
-/**
- * Pembungkus animasi scroll-reveal berbasis IntersectionObserver.
- * Mematuhi prefers-reduced-motion dan langsung tampil saat masuk viewport.
- */
 export function ScrollReveal({
   children,
   direction = "up",

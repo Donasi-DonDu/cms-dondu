@@ -219,8 +219,9 @@ cms-dondu/
 │   │   │           ├── types.ts · data.ts     # interface & data statis
 │   │   │           └── components/            # Stepper, Step1-Step4, ikon, field
 │   │   ├── constants/               # storage.ts (STORAGE_KEYS), site.ts, campaigns.ts
-│   │   ├── hooks/                   # useSavedCampaigns.ts, useDonationFlow.tsx
+│   │   ├── hooks/                   # useSavedCampaigns.ts (wrapper store), useDonationFlow.tsx
 │   │   ├── lib/                     # api-client.ts (HTTP), auth.ts (sesi lokal)
+│   │   ├── stores/                  # state global: authStore.ts (sesi), savedCampaignsStore.ts (campaign tersimpan)
 │   │   ├── types/index.ts           # tipe bersama lintas fitur (IconName, Campaign, AuthMode, ...)
 │   │   └── utils/format.ts          # format rupiah/angka/persentase
 │   ├── styles/
@@ -235,7 +236,7 @@ cms-dondu/
 └── README.md
 ```
 
-Arah dependensi: `main.tsx` → `app/` → `features/` → `shared/`. `shared/` tidak mengimpor `features/` maupun `app/`.
+Arah dependensi: `main.tsx` → `app/` → `features/` → `shared/`. `shared/` tidak mengimpor `features/` maupun `app/`. Pengecualian yang sudah ada: `shared/api/donationsApi.ts`, `shared/api/donationHistoryApi.ts`, `shared/components/ui/ResourceLoadingGate.tsx`, dan `shared/stores/savedCampaignsStore.ts` (butuh API bookmark campaign).
 
 Dokumentasi khusus landing page tersedia di `src/features/landing/README.md`.
 
@@ -363,7 +364,7 @@ npm run build     # tsc -b && vite build
 
 - `tsconfig.app.json` mengaktifkan `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, dan `noFallthroughCasesInSwitch`; build gagal bila ada tipe atau impor yang tidak valid.
 - Aturan Oxlint kustom (`.oxlintrc.json`): `react/rules-of-hooks` = error, `react/only-export-components` = warning.
-- Batas tanggung jawab kode dijaga lewat tiga lapisan: `app/` (routing, layout utama, bootstrap), `features/<domain>/components|pages|data|hooks|styles|types`, dan `shared/` (primitif UI, hooks, konstanta, util, tipe) yang bebas dependensi ke fitur.
+- Batas tanggung jawab kode dijaga lewat tiga lapisan: `app/` (routing, layout utama, bootstrap), `features/<domain>/components|pages|data|hooks|styles|types`, dan `shared/` (primitif UI, hooks, konstanta, util, tipe, state global) yang bebas dependensi ke fitur.
 - Data statis (campaign, FAQ, testimoni, konten legal) dipisahkan dari komponen agar mudah diganti sumber API.
 - Belum ada test otomatis — belum ada skrip `test` di `package.json`; validasi saat ini mengandalkan pemeriksaan tipe, lint, dan build.
 
@@ -379,7 +380,7 @@ npm run build     # tsc -b && vite build
 | Form masuk & daftar | Terintegrasi penuh ke API backend (`/api/login`, `/api/register/*`) | Penambahan validasi lanjutan jika diperlukan |
 | Lupa password | Terintegrasi penuh ke API backend (`/api/forgot-password/*`, `/api/reset-password`) | Monitoring error rate |
 | Masuk dengan Google | Frontend siap (`/api/auth/google/redirect`, callback `/auth/google/callback?code=...` → tukar kode sekali pakai via `POST /api/auth/google/exchange` → simpan token & user di `localStorage` → redirect) | Sinkronisasi OAuth client ID & secret di backend dan Google Cloud Console |
-| Sesi pengguna | Token & user tersimpan di `localStorage` (`dondu_token`, `dondu_user`), navbar mendeteksi user aktif dan menyediakan fitur logout | Persistensi token + proteksi rute dashboard lanjutan |
+| Sesi pengguna | Token, refresh token (14 hari), & user tersimpan di `localStorage` (`dondu_token`, `dondu_refresh_token`, `dondu_user`); 401 ditangani di `api-client.ts` — `apiRequest` untuk request JSON dan `apiFetch` untuk `fetch` mentah (unggahan multipart, respons non-JSON) — menukar refresh token lalu ulangi request sekali, dengan lock dalam tab agar paralel 401 hanya memanggil `/api/auth/refresh` sekali; lock lintas tab (Web Locks + cek ulang storage) mencegah dua tab saling memakan rotasi; logout di tab lain ikut mengakhiri sesi di tab ini; state sesi hidup di `shared/stores/authStore.ts` (localStorage tetap sumber kebenaran, event sesi jadi penghubungnya) sehingga navbar dan seluruh halaman ikut berubah saat login/logout/401; navbar menyediakan fitur logout | Persistensi token + proteksi rute dashboard lanjutan |
 | Data landing | Statis di `features/landing/data/`; data campaign & chrome situs di `shared/constants/` | Ambil dari API campaign jika backend sudah menyediakan endpoint |
 | Berkas sisa template | Berkas mati telah dibersihkan | Menjaga repositori tetap ringkas dan bebas dead code |
 | Styling global | `src/styles/index.css` masih memuat reset template | Dipindahkan ke `landing.css` / `auth.css` |

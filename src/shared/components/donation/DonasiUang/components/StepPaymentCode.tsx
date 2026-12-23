@@ -6,13 +6,13 @@ import {
   formatRupiah,
 } from "../data";
 import type { PaymentMethodId } from "../types";
+import { isSafeHttpUrl } from "@/shared/utils/url";
 import { PaymentLogo } from "./PaymentLogo";
 import { QrisCodeBox } from "./QrisCodeBox";
 
 interface StepPaymentCodeProps {
   payment: PaymentMethodId;
   summaryBankLabel: string;
-  /** Logo metode terpilih — tampil di baris "Metode" ringkasan. */
   summaryLogoSrc?: string;
   nominal: number;
   serviceFee?: number;
@@ -42,7 +42,6 @@ const MONTHS_ID = [
   "Desember",
 ];
 
-/** Format detik sisa menjadi HH:MM:SS. */
 function formatCountdown(totalSeconds: number) {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -52,7 +51,6 @@ function formatCountdown(totalSeconds: number) {
     .join(":");
 }
 
-/** "14 November 2026  13.02 WIB" */
 function formatDueDate(date: Date) {
   const day = date.getDate();
   const month = MONTHS_ID[date.getMonth()];
@@ -62,18 +60,12 @@ function formatDueDate(date: Date) {
   return `${day} ${month} ${year}  ${hours}.${minutes} WIB`;
 }
 
-/** "23:59 WIB" */
 function formatDeadline(date: Date) {
   const hours = String(date.getHours()).padStart(2, "0");
   const minutes = String(date.getMinutes()).padStart(2, "0");
   return `${hours}:${minutes} WIB`;
 }
 
-/**
- * Langkah 2: kode pembayaran beserta hitung mundur kadaluwarsa.
- * Timer dijalankan saat komponen ini dimount (saat masuk step 2)
- * dan berhenti otomatis saat komponen dilepas.
- */
 export function StepPaymentCode({
   payment,
   summaryBankLabel,
@@ -150,6 +142,25 @@ export function StepPaymentCode({
         <div className="mt-3.5">
           {payment === "qris" ? (
             <QrisCodeBox qrCode={qrCode} paymentUrl={paymentUrl} />
+          ) : isSafeHttpUrl(paymentCode ?? "") ? (
+            <div className="rounded-xl bg-[#eaf8f3] px-4 py-6 text-center">
+              <img
+                src={paymentCode}
+                alt="QR Code Pembayaran"
+                className="mx-auto w-48 h-48 object-contain"
+              />
+              <p className="mt-3 text-[11px] font-medium text-[#07875e]">
+                Silakan scan QR di atas untuk membayar.
+              </p>
+              <a
+                href={paymentCode}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-block text-[11px] font-semibold text-[#07875e] underline"
+              >
+                Buka Tautan Pembayaran
+              </a>
+            </div>
           ) : (
             <div className="rounded-xl bg-[#eaf8f3] px-4 py-6 text-center">
               <p className="text-xl font-bold tracking-wider text-gray-900 sm:text-2xl">
@@ -158,7 +169,7 @@ export function StepPaymentCode({
               <p className="mt-1.5 text-[11px] font-medium text-[#07875e]">
                 Silakan selesaikan pembayaran pada kanal yang dipilih.
               </p>
-              {paymentUrl && (
+              {isSafeHttpUrl(paymentUrl) && (
                 <a
                   href={paymentUrl}
                   target="_blank"
@@ -214,7 +225,18 @@ export function StepPaymentCode({
             <div className="mt-2 flex items-center justify-between text-gray-500">
               <span>Kode Pembayaran</span>
               <span className="font-semibold text-gray-800">
-                {paymentCode || "-"}
+                {isSafeHttpUrl(paymentCode ?? "") ? (
+                  <a
+                    href={paymentCode}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#07875e] underline"
+                  >
+                    Buka Tautan
+                  </a>
+                ) : (
+                  paymentCode || "-"
+                )}
               </span>
             </div>
           )}

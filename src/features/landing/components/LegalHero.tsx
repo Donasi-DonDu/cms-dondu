@@ -1,16 +1,8 @@
 interface LegalHeroProps {
-  /** Judul utama banner, mis. "Syarat & Ketentuan". */
   title: string;
-  /** Kalimat pendukung di bawah judul. */
   description: string;
 }
 
-/**
- * Banner hero halaman legal (Syarat & Ketentuan / Kebijakan Privasi).
- * Mengikuti ekspor Figma: gradasi hijau + pola titik + empat buletan
- * transparan (2 di kiri, 2 di kanan). Ukuran memakai satuan vw agar rasio
- * lingkaran terhadap lebar banner sama persis dengan Figma di semua layar.
- */
 export function LegalHero({ title, description }: LegalHeroProps) {
   return (
     <section

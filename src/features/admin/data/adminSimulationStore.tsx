@@ -740,8 +740,6 @@ function loadStoredState(): AdminSimulationState {
     if (!raw) return createInitialState()
     const initial = createInitialState()
     const parsed = JSON.parse(raw) as Partial<AdminSimulationState>
-    // Gabungkan dengan data awal agar penambahan field baru tidak membuat data lama patah.
-    // Profil dan pengaturan digabung per-field karena kedua objek ini paling sering bertambah field.
     return {
       ...initial,
       ...parsed,

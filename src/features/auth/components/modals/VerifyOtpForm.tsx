@@ -8,12 +8,10 @@ import {
 
 interface VerifyOtpFormProps {
   email: string;
-  /** Saat true, kotak OTP dinonaktifkan agar kode tidak dikirim ganda. */
   submitting?: boolean;
   onSubmit?: (otp: string) => void;
   onResend?: () => void;
   onCancel?: () => void;
-  /** Dipanggil tiap user mengubah kode, untuk membersihkan pesan error. */
   onResetError?: () => void;
 }
 
@@ -44,7 +42,6 @@ export default function VerifyOtpForm({
     return () => window.clearTimeout(timer);
   }, [seconds]);
 
-  /** Kirim kode hanya sekali — abaikan selama proses berjalan. */
   const submitCode = (code: string) => {
     if (submitting) return;
     onSubmit?.(code);

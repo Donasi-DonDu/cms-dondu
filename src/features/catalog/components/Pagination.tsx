@@ -6,7 +6,6 @@ interface PaginationProps {
   onChange: (page: number) => void;
 }
 
-/** Deretan nomor halaman dengan navigasi Previous dan Next. */
 function buildPages(page: number, totalPages: number): (number | "ellipsis")[] {
   if (totalPages <= 4) {
     return Array.from({ length: totalPages }, (_, index) => index + 1);
