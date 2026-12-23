@@ -395,48 +395,6 @@ export async function deleteComment(
 
 /* ── Bookmark API ── */
 
-export async function getBookmarkStatus(
-  campaignId: string,
-  token: string,
-): Promise<boolean> {
-  try {
-    const payload = await apiGet<ApiResponse<unknown>>(`bookmarks`, { token });
-    const data = payload.data as
-      | { data?: unknown }
-      | Array<Record<string, unknown>>
-      | null
-      | undefined;
-    const entries: Array<Record<string, unknown>> = Array.isArray(data)
-      ? data
-      : Array.isArray(data?.data)
-        ? (data.data as Array<Record<string, unknown>>)
-        : [];
-    return entries.some((b) => {
-      const id = b?.campaign_id ?? b?.id;
-      return id !== undefined && id !== null && Number(id) === Number(campaignId);
-    });
-  } catch {
-    return false;
-  }
-}
-
-export async function toggleBookmark(
-  campaignId: string,
-  token: string,
-): Promise<void> {
-  // Idempoten: cek dulu, jika sudah bookmark delete, kalau belum add
-  const already = await getBookmarkStatus(campaignId, token);
-  if (already) {
-    await apiDelete(`bookmarks/${campaignId}`, { token });
-  } else {
-    await apiPost<ApiResponse<null>>(
-      `bookmarks`,
-      { campaign_id: Number(campaignId) },
-      { token },
-    );
-  }
-}
-
 export async function addBookmark(
   campaignId: string,
   token: string,
@@ -458,7 +416,15 @@ export async function removeBookmark(
 export async function getBookmarks(
   token: string,
   params?: { page?: number; per_page?: number },
-): Promise<{ items: CatalogItem[]; pagination: { current_page: number; per_page: number; total: number; last_page: number } }> {
+): Promise<{
+  items: CatalogItem[];
+  pagination: {
+    current_page: number;
+    per_page: number;
+    total: number;
+    last_page: number;
+  };
+}> {
   const searchParams = new URLSearchParams();
   if (params?.page) searchParams.set("page", String(params.page));
   if (params?.per_page) searchParams.set("per_page", String(params.per_page));
@@ -467,49 +433,50 @@ export async function getBookmarks(
     ? `bookmarks?${searchParams.toString()}`
     : "bookmarks";
 
-  const payload = await apiGet<ApiResponse<unknown>>(path, { token });
-  const data = payload.data as
-    | { data?: unknown; meta?: { pagination?: { current_page: number; per_page: number; total: number; last_page: number } } }
-    | Array<Record<string, unknown>>
-    | null
-    | undefined;
+  const payload = await apiGet<ApiResponse<any>>(path, { token });
 
-  const entries: Array<Record<string, unknown>> = Array.isArray(data)
-    ? data
-    : Array.isArray(data?.data)
-      ? (data.data as Array<Record<string, unknown>>)
+  // Paginasi Laravel bisa di payload.meta.pagination (envelope DonDu)
+  // atau di payload.data.meta.pagination (Laravel Resource wrapper).
+  const pagination = payload.meta?.pagination ||
+    payload.data?.meta?.pagination || {
+      current_page: 1,
+      per_page: params?.per_page ?? 15,
+      total: 0,
+      last_page: 1,
+    };
+
+  // Data bisa langsung di payload.data atau di payload.data.data.
+  const rawEntries = Array.isArray(payload.data)
+    ? payload.data
+    : Array.isArray(payload.data?.data)
+      ? payload.data.data
       : [];
-
-  const pagination = (!Array.isArray(data) && data?.meta?.pagination) || {
-    current_page: 1,
-    per_page: entries.length,
-    total: entries.length,
-    last_page: 1,
-  };
 
   const items = (
     await Promise.all(
-      entries.map(async (entry) => {
-        // Objek campaign lengkap (ada id + title): pakai langsung, tanpa fetch ulang.
+      rawEntries.map(async (entry: any) => {
+        // Jika sudah ada data lengkap (id dan title), langsung gunakan.
         if (entry && entry.id != null && typeof entry.title === "string") {
-          return toCatalogItem(entry as unknown as RawCampaignListItem);
+          return toCatalogItem(entry as RawCampaignListItem);
         }
 
-        // Bentuk lama { campaign_id }: baru fetch detail per entri.
+        // Jika hanya ada ID (misal { campaign_id: 12 }), fetch detailnya.
         const campaignId = entry?.campaign_id ?? entry?.id;
-        if (campaignId === undefined || campaignId === null) return null;
+        if (campaignId == null) return null;
+
         try {
-          const det = await apiGet<ApiResponse<RawCampaignDetail>>(
-            `campaigns/${campaignId}`,
-            { token },
-          );
-          return det.data ? toCatalogItem(det.data) : null;
+          const detail = await getCampaignDetail(String(campaignId), token);
+          return detail.campaign;
         } catch {
           return null;
         }
       }),
     )
-  ).filter((i): i is CatalogItem => i !== null);
+  ).filter((item): item is CatalogItem => item !== null);
+
+  if (pagination.total === 0) {
+    pagination.total = items.length;
+  }
 
   return { items, pagination };
 }
