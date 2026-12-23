@@ -33,7 +33,6 @@ export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
         className="absolute inset-0 bg-linear-to-r from-[#06764f] from-0% via-[#06764f]/65 via-35% to-transparent to-65%"
         aria-hidden="true"
       />
-      />
 
       <div className="container-x relative flex min-h-[32rem] items-center justify-between gap-10 py-16 sm:min-h-[36rem] lg:min-h-[36.75rem] lg:py-20">
         <div className="flex-1">
