@@ -6,7 +6,29 @@ import { Icon } from "@/shared/components/ui/Icon";
 
 interface FundraiserStatusViewProps {
   summary: FundraiserSubmissionSummary;
-  onResetDemo?: () => void;
+}
+
+const MONTH_SHORT: Record<string, string> = {
+  Januari: "Jan",
+  Februari: "Feb",
+  Maret: "Mar",
+  April: "Apr",
+  Mei: "Mei",
+  Juni: "Jun",
+  Juli: "Jul",
+  Agustus: "Agu",
+  September: "Sep",
+  Oktober: "Okt",
+  November: "Nov",
+  Desember: "Des",
+};
+
+/** "20 November 2026, 10.22 WIB" -> "20 Nov 2026 • 10.22 WIB" */
+function formatTimelineTimestamp(label: string): string {
+  const match = /^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4}),\s*(.+)$/.exec(label.trim());
+  if (!match) return label || "Baru saja";
+  const [, day, month, year, time] = match;
+  return `${day} ${MONTH_SHORT[month] ?? month} ${year} • ${time}`;
 }
 
 type ActiveApplicationStatus = Exclude<FundraiserApplicationStatus, "none">;
@@ -42,7 +64,7 @@ interface TimelineStep {
 function buildTimelineSteps(
   summary: FundraiserSubmissionSummary,
 ): TimelineStep[] {
-  const timestamp = summary.submittedAtLabel || "Baru saja";
+  const timestamp = formatTimelineTimestamp(summary.submittedAtLabel);
   const isApproved = summary.status === "approved";
   const isRejected = summary.status === "rejected";
 
@@ -97,7 +119,7 @@ function TimelineStepIcon({ state }: { state: TimelineNodeState }) {
 
   if (state === "active") {
     return (
-      <span className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border border-[#06865D]/40 bg-[#edf9f6] text-[#06865D] ring-4 ring-[#06865D]/15">
+      <span className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full bg-[#06865D] text-white ring-4 ring-[#06865D]/15">
         <Icon name="clock" size={17} />
       </span>
     );
@@ -112,7 +134,6 @@ function TimelineStepIcon({ state }: { state: TimelineNodeState }) {
 
 export function FundraiserStatusView({
   summary,
-  onResetDemo,
 }: FundraiserStatusViewProps) {
   const activeStatus: ActiveApplicationStatus =
     summary.status === "none" ? "pending" : summary.status;
@@ -147,7 +168,7 @@ export function FundraiserStatusView({
     },
     {
       id: "bank-account",
-      label: "Bank Akun",
+      label: "Jenis Akun",
       verified: summary.steps.bankAccountVerified,
     },
   ];
@@ -155,7 +176,7 @@ export function FundraiserStatusView({
   return (
     <div>
       <h2 className="text-[18px] font-semibold text-black">
-        Pengajuan Menjadi Penggalang Donasi
+        Pengajuan Menjadi Penggalang Dana
       </h2>
       <p className="mt-1 text-[14px] text-black/80">
         Pengajuan terpisah dari status pendonasi. Akses penggalang baru aktif
@@ -166,7 +187,7 @@ export function FundraiserStatusView({
       <div className="mt-6 flex flex-col gap-3 rounded-[12px] border border-black/30 bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="min-w-0">
           <h3 className="text-[15px] font-semibold text-black sm:text-[16px]">
-            Pengajuan Menjadi Penggalang Donasi
+            Pengajuan Menjadi Penggalang Dana
           </h3>
           <p className="mt-1 text-[13px] text-black/65">
             Nomor pengajuan: {summary.registrationNumber || "-"} • Diajukan{" "}
@@ -174,7 +195,7 @@ export function FundraiserStatusView({
           </p>
         </div>
         <span
-          className={`inline-flex shrink-0 items-center self-start rounded-full border px-3.5 py-1 text-[12.5px] font-semibold sm:self-center ${badge.className}`}
+          className={`inline-flex shrink-0 items-center self-start rounded-[6px] border px-4 py-1.5 text-[12.5px] font-medium sm:self-center ${badge.className}`}
         >
           {badge.label}
         </span>
@@ -215,21 +236,19 @@ export function FundraiserStatusView({
                 )}
                 <TimelineStepIcon state={step.state} />
                 <div className="min-w-0 pt-0.5">
-                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                    <h4 className="text-[14.5px] font-semibold text-black">
-                      {step.title}
-                    </h4>
-                    <span
-                      className={`text-[12.5px] font-medium ${
-                        step.state === "active"
-                          ? "text-[#06865D]"
-                          : "text-black/55"
-                      }`}
-                    >
-                      {step.statusLabel}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[13px] leading-relaxed text-black/70">
+                  <h4 className="text-[14.5px] font-semibold text-black">
+                    {step.title}
+                  </h4>
+                  <p
+                    className={`mt-0.5 text-[12px] font-medium ${
+                      step.state === "active"
+                        ? "text-[#06865D]"
+                        : "text-black/55"
+                    }`}
+                  >
+                    {step.statusLabel}
+                  </p>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-black/70">
                     {step.description}
                   </p>
                 </div>
@@ -251,13 +270,13 @@ export function FundraiserStatusView({
           Ringkasan Pengajuan
         </h3>
 
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {summaryItems.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col justify-between gap-2 rounded-[10px] border border-black/20 bg-white px-4 py-3"
+              className="flex flex-col justify-between gap-2 rounded-[8px] border border-black/20 bg-white px-4 py-3"
             >
-              <span className="text-[13px] font-medium text-black/80">
+              <span className="text-[12px] font-medium text-black/60">
                 {item.label}
               </span>
               {item.verified ? (
@@ -286,17 +305,6 @@ export function FundraiserStatusView({
           dapat digunakan. Anda akan mendapatkan pemberitahuan apabila pengajuan
           disetujui atau membutuhkan perbaikan data.
         </p>
-        {onResetDemo && (
-          <div className="mt-3 flex justify-end">
-            <button
-              type="button"
-              onClick={onResetDemo}
-              className="cursor-pointer text-[12px] font-medium text-black/60 underline underline-offset-2 transition-colors hover:text-[#06865D]"
-            >
-              Ajukan Ulang (Mode Preview)
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

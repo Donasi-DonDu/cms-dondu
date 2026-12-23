@@ -188,10 +188,13 @@ export async function getFundraiserVerificationStatus(): Promise<FundraiserSubmi
           application.fundraiser_status,
       };
 
+      const normalizedRemoteStatus = normalizeRemoteStatus(merged.status);
+      // Endpoint /me bisa masih mengembalikan "none" tepat setelah submit;
+      // pertahankan status lokal yang sudah tersimpan agar halaman status tampil.
       const remoteStatus =
-        normalizeRemoteStatus(merged.status) ??
-        localSummary?.status ??
-        "none";
+        normalizedRemoteStatus && normalizedRemoteStatus !== "none"
+          ? normalizedRemoteStatus
+          : (localSummary?.status ?? normalizedRemoteStatus ?? "none");
 
       const remoteTimestamp =
         merged.submitted_at ?? merged.created_at ?? payload.submitted_at;
