@@ -176,13 +176,16 @@ export default function CatalogPage() {
                   <div className="h-3.5 w-4/5 rounded-full skeleton-shimmer" />
                 </div>
                 <div className="mt-6 h-4 w-40 rounded-full skeleton-shimmer" />
-                <div className="mt-7 h-2 w-[220px] rounded-full skeleton-shimmer" />
               </div>
               <div className="hidden w-[280px] shrink-0 flex-col items-end gap-3 lg:flex">
                 <div className="h-20 w-full rounded-2xl skeleton-shimmer" />
                 <div className="h-10 w-[180px] rounded-full skeleton-shimmer" />
                 <div className="h-10 w-[180px] rounded-full skeleton-shimmer" />
               </div>
+            </div>
+
+            <div className="absolute inset-x-0 bottom-6 z-10 flex items-center justify-center">
+              <div className="h-1 w-[220px] rounded-full skeleton-shimmer" />
             </div>
           </section>
         ) : heroCampaign ? (

@@ -30,12 +30,9 @@ export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
 
       {/* Overlay hijau pekat di kiri, memudar ke kanan seperti desain. */}
       <div
-        className="absolute inset-0 bg-linear-to-r from-[#06764f] from-0% via-[#06764f]/55 via-35% to-transparent to-65%"
+        className="absolute inset-0 bg-linear-to-r from-[#06764f] from-0% via-[#06764f]/65 via-35% to-transparent to-65%"
         aria-hidden="true"
       />
-      <div
-        className="absolute inset-y-0 right-0 w-[18%] bg-linear-to-l from-shell via-shell/40 to-transparent"
-        aria-hidden="true"
       />
 
       <div className="container-x relative flex min-h-[32rem] items-center justify-between gap-10 py-16 sm:min-h-[36rem] lg:min-h-[36.75rem] lg:py-20">
@@ -63,26 +60,6 @@ export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
             <Icon name="check-circle" size={14} />
             {campaign.organizer}
           </p>
-
-          <div className="mt-7 flex justify-start">
-            <div
-              className="flex w-[220px] gap-1"
-              role="progressbar"
-              aria-label={`Capaian donasi ${campaign.title}`}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percent}
-            >
-              {Array.from({ length: SEGMENTS }, (_, index) => (
-                <span
-                  key={index}
-                  className="hero-progress-segment"
-                  data-filled={index < filled}
-                  style={index < filled ? { animationDelay: `${index * 110}ms` } : undefined}
-                />
-              ))}
-            </div>
-          </div>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-stretch lg:hidden">
             <div className="flex-1 rounded-2xl bg-white px-4 py-3 shadow-card">
@@ -149,6 +126,27 @@ export function CatalogHero({ campaign, onDonate }: CatalogHeroProps) {
           <p className="sr-only">
             {percent}% tercapai dari {formatNumber(campaign.donors)} donatur
           </p>
+        </div>
+      </div>
+
+      {/* Progress indicator di bottom-center banner. */}
+      <div className="absolute inset-x-0 bottom-6 z-10 flex items-center justify-center">
+        <div
+          className="flex w-[220px] gap-1"
+          role="progressbar"
+          aria-label={`Capaian donasi ${campaign.title}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+        >
+          {Array.from({ length: SEGMENTS }, (_, index) => (
+            <span
+              key={index}
+              className="hero-progress-segment"
+              data-filled={index < filled}
+              style={index < filled ? { animationDelay: `${index * 110}ms` } : undefined}
+            />
+          ))}
         </div>
       </div>
     </section>
