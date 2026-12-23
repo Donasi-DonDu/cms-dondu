@@ -147,7 +147,7 @@ export function StepPaymentCode({
               <img
                 src={paymentCode}
                 alt="QR Code Pembayaran"
-                className="mx-auto size-48 object-contain"
+                className="mx-auto w-48 h-48 object-contain"
               />
               <p className="mt-3 text-[11px] font-medium text-[#07875e]">
                 Silakan scan QR di atas untuk membayar.

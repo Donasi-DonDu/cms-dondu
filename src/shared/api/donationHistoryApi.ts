@@ -120,11 +120,30 @@ export async function getDonationHistory(
       { token },
     );
 
-    const data =
-      payload?.data && typeof payload.data === "object"
-        ? (payload.data as Record<string, unknown>)
-        : null;
-    const rows = Array.isArray(data?.data) ? data.data : null;
+    const rawData = payload?.data;
+
+    // Dua bentuk response API:
+    //  1) payload.data = [...]                  → array langsung
+    //  2) payload.data = { data: [...], meta }  → nested object
+    let rows: unknown[] | null = null;
+    let pagination: Partial<ApiPagination> | undefined;
+
+    if (Array.isArray(rawData)) {
+      rows = rawData;
+      pagination = payload?.meta?.pagination;
+    } else if (rawData && typeof rawData === "object") {
+      const obj = rawData as Record<string, unknown>;
+      if (Array.isArray(obj.data)) {
+        rows = obj.data;
+        pagination = (
+          ((obj.meta as Record<string, unknown> | undefined)?.pagination ??
+            payload?.meta?.pagination) as
+            | Partial<ApiPagination>
+            | undefined
+        );
+      }
+    }
+
     if (!rows) return fallback;
 
     const items = rows
@@ -134,10 +153,6 @@ export async function getDonationHistory(
       )
       .map(toEntry)
       .filter((entry): entry is DonationHistoryEntry => entry !== null);
-
-    const innerMeta = data?.meta as Record<string, unknown> | undefined;
-    const pagination = (innerMeta?.pagination ??
-      payload?.meta?.pagination) as Partial<ApiPagination> | undefined;
 
     return {
       items,

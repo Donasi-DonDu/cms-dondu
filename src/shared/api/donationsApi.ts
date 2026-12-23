@@ -1,5 +1,6 @@
 import { STORAGE_KEYS } from "@/shared/constants/storage";
 import {
+  ApiError,
   apiFetch,
   apiPost,
   buildUrl,
@@ -332,7 +333,10 @@ export async function fetchMoneyDonationDetail(
   );
 
   if (!res.ok) {
-    throw new Error(`Gagal memeriksa status pembayaran (${res.status}).`);
+    throw new ApiError(
+      `Gagal memeriksa status pembayaran (${res.status}).`,
+      res.status,
+    );
   }
 
   const response = (await res.json()) as
