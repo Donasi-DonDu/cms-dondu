@@ -267,8 +267,14 @@ export function DonasiUangModal({
           return;
         }
         setDonationResult(latest);
-      } catch {
-        // Gangguan koneksi sementara: biarkan, coba lagi pada jadwal berikutnya.
+      } catch (error) {
+        // Jika error 503 (Service Unavailable), beri jeda lebih lama sebelum coba lagi
+        // agar tidak spam request saat server down.
+        if (typeof error === 'object' && error !== null && 'status' in error && error.status === 503) {
+          console.warn("Server temporarily unavailable (503), retrying in 30s...");
+          timerId = window.setTimeout(runCheck, 30_000);
+          return;
+        }
       } finally {
         statusCheckLock.current = false;
         scheduleNext();

@@ -142,6 +142,25 @@ export function StepPaymentCode({
         <div className="mt-3.5">
           {payment === "qris" ? (
             <QrisCodeBox qrCode={qrCode} paymentUrl={paymentUrl} />
+          ) : isSafeHttpUrl(paymentCode ?? "") ? (
+            <div className="rounded-xl bg-[#eaf8f3] px-4 py-6 text-center">
+              <img
+                src={paymentCode}
+                alt="QR Code Pembayaran"
+                className="mx-auto size-48 object-contain"
+              />
+              <p className="mt-3 text-[11px] font-medium text-[#07875e]">
+                Silakan scan QR di atas untuk membayar.
+              </p>
+              <a
+                href={paymentCode}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 inline-block text-[11px] font-semibold text-[#07875e] underline"
+              >
+                Buka Tautan Pembayaran
+              </a>
+            </div>
           ) : (
             <div className="rounded-xl bg-[#eaf8f3] px-4 py-6 text-center">
               <p className="text-xl font-bold tracking-wider text-gray-900 sm:text-2xl">
@@ -206,7 +225,18 @@ export function StepPaymentCode({
             <div className="mt-2 flex items-center justify-between text-gray-500">
               <span>Kode Pembayaran</span>
               <span className="font-semibold text-gray-800">
-                {paymentCode || "-"}
+                {isSafeHttpUrl(paymentCode ?? "") ? (
+                  <a
+                    href={paymentCode}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#07875e] underline"
+                  >
+                    Buka Tautan
+                  </a>
+                ) : (
+                  paymentCode || "-"
+                )}
               </span>
             </div>
           )}
