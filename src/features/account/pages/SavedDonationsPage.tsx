@@ -4,8 +4,8 @@ import { Link, useLocation } from "react-router-dom";
 import { AccountShell } from "@/features/account/components/AccountShell";
 import { Icon } from "@/shared/components/ui/Icon";
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
-import { useSavedCampaigns, readSavedCampaignIds } from "@/shared/hooks/useSavedCampaigns";
-import { getBookmarks, toggleBookmark } from "@/features/catalog/api/campaigns";
+import { useSavedCampaigns } from "@/shared/hooks/useSavedCampaigns";
+import { syncFromServer } from "@/shared/stores/savedCampaignsStore";
 import {
   ApiError,
   formatError,
@@ -23,6 +23,8 @@ export default function SavedDonationsPage() {
   const [needsAuth, setNeedsAuth] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+
     const fetchBookmarks = async () => {
       const token = getAuthToken();
       if (!token) {
@@ -32,44 +34,31 @@ export default function SavedDonationsPage() {
       }
 
       try {
-        const localIds = readSavedCampaignIds();
-        let result = await getBookmarks(token);
-
-        const serverIds = new Set(result.items.map((c) => c.id));
-        const missing = localIds.filter((id) => !serverIds.has(id));
-        if (missing.length > 0) {
-          await Promise.allSettled(
-            missing.map((id) => toggleBookmark(id, token)),
-          );
-          result = await getBookmarks(token);
-        }
-
-        setBookmarks(result.items);
-
-        // Gabung (bukan timpa!) server + lokal agar simpanan lama tidak hilang.
-        const apiIds = result.items.map((c) => c.id);
-        const merged = Array.from(new Set([...localIds, ...apiIds]));
-        try {
-          localStorage.setItem(
-            "dondu-saved-campaigns",
-            JSON.stringify(merged),
-          );
-          window.dispatchEvent(new Event("dondu:saved-campaigns-changed"));
-        } catch {
-          // Abaikan jika storage tidak tersedia
-        }
+        const items = await syncFromServer(token);
+        if (!cancelled) setBookmarks(items);
       } catch (err) {
-        if (err instanceof ApiError && err.status === 401) {
-          setNeedsAuth(true);
-        } else {
-          setError(formatError(err));
+        if (!cancelled) {
+          if (err instanceof ApiError && err.status === 401) {
+            setNeedsAuth(true);
+          } else {
+            setError(formatError(err));
+          }
         }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     fetchBookmarks();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  // Card yang sudah tidak tersimpan langsung hilang; rollback otomatis tampil lagi.
+  const visibleBookmarks = bookmarks.filter((campaign) =>
+    savedIds.includes(campaign.id),
+  );
 
   return (
     <AccountShell activeTab="saved">
@@ -108,7 +97,7 @@ export default function SavedDonationsPage() {
           </div>
         ) : error ? (
           <p className="mt-6 text-[13px] text-red-500">{error}</p>
-        ) : bookmarks.length === 0 ? (
+        ) : visibleBookmarks.length === 0 ? (
           <div className="group/empty mt-6 flex flex-col items-center justify-center rounded-[14px] border border-dashed border-black/25 bg-[#fafafa] px-6 py-12 text-center transition-colors duration-300 hover:border-brand-500/45 motion-reduce:transition-none motion-reduce:group-hover/empty:scale-100">
             <span className="grid size-12 place-items-center rounded-full bg-[#edf9f6] text-brand-500 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover/empty:scale-110 motion-reduce:transition-none motion-reduce:group-hover/empty:scale-100">
               <Icon name="bookmark" size={22} />
@@ -136,7 +125,7 @@ export default function SavedDonationsPage() {
           </div>
         ) : (
           <div className="mt-6 flex flex-col gap-5">
-            {bookmarks.map((campaign, index) => {
+            {visibleBookmarks.map((campaign, index) => {
               const percent = campaignProgressPercent(
                 campaign.progressPercentage,
                 campaign.raised,
