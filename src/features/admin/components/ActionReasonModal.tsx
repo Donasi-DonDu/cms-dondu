@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 interface ActionReasonModalProps {
   isOpen: boolean
   onClose: () => void
-  onConfirm: (reason: string) => void
+  onConfirm: (reason: string) => void | Promise<void>
   title: string
   description: string
   confirmLabel: string
@@ -30,12 +30,15 @@ export function ActionReasonModal({
 }: ActionReasonModalProps) {
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+  const [confirmError, setConfirmError] = useState('')
   const inputId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
 
   const handleClose = () => {
     setReason('')
     setError('')
+    setConfirmError('')
     onClose()
   }
 
@@ -44,9 +47,10 @@ export function ActionReasonModal({
     // Simpan pemicu pembuka agar fokus kembali setelah dialog ditutup.
     const opener = document.activeElement as HTMLElement | null
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !pending) {
         setReason('')
         setError('')
+        setConfirmError('')
         onClose()
       }
     }
@@ -57,19 +61,29 @@ export function ActionReasonModal({
       document.removeEventListener('keydown', onKey)
       opener?.focus?.()
     }
-  }, [isOpen, onClose])
+  }, [isOpen, onClose, pending])
 
   if (!isOpen) return null
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     const trimmed = reason.trim()
     if (requireReason && trimmed.length < 5) {
       setError('Alasan wajib diisi minimal 5 karakter sebelum melanjutkan.')
       return
     }
-    onConfirm(trimmed)
-    handleClose()
+    setPending(true)
+    setConfirmError('')
+    try {
+      await onConfirm(trimmed)
+      handleClose()
+    } catch (err) {
+      setConfirmError(
+        err instanceof Error ? err.message : 'Tindakan gagal diproses. Silakan coba lagi.',
+      )
+    } finally {
+      setPending(false)
+    }
   }
 
   const confirmClass =
@@ -83,7 +97,9 @@ export function ActionReasonModal({
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
       <div
         className="absolute inset-0 bg-[#000000]/40 backdrop-blur-[2px]"
-        onClick={handleClose}
+        onClick={() => {
+          if (!pending) handleClose()
+        }}
         aria-hidden="true"
       />
       <div
@@ -98,9 +114,12 @@ export function ActionReasonModal({
           <h3 className="text-[18px] font-semibold text-[#000000]">{title}</h3>
           <button
             type="button"
-            onClick={handleClose}
+            onClick={() => {
+              if (!pending) handleClose()
+            }}
+            disabled={pending}
             aria-label="Tutup dialog konfirmasi"
-            className="rounded-lg px-2.5 py-1 text-[12.5px] font-medium text-[#616161] hover:bg-[#F6F6F6]"
+            className="rounded-lg px-2.5 py-1 text-[12.5px] font-medium text-[#616161] hover:bg-[#F6F6F6] disabled:cursor-not-allowed disabled:opacity-50"
           >
             Tutup
           </button>
@@ -113,6 +132,15 @@ export function ActionReasonModal({
         {warningMessage && (
           <div className="mt-4 rounded-xl border border-[#F0B595] bg-[#FFF1E6] px-3.5 py-2.5 text-[13px] font-medium text-[#B54103]">
             {warningMessage}
+          </div>
+        )}
+
+        {confirmError && (
+          <div
+            role="alert"
+            className="mt-4 rounded-xl border border-[#F9B5B5] bg-[#FEF1F1] px-3.5 py-2.5 text-[13px] font-medium text-[#B42318]"
+          >
+            {confirmError}
           </div>
         )}
 
@@ -129,6 +157,7 @@ export function ActionReasonModal({
               onChange={(e) => {
                 setReason(e.target.value)
                 if (error) setError('')
+                if (confirmError) setConfirmError('')
               }}
               placeholder={reasonPlaceholder}
               aria-invalid={Boolean(error)}
@@ -144,11 +173,18 @@ export function ActionReasonModal({
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-1">
-            <button type="button" onClick={handleClose} className="admin-btn admin-btn--quiet">
+            <button
+              type="button"
+              onClick={() => {
+                if (!pending) handleClose()
+              }}
+              disabled={pending}
+              className="admin-btn admin-btn--quiet"
+            >
               Batal
             </button>
-            <button type="submit" className={confirmClass}>
-              {confirmLabel}
+            <button type="submit" className={confirmClass} disabled={pending}>
+              {pending ? 'Memproses...' : confirmLabel}
             </button>
           </div>
         </form>
