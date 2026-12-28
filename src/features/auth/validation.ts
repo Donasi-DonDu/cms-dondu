@@ -199,6 +199,13 @@ export function formatAuthError(
 
     if (
       (context === "register-otp" || context === "forgot-otp") &&
+      error.status === 429
+    ) {
+      return "Terlalu banyak percobaan kode OTP. Silakan tunggu sebentar, lalu minta kode OTP baru.";
+    }
+
+    if (
+      (context === "register-otp" || context === "forgot-otp") &&
       (error.status === 400 || error.status === 401 || error.status === 422)
     ) {
       return error.message || "Kode OTP tidak valid atau sudah kedaluwarsa.";
