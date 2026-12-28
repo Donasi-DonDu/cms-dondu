@@ -171,7 +171,7 @@ export function DonasiUangModal({
 
   const handleContinuePayment = async () => {
     if (submitting) return;
-    if (nominal <= 0) {
+    if (!Number.isInteger(nominal) || nominal <= 0) {
       setSubmitError("Masukkan nominal donasi terlebih dahulu.");
       return;
     }
@@ -208,13 +208,12 @@ export function DonasiUangModal({
       setDonationResult(result);
       setStep(2);
     } catch (error) {
-      const rawMessage = formatError(error);
-      if (methodCode === "ovo" && /hp|nomor|phone|telfon/i.test(rawMessage)) {
+      if (error instanceof ApiError && error.status === 502) {
         setSubmitError(
-          "Nomor HP di profil Anda belum terisi. Lengkapi nomor HP pada halaman profil untuk melanjutkan pembayaran OVO.",
+          "Gateway pembayaran sedang bermasalah, transaksi belum dibuat. Silakan coba beberapa saat lagi.",
         );
       } else {
-        setSubmitError(rawMessage);
+        setSubmitError(formatError(error));
       }
     } finally {
       setSubmitting(false);
@@ -321,10 +320,10 @@ export function DonasiUangModal({
         ) {
           return;
         }
-        // Jika error 503 (Service Unavailable), beri jeda lebih lama sebelum coba lagi
-        // agar tidak spam request saat server down.
-        if (error instanceof ApiError && error.status === 503) {
-          console.warn("Server temporarily unavailable (503), retrying in 30s...");
+        // Jika error 503 (Service Unavailable) atau 502 (gateway gagal), beri jeda
+        // lebih lama sebelum coba lagi agar tidak spam request saat server down.
+        if (error instanceof ApiError && (error.status === 502 || error.status === 503)) {
+          console.warn(`Server temporarily unavailable (${error.status}), retrying in 30s...`);
           nextDelay = PAYMENT_POLL_503_BACKOFF_MS;
         }
       } finally {

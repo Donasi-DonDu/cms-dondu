@@ -284,6 +284,49 @@ function mapMoneyDonationData(
   };
 }
 
+const MONEY_DONATION_METHOD_ALIASES: Record<string, string> = {
+  va_bri: "briva",
+  bri_va: "briva",
+  va_bca: "bcava",
+  bca_va: "bcava",
+  cstore_indomaret: "indomaret",
+  klikpay: "bca_klikpay",
+  cc: "credit_card",
+  card: "credit_card",
+};
+
+const MONEY_DONATION_MIN_AMOUNTS: Record<string, number> = {
+  bcava: 10_000,
+  credit_card: 10_000,
+  indomaret: 10_000,
+  bca_klikpay: 10_000,
+  danamonva: 10_000,
+  permatava: 10_000,
+  akulaku: 5_000,
+};
+
+const ALLOWED_MONEY_DONATION_CHANNELS = new Set([
+  "qris",
+  "briva",
+  "bcava",
+  "bniva",
+  "mandiriva",
+  "permatava",
+  "cimbva",
+  "danamonva",
+  "gopay",
+  "shopeepay",
+  "ovo",
+  "dana",
+  "indomaret",
+  "alfamart",
+  "akulaku",
+  "kredivo",
+  "bca_klikpay",
+  "credit_card",
+  ...Object.keys(MONEY_DONATION_METHOD_ALIASES),
+]);
+
 export async function createMoneyDonation(
   payload: CreateMoneyDonationPayload,
 ): Promise<CreateMoneyDonationResult> {
@@ -298,6 +341,22 @@ export async function createMoneyDonation(
   }
 
   const normalizedMethod = payload.paymentMethod.trim().toLowerCase();
+  if (!ALLOWED_MONEY_DONATION_CHANNELS.has(normalizedMethod)) {
+    throw new Error(
+      `Metode pembayaran "${payload.paymentMethod}" tidak tersedia.`,
+    );
+  }
+
+  const canonicalMethod =
+    MONEY_DONATION_METHOD_ALIASES[normalizedMethod] ?? normalizedMethod;
+  const minAmount = MONEY_DONATION_MIN_AMOUNTS[canonicalMethod] ?? 1_000;
+
+  if (!Number.isInteger(payload.amount) || payload.amount < minAmount) {
+    throw new Error(
+      `Nominal donasi untuk metode ini minimal Rp ${minAmount.toLocaleString("id-ID")}.`,
+    );
+  }
+
   const response = await apiPost<ApiResponse<Record<string, unknown>> | Record<string, unknown>>(
     "/money-donations",
     {

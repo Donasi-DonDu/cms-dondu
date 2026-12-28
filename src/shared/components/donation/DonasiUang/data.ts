@@ -16,7 +16,7 @@ export const NOMINAL_OPTIONS = [
   100000,
 ];
 
-export const MIN_DONATION_AMOUNT = 10000;
+export const MIN_DONATION_AMOUNT = 1000;
 
 export const PAYMENT_METHODS: PaymentMethod[] = [
   {

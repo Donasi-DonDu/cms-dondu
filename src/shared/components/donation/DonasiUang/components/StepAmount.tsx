@@ -1,4 +1,4 @@
-import { DISCLAIMER, NOMINAL_OPTIONS, formatRupiah } from "../data";
+import { DISCLAIMER, MIN_DONATION_AMOUNT, NOMINAL_OPTIONS, formatRupiah } from "../data";
 import type { PaymentMethodId, ProviderOption } from "../types";
 import { PaymentMethodList } from "./PaymentMethodList";
 
@@ -76,7 +76,9 @@ export function StepAmount({
       </div>
 
       <p className="mt-1.5 text-[11px] text-gray-400">
-        Nominal otomatis dipisah titik setiap tiga angka (contoh: 1.000.000).
+        Minimal mulai {formatRupiah(MIN_DONATION_AMOUNT)} (sesuai metode
+        pembayaran). Angka otomatis dipisah titik setiap tiga angka (contoh:
+        1.000.000).
       </p>
 
       {/* Preset Nominal Grid */}
