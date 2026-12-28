@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 
-import { submitFundraiserVerification } from "@/features/account/api/fundraiserApi";
+import {
+  dataUrlToFile,
+  submitAutomatedKyc,
+  submitFundraiserVerification,
+} from "@/features/account/api/fundraiserApi";
 import { AccountShell } from "@/features/account/components/AccountShell";
 import { FundraiserBankStep } from "@/features/account/components/fundraiser/FundraiserBankStep";
 import { FundraiserEmailOtpStep } from "@/features/account/components/fundraiser/FundraiserEmailOtpStep";
@@ -15,7 +19,11 @@ import type {
   FundraiserWizardState,
 } from "@/features/account/types/fundraiser";
 import { STORAGE_KEYS } from "@/shared/constants/storage";
-import { formatError } from "@/shared/lib/api-client";
+import {
+  formatError,
+  getApiFieldErrors,
+  getAuthToken,
+} from "@/shared/lib/api-client";
 
 function readPrefilledUser(): { email: string; fullName: string } {
   try {
@@ -83,10 +91,61 @@ export function FundraiserRegistrationPage() {
   );
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [kycSubmitting, setKycSubmitting] = useState(false);
+  const [kycError, setKycError] = useState<string | null>(null);
+  const [kycFieldErrors, setKycFieldErrors] = useState<Record<
+    string,
+    string
+  >>({});
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [currentStep]);
+
+  const handleStep4Next = async () => {
+    if (kycSubmitting) return;
+    setKycError(null);
+
+    // Mode demo/offline tanpa token: lanjut langsung ke data diri.
+    if (!getAuthToken()) {
+      setCurrentStep(5);
+      return;
+    }
+
+    setKycSubmitting(true);
+    try {
+      const ktpFile =
+        state.ktpFile ??
+        (state.ktpPreviewUrl
+          ? await dataUrlToFile(state.ktpPreviewUrl, "ktp.jpg")
+          : null);
+      const selfieFile = state.facePreviewUrl
+        ? await dataUrlToFile(state.facePreviewUrl, "selfie.jpg")
+        : null;
+
+      if (!ktpFile || !selfieFile) {
+        throw new Error("Foto KTP dan selfie wajib diunggah terlebih dahulu.");
+      }
+
+      const extractedNik = await submitAutomatedKyc({ ktpFile, selfieFile });
+      const nikDigits = extractedNik?.replace(/\D/g, "") ?? "";
+
+      if (nikDigits.length === 16) {
+        setState((prev) => ({
+          ...prev,
+          personalData: {
+            ...prev.personalData,
+            nik: nikDigits,
+          },
+        }));
+      }
+      setCurrentStep(5);
+    } catch (err) {
+      setKycError(formatError(err));
+    } finally {
+      setKycSubmitting(false);
+    }
+  };
 
   const handleStep6Submit = async () => {
     if (submitting) return;
@@ -94,10 +153,22 @@ export function FundraiserRegistrationPage() {
     setSubmitError(null);
 
     try {
+      setKycFieldErrors({});
       await submitFundraiserVerification(state);
       setCurrentStep(7);
     } catch (err) {
-      // 422 KYC membawa pesan per-field (wajah tidak terdeteksi/tidak cocok, dll.).
+      const fieldErrors = getApiFieldErrors(err);
+      if (fieldErrors.nik) {
+        // NIK tidak cocok dengan hasil verifikasi KTP → kembalikan pengguna
+        // ke langkah data diri untuk memperbaiki NIK.
+        setKycFieldErrors(fieldErrors);
+        setSubmitError(null);
+        setCurrentStep(5);
+        return;
+      }
+      setKycFieldErrors({});
+      // 422 KYC lainnya (wajah tidak terdeteksi/tidak cocok, dll.) atau 409
+      // (duplikat/terkunci) → tampilkan pesan umum di langkah bank.
       setSubmitError(formatError(err));
     } finally {
       setSubmitting(false);
@@ -165,24 +236,31 @@ export function FundraiserRegistrationPage() {
             <FundraiserFaceStep
               captured={state.faceCaptured}
               previewUrl={state.facePreviewUrl}
-              onCapture={(facePreviewUrl) =>
+              submitting={kycSubmitting}
+              error={kycError}
+              onCapture={(facePreviewUrl) => {
+                if (kycError) setKycError(null);
                 setState((prev) => ({
                   ...prev,
                   faceCaptured: Boolean(facePreviewUrl),
                   facePreviewUrl,
-                }))
-              }
+                }));
+              }}
               onBack={() => setCurrentStep(3)}
-              onNext={() => setCurrentStep(5)}
+              onNext={handleStep4Next}
             />
           )}
 
           {currentStep === 5 && (
             <FundraiserPersonalDataStep
               data={state.personalData}
-              onChange={(personalData) =>
-                setState((prev) => ({ ...prev, personalData }))
-              }
+              fieldErrors={kycFieldErrors}
+              onChange={(personalData) => {
+                setState((prev) => ({ ...prev, personalData }));
+                if (Object.keys(kycFieldErrors).length > 0) {
+                  setKycFieldErrors({});
+                }
+              }}
               onBack={() => setCurrentStep(4)}
               onNext={() => setCurrentStep(6)}
             />
