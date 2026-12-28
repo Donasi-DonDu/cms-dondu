@@ -1,9 +1,12 @@
 import {
+  ApiError,
   apiFetch,
   apiGet,
   apiPost,
   apiPut,
+  extractApiPagination,
   getAuthToken,
+  type ApiPagination,
 } from "@/shared/lib/api-client";
 
 export interface CampaignDonationRow {
@@ -31,6 +34,8 @@ export interface CampaignDonationsResult {
   donations: CampaignDonationRow[];
   allocations: ItemAllocationRow[];
   fromFallback: boolean;
+  /** Paginasi dari `meta.pagination` (fallback `data.pagination`). */
+  pagination?: ApiPagination;
 }
 
 export type AllocationStatus = "received" | "in_distribution" | "distributed";
@@ -69,11 +74,15 @@ export interface UsageReportRow {
 }
 
 export interface UsageReportInput {
-  report_type: "money" | "item";
-  title: string;
+  report_type?: "money";
+  title?: string;
   description: string;
   amount_used: number;
   receiptFile?: File | null;
+}
+
+function authOptions() {
+  return { token: getAuthToken() ?? undefined };
 }
 
 function str(value: unknown, fallback = ""): string {
@@ -113,12 +122,41 @@ function unwrap(payload: unknown): Record<string, unknown> | null {
   return payload as Record<string, unknown>;
 }
 
+async function throwResponseError(
+  response: Response,
+  fallbackMessage: string,
+): Promise<never> {
+  const payload = (await response.json().catch(() => null)) as {
+    message?: string;
+    meta?: { message?: string; errors?: Record<string, unknown> };
+  } | null;
+
+  const fields: Record<string, string[]> = {};
+  const serverErrors = payload?.meta?.errors;
+  if (serverErrors && typeof serverErrors === "object") {
+    for (const [key, messages] of Object.entries(serverErrors)) {
+      if (Array.isArray(messages) && messages.length > 0) {
+        fields[key] = messages.map(String);
+      } else if (typeof messages === "string" && messages) {
+        fields[key] = [messages];
+      }
+    }
+  }
+
+  throw new ApiError(
+    payload?.meta?.message || payload?.message || fallbackMessage,
+    response.status,
+    fields,
+  );
+}
+
 export async function getCampaignDonations(
   campaignId: number,
 ): Promise<CampaignDonationsResult> {
   try {
     const payload = await apiGet<unknown>(
       `fundraiser/campaigns/${campaignId}/donations`,
+      authOptions(),
     );
     const data = unwrap(payload);
 
@@ -157,7 +195,7 @@ export async function getCampaignDonations(
       }
     }
 
-    // Bila penempakan eksplisit tersedia, utamakan itu.
+    // Bila penempatan eksplisit tersedia, utamakan itu.
     if (data) {
       const explicitDonations =
         rows(data.donations).length > 0 ? rows(data.donations) : donationRows;
@@ -203,6 +241,7 @@ export async function getCampaignDonations(
         };
       }),
       fromFallback: false,
+      pagination: extractApiPagination(payload) ?? undefined,
     };
   } catch {
     return { donations: [], allocations: [], fromFallback: true };
@@ -212,20 +251,29 @@ export async function getCampaignDonations(
 export async function receiveItemAllocation(
   allocationId: number,
 ): Promise<void> {
-  await apiPut<unknown>(`fundraiser/item-allocations/${allocationId}/receive`, {});
+  await apiPut<unknown>(
+    `fundraiser/item-allocations/${allocationId}/receive`,
+    {},
+    authOptions(),
+  );
 }
 
 export async function setItemAllocationStatus(
   allocationId: number,
   status: AllocationStatus,
 ): Promise<void> {
-  await apiPut<unknown>(`fundraiser/item-allocations/${allocationId}/status`, {
-    status,
-  });
+  await apiPut<unknown>(
+    `fundraiser/item-allocations/${allocationId}/status`,
+    { status },
+    authOptions(),
+  );
 }
 
 export async function getWithdrawals(): Promise<WithdrawalRow[]> {
-  const payload = await apiGet<unknown>("fundraiser/withdrawals");
+  const payload = await apiGet<unknown>(
+    "fundraiser/withdrawals",
+    authOptions(),
+  );
   const data = unwrap(payload);
   return rows(data ?? payload).map((row) => {
     const campaign = row.campaign as Record<string, unknown> | undefined;
@@ -236,8 +284,10 @@ export async function getWithdrawals(): Promise<WithdrawalRow[]> {
       amount: num(row.amount),
       status: str(row.status, "pending"),
       bankName: str(row.bank_name),
-      accountNumber: str(row.account_number),
-      accountHolderName: str(row.account_holder_name),
+      accountNumber: str(row.bank_account_number ?? row.account_number),
+      accountHolderName: str(
+        row.bank_account_name ?? row.account_holder_name ?? row.account_name,
+      ),
       adminNotes: str(row.admin_notes),
       createdAt: str(row.created_at),
     };
@@ -247,14 +297,20 @@ export async function getWithdrawals(): Promise<WithdrawalRow[]> {
 export async function createWithdrawal(
   input: WithdrawalInput,
 ): Promise<void> {
-  await apiPost<unknown>("fundraiser/withdrawals", {
-    campaign_id: input.campaign_id,
-    amount: input.amount,
-    bank_name: input.bank_name.trim(),
-    account_number: input.account_number.trim(),
-    account_holder_name: input.account_holder_name.trim(),
-    ...(input.note ? { note: input.note.trim() } : {}),
-  });
+  await apiPost<unknown>(
+    "fundraiser/withdrawals",
+    {
+      campaign_id: input.campaign_id,
+      amount: input.amount,
+      bank_name: input.bank_name.trim(),
+      bank_account_number: input.account_number.trim(),
+      bank_account_name: input.account_holder_name.trim(),
+      ...(input.note?.trim()
+        ? { purpose_note: input.note.trim() }
+        : {}),
+    },
+    authOptions(),
+  );
 }
 
 export async function getUsageReports(
@@ -262,21 +318,29 @@ export async function getUsageReports(
 ): Promise<UsageReportRow[]> {
   const payload = await apiGet<unknown>(
     `fundraiser/campaigns/${campaignId}/usage-reports`,
+    authOptions(),
   );
   const data = unwrap(payload);
-  return rows(data ?? payload).map((row) => ({
-    id: num(row.id),
-    reportType: str(row.report_type, "money"),
-    title: str(row.title),
-    description: str(row.description),
-    amountUsed: num(row.amount_used),
-    itemsDistributed: row.items_distributed ?? null,
-    receiptImageUrl:
-      typeof row.receipt_image_url === "string" && row.receipt_image_url
-        ? row.receipt_image_url
-        : null,
-    reportedAt: str(row.reported_at ?? row.created_at),
-  }));
+  return rows(data ?? payload).map((row) => {
+    const description = str(row.description);
+    const receipt =
+      str(row.receipt_image_url) ||
+      str(row.receipt_image) ||
+      str(row.receipt_image_path);
+    return {
+      id: num(row.id),
+      reportType: str(row.report_type, "money"),
+      title:
+        str(row.title) ||
+        description.split(/\r?\n/)[0] ||
+        "Laporan Penggunaan",
+      description,
+      amountUsed: num(row.amount_used),
+      itemsDistributed: row.items_distributed ?? null,
+      receiptImageUrl: receipt || null,
+      reportedAt: str(row.reported_at ?? row.created_at),
+    };
+  });
 }
 
 export async function createUsageReport(
@@ -284,63 +348,36 @@ export async function createUsageReport(
   input: UsageReportInput,
 ): Promise<void> {
   const token = getAuthToken();
-
-  if (input.receiptFile && token) {
-    try {
-      const formData = new FormData();
-      formData.append("file", input.receiptFile);
-      formData.append("type", "usage_report");
-
-      const uploadResponse = await apiFetch(
-        "/uploads",
-        {
-          method: "POST",
-          body: formData,
-        },
-        { token },
-      );
-
-      if (uploadResponse.ok) {
-        const uploadPayload = (await uploadResponse.json().catch(() => null)) as {
-          data?: { path?: string; url?: string | null };
-          path?: string;
-          url?: string | null;
-        } | null;
-        const receiptPath =
-          uploadPayload?.data?.path ??
-          uploadPayload?.path ??
-          uploadPayload?.data?.url ??
-          uploadPayload?.url;
-        if (receiptPath) {
-          await apiPost<unknown>(
-            `fundraiser/campaigns/${campaignId}/usage-reports`,
-            {
-              report_type: input.report_type,
-              title: input.title.trim(),
-              description: input.description.trim(),
-              amount_used: input.amount_used,
-              receipt_image_path: receiptPath,
-            },
-            { token },
-          );
-          return;
-        }
-      }
-    } catch (err) {
-      // Galat 422 (validasi) diteruskan; gangguan jaringan lanjut tanpa bukti.
-      if (err instanceof Error && "status" in err && (err as { status: number }).status === 422) {
-        throw err;
-      }
-    }
+  if (!token) {
+    throw new Error("Silakan login terlebih dahulu untuk mengirim laporan.");
   }
 
-  await apiPost<unknown>(
+  const formData = new FormData();
+  formData.append("report_type", "money");
+  formData.append("amount_used", String(input.amount_used));
+
+  const description = [input.title?.trim(), input.description.trim()]
+    .filter(Boolean)
+    .join("\n");
+  formData.append("description", description);
+
+  if (input.receiptFile) {
+    formData.append("receipt_image", input.receiptFile);
+  }
+
+  const response = await apiFetch(
     `fundraiser/campaigns/${campaignId}/usage-reports`,
     {
-      report_type: input.report_type,
-      title: input.title.trim(),
-      description: input.description.trim(),
-      amount_used: input.amount_used,
+      method: "POST",
+      body: formData,
     },
+    { token },
   );
+
+  if (!response.ok) {
+    await throwResponseError(
+      response,
+      "Gagal mengirim laporan penggunaan dana.",
+    );
+  }
 }

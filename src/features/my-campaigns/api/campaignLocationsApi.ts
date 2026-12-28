@@ -3,7 +3,12 @@ import {
   apiGet,
   apiPost,
   apiPut,
+  getAuthToken,
 } from "@/shared/lib/api-client";
+
+function authOptions() {
+  return { token: getAuthToken() ?? undefined };
+}
 
 export interface CampaignLocation {
   id: number;
@@ -115,7 +120,8 @@ export async function getCampaignLocations(
   campaignId: number,
 ): Promise<CampaignLocation[]> {
   const payload = await apiGet<unknown>(
-    `my-campaigns/${campaignId}/locations`,
+    `my/campaigns/${campaignId}/locations`,
+    authOptions(),
   );
   return unwrapList(payload).map(toLocation);
 }
@@ -125,8 +131,9 @@ export async function addMasterLocation(
   locationId: number,
 ): Promise<CampaignLocation> {
   const payload = await apiPost<unknown>(
-    `my-campaigns/${campaignId}/locations`,
+    `my/campaigns/${campaignId}/locations`,
     { location_id: locationId },
+    authOptions(),
   );
   const data = unwrapOne(payload);
   if (!data) throw new Error("Respons server tidak valid.");
@@ -138,8 +145,9 @@ export async function addCustomLocation(
   input: CustomLocationInput,
 ): Promise<CampaignLocation> {
   const payload = await apiPost<unknown>(
-    `my-campaigns/${campaignId}/locations`,
+    `my/campaigns/${campaignId}/locations`,
     serializeCustom(input),
+    authOptions(),
   );
   const data = unwrapOne(payload);
   if (!data) throw new Error("Respons server tidak valid.");
@@ -152,8 +160,9 @@ export async function updateCampaignLocation(
   input: CustomLocationInput,
 ): Promise<CampaignLocation> {
   const payload = await apiPut<unknown>(
-    `my-campaigns/${campaignId}/locations/${locationRowId}`,
+    `my/campaigns/${campaignId}/locations/${locationRowId}`,
     serializeCustom(input),
+    authOptions(),
   );
   const data = unwrapOne(payload);
   if (!data) throw new Error("Respons server tidak valid.");
@@ -165,6 +174,7 @@ export async function deleteCampaignLocation(
   locationRowId: number,
 ): Promise<void> {
   await apiDelete<unknown>(
-    `my-campaigns/${campaignId}/locations/${locationRowId}`,
+    `my/campaigns/${campaignId}/locations/${locationRowId}`,
+    authOptions(),
   );
 }

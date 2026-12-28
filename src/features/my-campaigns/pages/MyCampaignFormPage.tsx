@@ -55,6 +55,9 @@ export default function MyCampaignFormPage() {
   const [targetAmount, setTargetAmount] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [beneficiaries, setBeneficiaries] = useState("");
+  const [fundUsagePlan, setFundUsagePlan] = useState("");
 
   useEffect(() => {
     void getMasterData().then((master) =>
@@ -83,6 +86,9 @@ export default function MyCampaignFormPage() {
         );
         setStartDate(campaign.start_date);
         setEndDate(campaign.end_date);
+        setPurpose(campaign.purpose ?? "");
+        setBeneficiaries(campaign.beneficiaries ?? "");
+        setFundUsagePlan(campaign.fund_usage_plan ?? "");
       })
       .catch((err: unknown) => {
         if (!cancelled) setFormError(formatError(err));
@@ -139,6 +145,9 @@ export default function MyCampaignFormPage() {
       target_amount: target,
       start_date: startDate,
       end_date: endDate,
+      purpose: purpose.trim(),
+      beneficiaries: beneficiaries.trim(),
+      fund_usage_plan: fundUsagePlan.trim(),
     };
 
     setSaving(true);
@@ -300,6 +309,83 @@ export default function MyCampaignFormPage() {
                 {fieldError(fieldErrors, "description") ? (
                   <p className="mt-1.5 text-[12.5px] text-red-600">
                     {fieldError(fieldErrors, "description")}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="campaign-purpose"
+                  className="block text-[13.5px] font-medium text-black"
+                >
+                  Tujuan Campaign
+                </label>
+                <input
+                  id="campaign-purpose"
+                  type="text"
+                  value={purpose}
+                  onChange={(event) => setPurpose(event.target.value)}
+                  placeholder="Contoh: Bantuan darurat korban banjir"
+                  aria-invalid={
+                    fieldError(fieldErrors, "purpose") ? "true" : "false"
+                  }
+                  className={inputClass}
+                />
+                {fieldError(fieldErrors, "purpose") ? (
+                  <p className="mt-1.5 text-[12.5px] text-red-600">
+                    {fieldError(fieldErrors, "purpose")}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="campaign-beneficiaries"
+                  className="block text-[13.5px] font-medium text-black"
+                >
+                  Penerima Manfaat
+                </label>
+                <input
+                  id="campaign-beneficiaries"
+                  type="text"
+                  value={beneficiaries}
+                  onChange={(event) => setBeneficiaries(event.target.value)}
+                  placeholder="Contoh: 500 keluarga terdampak"
+                  aria-invalid={
+                    fieldError(fieldErrors, "beneficiaries") ? "true" : "false"
+                  }
+                  className={inputClass}
+                />
+                {fieldError(fieldErrors, "beneficiaries") ? (
+                  <p className="mt-1.5 text-[12.5px] text-red-600">
+                    {fieldError(fieldErrors, "beneficiaries")}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="campaign-usage-plan"
+                  className="block text-[13.5px] font-medium text-black"
+                >
+                  Rencana Penggunaan Dana
+                </label>
+                <textarea
+                  id="campaign-usage-plan"
+                  value={fundUsagePlan}
+                  onChange={(event) => setFundUsagePlan(event.target.value)}
+                  rows={3}
+                  placeholder="Contoh: Beras, air bersih, obat-obatan"
+                  aria-invalid={
+                    fieldError(fieldErrors, "fund_usage_plan")
+                      ? "true"
+                      : "false"
+                  }
+                  className="mt-1.5 w-full rounded-[10px] border border-black/25 bg-white px-3.5 py-2.5 text-[14px] text-black transition-colors focus:border-[#06865D] focus:outline-none"
+                />
+                {fieldError(fieldErrors, "fund_usage_plan") ? (
+                  <p className="mt-1.5 text-[12.5px] text-red-600">
+                    {fieldError(fieldErrors, "fund_usage_plan")}
                   </p>
                 ) : null}
               </div>

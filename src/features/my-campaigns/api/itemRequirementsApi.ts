@@ -3,7 +3,12 @@ import {
   apiGet,
   apiPost,
   apiPut,
+  getAuthToken,
 } from "@/shared/lib/api-client";
+
+function authOptions() {
+  return { token: getAuthToken() ?? undefined };
+}
 
 export interface ItemRequirement {
   id: number;
@@ -102,7 +107,8 @@ export async function getItemRequirements(
   campaignId: number,
 ): Promise<ItemRequirement[]> {
   const payload = await apiGet<unknown>(
-    `my-campaigns/${campaignId}/item-requirements`,
+    `my/campaigns/${campaignId}/item-requirements`,
+    authOptions(),
   );
   return unwrapList(payload).map(toRequirement);
 }
@@ -112,8 +118,9 @@ export async function createItemRequirement(
   input: ItemRequirementInput,
 ): Promise<ItemRequirement> {
   const payload = await apiPost<unknown>(
-    `my-campaigns/${campaignId}/item-requirements`,
+    `my/campaigns/${campaignId}/item-requirements`,
     serialize(input),
+    authOptions(),
   );
   const data = unwrapOne(payload);
   if (!data) throw new Error("Respons server tidak valid.");
@@ -126,8 +133,9 @@ export async function updateItemRequirement(
   input: ItemRequirementInput,
 ): Promise<ItemRequirement> {
   const payload = await apiPut<unknown>(
-    `my-campaigns/${campaignId}/item-requirements/${requirementId}`,
+    `my/campaigns/${campaignId}/item-requirements/${requirementId}`,
     serialize(input),
+    authOptions(),
   );
   const data = unwrapOne(payload);
   if (!data) throw new Error("Respons server tidak valid.");
@@ -139,6 +147,7 @@ export async function deleteItemRequirement(
   requirementId: number,
 ): Promise<void> {
   await apiDelete<unknown>(
-    `my-campaigns/${campaignId}/item-requirements/${requirementId}`,
+    `my/campaigns/${campaignId}/item-requirements/${requirementId}`,
+    authOptions(),
   );
 }
