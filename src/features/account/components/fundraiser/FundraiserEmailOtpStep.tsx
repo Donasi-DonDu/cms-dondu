@@ -88,7 +88,7 @@ export function FundraiserEmailOtpStep({
       setModalError(null);
 
       try {
-        await verifyFundraiserOtp(email, code);
+        await verifyFundraiserOtp(code);
       } catch (err) {
         verifyingRef.current = false;
         setVerifying(false);
@@ -111,7 +111,7 @@ export function FundraiserEmailOtpStep({
         onVerified();
       }, 350);
     },
-    [clearAutoVerifyTimer, email, onVerified],
+    [clearAutoVerifyTimer, onVerified],
   );
 
   useEffect(() => {
@@ -168,7 +168,7 @@ export function FundraiserEmailOtpStep({
     setModalError(null);
 
     try {
-      await sendFundraiserOtp(trimmed);
+      await sendFundraiserOtp();
     } catch (err) {
       // Offline (status 0) → tetap buka modal (mode lokal); galat server → tampilkan.
       if (!(err instanceof ApiError && err.status === 0)) {
@@ -281,7 +281,7 @@ export function FundraiserEmailOtpStep({
     otpRefs.current[0]?.focus();
 
     try {
-      await resendFundraiserOtp(email);
+      await resendFundraiserOtp();
     } catch (err) {
       // Offline (status 0) diabaikan; galat server ditampilkan di modal.
       if (!(err instanceof ApiError && err.status === 0)) {

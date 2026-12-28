@@ -1,4 +1,9 @@
-import { apiGet, apiPut, type ApiResponse } from "@/shared/lib/api-client";
+import {
+  apiGet,
+  apiPut,
+  extractApiPagination,
+  type ApiResponse,
+} from "@/shared/lib/api-client";
 import type { NotificationItem } from "@/features/notifications/data/notifications";
 
 type RawRecord = Record<string, unknown>;
@@ -235,21 +240,20 @@ export async function getNotifications(
       .map(toNotificationItem)
       .filter((item): item is NotificationItem => item !== null);
 
-  const data = asRecord(payload.data);
-  const paginationRaw = data?.pagination;
-  const pagination = paginationRaw && typeof paginationRaw === "object"
-    ? {
-       current_page: Number((paginationRaw as Record<string, unknown>).current_page) || 1,
-       per_page: Number((paginationRaw as Record<string, unknown>).per_page) || 0,
-       total: Number((paginationRaw as Record<string, unknown>).total) || 0,
-       last_page: Number((paginationRaw as Record<string, unknown>).last_page) || 1,
-     }
-    : undefined;
+  // Paginasi resmi ada di `meta.pagination`; `data.pagination` hanya fallback.
+  const pagination = extractApiPagination(payload);
 
   const result: NotificationListResult = {
     items,
     unreadCount: extractUnreadCount(payload, items),
-    ...(pagination !== undefined && { pagination }),
+    ...(pagination !== null && {
+      pagination: {
+        current_page: pagination.current_page || 1,
+        per_page: pagination.per_page || 0,
+        total: pagination.total || 0,
+        last_page: pagination.last_page || 1,
+      },
+    }),
   };
 
   notificationsCache.set(key, { result, timestamp: Date.now() });

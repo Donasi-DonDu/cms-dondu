@@ -37,6 +37,10 @@ const STATUS_BADGE_MAP: Record<
   ActiveApplicationStatus,
   { label: string; className: string }
 > = {
+  pending_verification: {
+    label: "Sedang Diverifikasi",
+    className: "border-[#d9a441] bg-[#fef7e6] text-[#9a6700]",
+  },
   pending: {
     label: "Sedang Diverifikasi",
     className: "border-[#d9a441] bg-[#fef7e6] text-[#9a6700]",

@@ -5,6 +5,8 @@ import { Icon } from "@/shared/components/ui/Icon";
 export interface FundraiserFaceStepProps {
   captured: boolean;
   previewUrl: string | null;
+  submitting?: boolean;
+  error?: string | null;
   onCapture: (previewUrl: string | null) => void;
   onBack: () => void;
   onNext: () => void;
@@ -38,6 +40,8 @@ function FaceCornerBrackets() {
 export function FundraiserFaceStep({
   captured,
   previewUrl,
+  submitting = false,
+  error = null,
   onCapture,
   onBack,
   onNext,
@@ -254,27 +258,37 @@ export function FundraiserFaceStep({
         )}
       </div>
 
+      {error ? (
+        <p
+          role="alert"
+          className="mt-4 rounded-[10px] border border-red-500/40 bg-red-50 px-4 py-3 text-[13px] text-red-600"
+        >
+          {error}
+        </p>
+      ) : null}
+
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex h-[46px] cursor-pointer items-center justify-center rounded-[10px] bg-[#bdbdbd] px-8 text-[14px] font-medium text-white transition-colors hover:bg-[#a6a6a6]"
+          disabled={submitting}
+          className="inline-flex h-[46px] cursor-pointer items-center justify-center rounded-[10px] bg-[#bdbdbd] px-8 text-[14px] font-medium text-white transition-colors hover:bg-[#a6a6a6] disabled:cursor-not-allowed disabled:opacity-70"
         >
           Kembali
         </button>
 
         <button
           type="button"
-          disabled={!captured}
+          disabled={!captured || submitting}
           onClick={onNext}
           className={[
             "inline-flex h-[46px] items-center justify-center rounded-[10px] px-7 text-[14px] font-semibold transition-all duration-200 ease-out motion-reduce:transition-none",
-            captured
+            captured && !submitting
               ? "cursor-pointer bg-[#06865D] text-white shadow-sm hover:bg-brand-600 active:scale-[0.98]"
               : "cursor-not-allowed bg-[#c7ccc9] text-white",
           ].join(" ")}
         >
-          Lanjutkan Verifikasi
+          {submitting ? "Memverifikasi KYC..." : "Lanjutkan Verifikasi"}
         </button>
       </div>
     </div>

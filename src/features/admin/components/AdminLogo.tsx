@@ -5,11 +5,23 @@ export function AdminLogo({
   compact?: boolean
   onDark?: boolean
 }) {
+  if (onDark && !compact) {
+    return (
+      <span className="inline-flex items-center select-none">
+        <img
+          src="/images/dondu-logo-white.png"
+          alt="DonDu — Donasi Lebih Mudah, Kebaikan Lebih Luas"
+          className="h-9 w-auto max-w-[180px] object-contain"
+        />
+      </span>
+    )
+  }
+
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
       <span
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] ${
-          onDark ? 'bg-white text-[#02593D]' : 'bg-[#06865D] text-white'
+          onDark ? 'bg-white text-[#083D2C]' : 'bg-[#06865D] text-white'
         }`}
       >
         <svg

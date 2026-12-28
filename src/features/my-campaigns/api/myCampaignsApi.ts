@@ -3,16 +3,19 @@ import {
   apiGet,
   apiPost,
   apiPut,
+  getAuthToken,
   type ApiPagination,
 } from "@/shared/lib/api-client";
 
 export type MyCampaignStatus =
   | "draft"
+  | "pending_verification"
   | "under_review"
   | "revision_needed"
   | "rejected"
   | "active"
   | "completed"
+  | "deactivated"
   | "paused"
   | "archived";
 
@@ -29,6 +32,9 @@ export interface MyCampaign {
   start_date: string;
   end_date: string;
   poster_url: string | null;
+  purpose?: string;
+  beneficiaries?: string;
+  fund_usage_plan?: string;
   created_at: string;
   updated_at: string;
 }
@@ -47,6 +53,9 @@ export interface MyCampaignInput {
   target_amount: number;
   start_date: string;
   end_date: string;
+  purpose?: string;
+  beneficiaries?: string;
+  fund_usage_plan?: string;
 }
 
 const FALLBACK_PAGINATION: ApiPagination = {
@@ -55,6 +64,10 @@ const FALLBACK_PAGINATION: ApiPagination = {
   total: 0,
   last_page: 1,
 };
+
+function authOptions() {
+  return { token: getAuthToken() ?? undefined };
+}
 
 function text(value: unknown, fallback = ""): string {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
@@ -143,8 +156,34 @@ function toCampaign(raw: Record<string, unknown>): MyCampaign {
       typeof raw.poster_url === "string" && raw.poster_url
         ? raw.poster_url
         : null,
+    purpose: text(raw.purpose) || undefined,
+    beneficiaries: text(raw.beneficiaries) || undefined,
+    fund_usage_plan: text(raw.fund_usage_plan) || undefined,
     created_at: text(raw.created_at),
     updated_at: text(raw.updated_at),
+  };
+}
+
+function serializeInput(
+  input: MyCampaignInput,
+): Record<string, unknown> {
+  return {
+    category_id: input.category_id,
+    title: input.title.trim(),
+    description: input.description.trim(),
+    donation_type: input.donation_type,
+    target_amount: input.target_amount,
+    start_date: input.start_date,
+    end_date: input.end_date,
+    ...(input.purpose !== undefined
+      ? { purpose: input.purpose.trim() }
+      : {}),
+    ...(input.beneficiaries !== undefined
+      ? { beneficiaries: input.beneficiaries.trim() }
+      : {}),
+    ...(input.fund_usage_plan !== undefined
+      ? { fund_usage_plan: input.fund_usage_plan.trim() }
+      : {}),
   };
 }
 
@@ -160,7 +199,8 @@ export async function getMyCampaigns(params?: {
 
   try {
     const payload = await apiGet<unknown>(
-      `my-campaigns?${searchParams.toString()}`,
+      `my/campaigns?${searchParams.toString()}`,
+      authOptions(),
     );
     const { rows, pagination } = unwrapList(payload);
 
@@ -184,7 +224,10 @@ export async function getMyCampaigns(params?: {
 }
 
 export async function getMyCampaign(id: number): Promise<MyCampaign> {
-  const payload = await apiGet<unknown>(`my-campaigns/${id}`);
+  const payload = await apiGet<unknown>(
+    `my/campaigns/${id}`,
+    authOptions(),
+  );
   const data = unwrap(payload);
   if (!data) throw new Error("Data campaign tidak ditemukan.");
   return toCampaign(data);
@@ -193,15 +236,11 @@ export async function getMyCampaign(id: number): Promise<MyCampaign> {
 export async function createMyCampaign(
   input: MyCampaignInput,
 ): Promise<MyCampaign> {
-  const payload = await apiPost<unknown>("my-campaigns", {
-    category_id: input.category_id,
-    title: input.title.trim(),
-    description: input.description.trim(),
-    donation_type: input.donation_type,
-    target_amount: input.target_amount,
-    start_date: input.start_date,
-    end_date: input.end_date,
-  });
+  const payload = await apiPost<unknown>(
+    "my/campaigns",
+    serializeInput(input),
+    authOptions(),
+  );
   const data = unwrap(payload);
   if (!data) throw new Error("Respons server tidak valid.");
   return toCampaign(data);
@@ -211,33 +250,36 @@ export async function updateMyCampaign(
   id: number,
   input: MyCampaignInput,
 ): Promise<MyCampaign> {
-  const payload = await apiPut<unknown>(`my-campaigns/${id}`, {
-    category_id: input.category_id,
-    title: input.title.trim(),
-    description: input.description.trim(),
-    donation_type: input.donation_type,
-    target_amount: input.target_amount,
-    start_date: input.start_date,
-    end_date: input.end_date,
-  });
+  const payload = await apiPut<unknown>(
+    `my/campaigns/${id}`,
+    serializeInput(input),
+    authOptions(),
+  );
   const data = unwrap(payload);
   if (!data) throw new Error("Respons server tidak valid.");
   return toCampaign(data);
 }
 
 export async function deleteMyCampaign(id: number): Promise<void> {
-  await apiDelete<unknown>(`my-campaigns/${id}`);
+  await apiDelete<unknown>(`my/campaigns/${id}`, authOptions());
 }
 
 export async function previewMyCampaign(id: number): Promise<MyCampaign> {
-  const payload = await apiGet<unknown>(`my-campaigns/${id}/preview`);
+  const payload = await apiGet<unknown>(
+    `my/campaigns/${id}/preview`,
+    authOptions(),
+  );
   const data = unwrap(payload);
   if (!data) throw new Error("Preview tidak tersedia.");
   return toCampaign(data);
 }
 
 export async function submitMyCampaign(id: number): Promise<MyCampaign> {
-  const payload = await apiPost<unknown>(`my-campaigns/${id}/submit`, {});
+  const payload = await apiPost<unknown>(
+    `my/campaigns/${id}/submit`,
+    {},
+    authOptions(),
+  );
   const data = unwrap(payload);
   if (!data) return getMyCampaign(id);
   return toCampaign(data);
@@ -247,6 +289,7 @@ export function myCampaignStatusLabel(status: string): string {
   switch (status) {
     case "draft":
       return "Draf";
+    case "pending_verification":
     case "under_review":
     case "pending":
       return "Ditinjau";
@@ -258,6 +301,8 @@ export function myCampaignStatusLabel(status: string): string {
       return "Aktif";
     case "completed":
       return "Selesai";
+    case "deactivated":
+      return "Dinonaktifkan";
     case "paused":
       return "Dijeda";
     case "archived":

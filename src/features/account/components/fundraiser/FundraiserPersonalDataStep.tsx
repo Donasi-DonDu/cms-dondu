@@ -8,6 +8,8 @@ export interface FundraiserPersonalDataStepProps {
   onChange: (next: FundraiserPersonalData) => void;
   onBack: () => void;
   onNext: () => void;
+  /** Error per-field dari server (mis. NIK tidak cocok dengan hasil verifikasi KTP). */
+  fieldErrors?: Record<string, string>;
 }
 
 type PersonalDataField = keyof FundraiserPersonalData;
@@ -233,8 +235,13 @@ export function FundraiserPersonalDataStep({
   onChange,
   onBack,
   onNext,
+  fieldErrors,
 }: FundraiserPersonalDataStepProps) {
   const [errors, setErrors] = useState<PersonalDataErrors>({});
+
+  // Error server (field) menang atas error validasi lokal.
+  const getError = (field: PersonalDataField): string | undefined =>
+    fieldErrors?.[field] || errors[field];
 
   const handleFieldChange = (field: PersonalDataField, value: string) => {
     const nextValue = field === "nik" ? value.replace(/\D/g, "").slice(0, 16) : value;
@@ -298,19 +305,19 @@ export function FundraiserPersonalDataStep({
               }
               placeholder="Ani Rahmawati"
               autoComplete="name"
-              aria-invalid={Boolean(errors.fullName)}
+              aria-invalid={Boolean(getError("fullName"))}
               aria-describedby={
-                errors.fullName ? "fundraiser-full-name-error" : undefined
+                getError("fullName") ? "fundraiser-full-name-error" : undefined
               }
-              className={getInputClass(Boolean(errors.fullName))}
+              className={getInputClass(Boolean(getError("fullName")))}
             />
-            {errors.fullName ? (
+            {getError("fullName") ? (
               <p
                 id="fundraiser-full-name-error"
                 role="alert"
                 className="mt-1.5 text-[12.5px] text-red-600"
               >
-                {errors.fullName}
+                {getError("fullName")}
               </p>
             ) : null}
           </div>
@@ -330,17 +337,19 @@ export function FundraiserPersonalDataStep({
               value={data.nik}
               onChange={(event) => handleFieldChange("nik", event.target.value)}
               placeholder="3500000000000000"
-              aria-invalid={Boolean(errors.nik)}
-              aria-describedby={errors.nik ? "fundraiser-nik-error" : undefined}
-              className={getInputClass(Boolean(errors.nik))}
+              aria-invalid={Boolean(getError("nik"))}
+              aria-describedby={
+                getError("nik") ? "fundraiser-nik-error" : undefined
+              }
+              className={getInputClass(Boolean(getError("nik")))}
             />
-            {errors.nik ? (
+            {getError("nik") ? (
               <p
                 id="fundraiser-nik-error"
                 role="alert"
                 className="mt-1.5 text-[12.5px] text-red-600"
               >
-                {errors.nik}
+                {getError("nik")}
               </p>
             ) : null}
           </div>
@@ -360,21 +369,21 @@ export function FundraiserPersonalDataStep({
                 handleFieldChange("birthPlaceDate", event.target.value)
               }
               placeholder="Jakarta, 1 Januari 2000"
-              aria-invalid={Boolean(errors.birthPlaceDate)}
+              aria-invalid={Boolean(getError("birthPlaceDate"))}
               aria-describedby={
-                errors.birthPlaceDate
+                getError("birthPlaceDate")
                   ? "fundraiser-birth-place-date-error"
                   : undefined
               }
-              className={getInputClass(Boolean(errors.birthPlaceDate))}
+              className={getInputClass(Boolean(getError("birthPlaceDate")))}
             />
-            {errors.birthPlaceDate ? (
+            {getError("birthPlaceDate") ? (
               <p
                 id="fundraiser-birth-place-date-error"
                 role="alert"
                 className="mt-1.5 text-[12.5px] text-red-600"
               >
-                {errors.birthPlaceDate}
+                {getError("birthPlaceDate")}
               </p>
             ) : null}
           </div>
@@ -396,19 +405,19 @@ export function FundraiserPersonalDataStep({
               }
               placeholder="0844-7777-7777"
               autoComplete="tel"
-              aria-invalid={Boolean(errors.phone)}
+              aria-invalid={Boolean(getError("phone"))}
               aria-describedby={
-                errors.phone ? "fundraiser-phone-error" : undefined
+                getError("phone") ? "fundraiser-phone-error" : undefined
               }
-              className={getInputClass(Boolean(errors.phone))}
+              className={getInputClass(Boolean(getError("phone")))}
             />
-            {errors.phone ? (
+            {getError("phone") ? (
               <p
                 id="fundraiser-phone-error"
                 role="alert"
                 className="mt-1.5 text-[12.5px] text-red-600"
               >
-                {errors.phone}
+                {getError("phone")}
               </p>
             ) : null}
           </div>
@@ -429,19 +438,19 @@ export function FundraiserPersonalDataStep({
               }
               placeholder="Jl. Ahmad Yani no 01"
               autoComplete="street-address"
-              aria-invalid={Boolean(errors.address)}
+              aria-invalid={Boolean(getError("address"))}
               aria-describedby={
-                errors.address ? "fundraiser-address-error" : undefined
+                getError("address") ? "fundraiser-address-error" : undefined
               }
-              className={getInputClass(Boolean(errors.address))}
+              className={getInputClass(Boolean(getError("address")))}
             />
-            {errors.address ? (
+            {getError("address") ? (
               <p
                 id="fundraiser-address-error"
                 role="alert"
                 className="mt-1.5 text-[12.5px] text-red-600"
               >
-                {errors.address}
+                {getError("address")}
               </p>
             ) : null}
           </div>
@@ -457,16 +466,16 @@ export function FundraiserPersonalDataStep({
               id="fundraiser-gender"
               value={data.gender}
               onChange={(nextGender) => handleFieldChange("gender", nextGender)}
-              hasError={Boolean(errors.gender)}
+              hasError={Boolean(getError("gender"))}
               errorId="fundraiser-gender-error"
             />
-            {errors.gender ? (
+            {getError("gender") ? (
               <p
                 id="fundraiser-gender-error"
                 role="alert"
                 className="mt-1.5 text-[12.5px] text-red-600"
               >
-                {errors.gender}
+                {getError("gender")}
               </p>
             ) : null}
           </div>

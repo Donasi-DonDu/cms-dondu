@@ -423,8 +423,10 @@ export default function AdminCategoriesPage() {
         tone="danger"
         onConfirm={(reason) => {
           if (!deleteTarget) return
-          deleteCategory(deleteTarget.id, reason)
-          setDeleteTarget(null)
+          // Promise ditangani oleh dialog: berhasil → dialog menutup sendiri
+          // (melalui onClose → setDeleteTarget(null)); ditolak 422 → pesan
+          // penolakan tampil di dalam dialog.
+          return deleteCategory(deleteTarget.id, reason)
         }}
       />
     </AdminShell>

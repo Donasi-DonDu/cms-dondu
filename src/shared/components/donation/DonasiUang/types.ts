@@ -34,4 +34,3 @@ export interface ProviderOption {
   logoSrc: string;
   actionText: string;
 }
-

@@ -77,10 +77,10 @@ export default function MyCampaignMonitoringPage() {
   const [wdBank, setWdBank] = useState("");
   const [wdAccount, setWdAccount] = useState("");
   const [wdHolder, setWdHolder] = useState("");
+  const [wdNote, setWdNote] = useState("");
   const [wdSaving, setWdSaving] = useState(false);
 
   // Form laporan penggunaan
-  const [rpType, setRpType] = useState<"money" | "item">("money");
   const [rpTitle, setRpTitle] = useState("");
   const [rpDescription, setRpDescription] = useState("");
   const [rpAmount, setRpAmount] = useState("");
@@ -193,11 +193,13 @@ export default function MyCampaignMonitoringPage() {
         bank_name: wdBank,
         account_number: wdAccount,
         account_holder_name: wdHolder,
+        note: wdNote,
       });
       setWdAmount("");
       setWdBank("");
       setWdAccount("");
       setWdHolder("");
+      setWdNote("");
       const rows = await getWithdrawals().catch(() => [] as WithdrawalRow[]);
       setWithdrawals(rows.filter((row) => row.campaignId === campaignId));
     } catch (err) {
@@ -215,8 +217,8 @@ export default function MyCampaignMonitoringPage() {
       setActionError("Judul laporan wajib diisi.");
       return;
     }
-    const amount = rpType === "money" ? Number(rpAmount.replace(/\D/g, "")) : 0;
-    if (rpType === "money" && (!amount || amount <= 0)) {
+    const amount = Number(rpAmount.replace(/\D/g, ""));
+    if (!amount || amount <= 0) {
       setActionError("Nominal dana yang digunakan harus lebih dari 0.");
       return;
     }
@@ -225,7 +227,7 @@ export default function MyCampaignMonitoringPage() {
     setActionError(null);
     try {
       await createUsageReport(campaignId, {
-        report_type: rpType,
+        report_type: "money",
         title: rpTitle,
         description: rpDescription,
         amount_used: amount,
@@ -531,6 +533,22 @@ export default function MyCampaignMonitoringPage() {
                       className={inputClass}
                     />
                   </div>
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="wd-note"
+                      className="block text-[12.5px] font-medium text-black/80"
+                    >
+                      Tujuan Pencairan (opsional)
+                    </label>
+                    <input
+                      id="wd-note"
+                      type="text"
+                      value={wdNote}
+                      onChange={(event) => setWdNote(event.target.value)}
+                      placeholder="Contoh: Beli beras dan air mineral"
+                      className={inputClass}
+                    />
+                  </div>
                 </div>
 
                 <button
@@ -592,27 +610,6 @@ export default function MyCampaignMonitoringPage() {
                 <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label
-                      htmlFor="rp-type"
-                      className="block text-[12.5px] font-medium text-black/80"
-                    >
-                      Jenis Laporan
-                    </label>
-                    <select
-                      id="rp-type"
-                      value={rpType}
-                      onChange={(event) =>
-                        setRpType(
-                          event.target.value === "item" ? "item" : "money",
-                        )
-                      }
-                      className={inputClass}
-                    >
-                      <option value="money">Dana</option>
-                      <option value="item">Barang</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label
                       htmlFor="rp-title"
                       className="block text-[12.5px] font-medium text-black/80"
                     >
@@ -624,6 +621,29 @@ export default function MyCampaignMonitoringPage() {
                       value={rpTitle}
                       onChange={(event) => setRpTitle(event.target.value)}
                       placeholder="Contoh: Pembelian bantuan logistik"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="rp-amount"
+                      className="block text-[12.5px] font-medium text-black/80"
+                    >
+                      Dana Digunakan (Rp)
+                    </label>
+                    <input
+                      id="rp-amount"
+                      type="text"
+                      inputMode="numeric"
+                      value={rpAmount}
+                      onChange={(event) =>
+                        setRpAmount(
+                          event.target.value
+                            .replace(/\D/g, "")
+                            .replace(/\B(?=(\d{3})+(?!\d))/g, "."),
+                        )
+                      }
+                      placeholder="2500000"
                       className={inputClass}
                     />
                   </div>
@@ -642,32 +662,6 @@ export default function MyCampaignMonitoringPage() {
                       className="mt-1.5 w-full rounded-[10px] border border-black/25 bg-white px-3.5 py-2.5 text-[13.5px] text-black focus:border-[#06865D] focus:outline-none"
                     />
                   </div>
-
-                  {rpType === "money" ? (
-                    <div>
-                      <label
-                        htmlFor="rp-amount"
-                        className="block text-[12.5px] font-medium text-black/80"
-                      >
-                        Dana Digunakan (Rp)
-                      </label>
-                      <input
-                        id="rp-amount"
-                        type="text"
-                        inputMode="numeric"
-                        value={rpAmount}
-                        onChange={(event) =>
-                          setRpAmount(
-                            event.target.value
-                              .replace(/\D/g, "")
-                              .replace(/\B(?=(\d{3})+(?!\d))/g, "."),
-                          )
-                        }
-                        placeholder="2500000"
-                        className={inputClass}
-                      />
-                    </div>
-                  ) : null}
 
                   <div>
                     <label

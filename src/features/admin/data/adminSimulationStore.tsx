@@ -31,6 +31,7 @@ import type {
   WithdrawalRequest,
   WithdrawalStatus,
 } from '@/features/admin/types/admin'
+import { CategoryDeletionError } from '@/features/admin/data/adminSimulationErrors'
 
 const STORAGE_KEY = 'dondu_admin_simulation_v2'
 
@@ -770,7 +771,7 @@ interface AdminSimulationContextValue extends AdminSimulationState {
     description: string
     active: boolean
   }) => void
-  deleteCategory: (categoryId: string, reason: string) => void
+  deleteCategory: (categoryId: string, reason: string) => Promise<void>
   setUserAccountStatus: (
     userId: string,
     nextStatus: UserAccountStatus,
@@ -978,7 +979,22 @@ export function AdminSimulationProvider({ children }: { children: ReactNode }) {
   )
 
   const deleteCategory = useCallback(
-    (categoryId: string, reason: string) => {
+    async (categoryId: string, reason: string) => {
+      // Simulasi penolakan 422: kategori yang masih dirujuk
+      // (itemCount > 0) tidak dapat dihapus.
+      const referenced = state.categories.find(
+        (cat) => cat.id === categoryId && cat.itemCount > 0,
+      )
+      if (referenced) {
+        const targetLabel = referenced.type === 'Campaign' ? 'campaign' : 'barang'
+        throw new CategoryDeletionError(
+          `Kategori "${referenced.name}" masih dipakai oleh ${referenced.itemCount} ${targetLabel}. Pindahkan atau arsipkan objek terkait terlebih dahulu, lalu coba hapus lagi.`,
+        )
+      }
+
+      // Simulasi latensi jaringan agar UI menangani respons secara async.
+      await new Promise((resolve) => setTimeout(resolve, 300))
+
       setState((prev) => {
         const target = prev.categories.find((cat) => cat.id === categoryId)
         if (!target) return prev
@@ -991,9 +1007,9 @@ export function AdminSimulationProvider({ children }: { children: ReactNode }) {
           ],
         }
       })
-      pushToast('info', 'Kategori barang telah dihapus.')
+      pushToast('info', 'Kategori berhasil dihapus dan dicatat di log aktivitas.')
     },
-    [pushToast],
+    [state.categories, pushToast],
   )
 
   const setUserAccountStatus = useCallback(
