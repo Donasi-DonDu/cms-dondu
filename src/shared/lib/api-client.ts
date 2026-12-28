@@ -162,6 +162,39 @@ export function getApiFieldErrors(error: unknown): Record<string, string> {
   return result;
 }
 
+/**
+ * Ambil informasi paginasi dari respons API.
+ * Nilai resmi ada di `meta.pagination`; `data.pagination` hanya dipakai
+ * sebagai fallback untuk endpoint yang masih memakai bentuk lama.
+ */
+export function extractApiPagination(payload: unknown): ApiPagination | null {
+  if (!payload || typeof payload !== "object") return null;
+
+  const record = payload as Record<string, unknown>;
+
+  const meta = record.meta as Record<string, unknown> | undefined;
+  const fromMeta = meta?.pagination;
+  if (fromMeta && typeof fromMeta === "object") {
+    return fromMeta as unknown as ApiPagination;
+  }
+
+  const data = record.data as Record<string, unknown> | undefined;
+  if (data && typeof data === "object") {
+    const dataMeta = data.meta as Record<string, unknown> | undefined;
+    const fromDataMeta = dataMeta?.pagination;
+    if (fromDataMeta && typeof fromDataMeta === "object") {
+      return fromDataMeta as unknown as ApiPagination;
+    }
+
+    const fromData = data.pagination;
+    if (fromData && typeof fromData === "object") {
+      return fromData as unknown as ApiPagination;
+    }
+  }
+
+  return null;
+}
+
 export function buildUrl(path: string): string {
   // Base di .env sudah diakhiri "/" (mis. .../api/), jadi dinormalkan dulu
   return `${BASE_URL.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
