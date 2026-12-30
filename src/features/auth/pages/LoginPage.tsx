@@ -96,6 +96,7 @@ export default function LoginPage() {
           username: response.data.username,
           name: response.data.name,
           email: response.data.email,
+          avatar: response.data.avatar ?? null,
           role: response.data.role,
           is_fundraiser: response.data.is_fundraiser,
         },

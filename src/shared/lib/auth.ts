@@ -22,6 +22,7 @@ export interface StoredAuthUser {
   name: string;
   email?: string;
   phone?: string;
+  avatar?: string | null;
   role?: string;
   is_fundraiser?: boolean;
   created_at?: string;
@@ -38,6 +39,7 @@ export function getStoredAuthUser(): StoredAuthUser | null {
         username?: string;
         email?: string;
         phone?: string;
+        avatar?: string | null;
         role?: string;
         is_fundraiser?: boolean;
         created_at?: string;
@@ -52,6 +54,10 @@ export function getStoredAuthUser(): StoredAuthUser | null {
           name,
           email: parsed?.email,
           phone: parsed?.phone,
+          avatar:
+            typeof parsed?.avatar === "string" && parsed.avatar.trim()
+              ? parsed.avatar
+              : null,
           role: parsed?.role,
           is_fundraiser: parsed?.is_fundraiser,
           created_at: parsed?.created_at,
@@ -112,6 +118,24 @@ export function persistAuthSession(
   clearSessionNotice();
 
   window.dispatchEvent(new Event(SESSION_RESTORED_EVENT));
+  window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+}
+
+export function updateStoredAuthUser(patch: Partial<StoredAuthUser>): void {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.user);
+    const stored = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    const definedPatch = Object.fromEntries(
+      Object.entries(patch).filter(([, value]) => value !== undefined),
+    );
+    localStorage.setItem(
+      STORAGE_KEYS.user,
+      JSON.stringify({ ...stored, ...definedPatch }),
+    );
+  } catch {
+    // Penyimpanan lokal gagal tidak menggagalkan pembaruan sesi.
+  }
+
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 

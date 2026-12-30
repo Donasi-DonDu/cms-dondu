@@ -4,7 +4,7 @@ const GOOGLE_REGISTRATION_STORAGE_KEY = "dondu_google_pending_registration";
 
 export type PendingGoogleRegistration = Pick<
   GoogleExchangeRegistrationData,
-  "registration_token" | "email" | "name"
+  "registration_token" | "email" | "name" | "avatar"
 >;
 
 export function savePendingGoogleRegistration(
@@ -35,6 +35,10 @@ export function readPendingGoogleRegistration(): PendingGoogleRegistration | nul
         registration_token: parsed.registration_token,
         email: parsed.email,
         name: typeof parsed.name === "string" ? parsed.name : "",
+        avatar:
+          typeof parsed.avatar === "string" && parsed.avatar.trim()
+            ? parsed.avatar
+            : null,
       };
     }
 

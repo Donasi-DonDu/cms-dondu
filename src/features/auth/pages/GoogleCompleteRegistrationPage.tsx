@@ -65,6 +65,7 @@ export default function GoogleCompleteRegistrationPage() {
           username: data.username,
           name: data.name,
           email: data.email,
+          avatar: data.avatar ?? pending.avatar ?? null,
           role: data.role,
           is_fundraiser: data.is_fundraiser,
         },

@@ -40,6 +40,7 @@ export interface AuthUser {
   username?: string | null;
   name: string;
   email: string;
+  avatar?: string | null;
   role: string;
   is_fundraiser: boolean;
 }
@@ -81,6 +82,7 @@ export interface GoogleExchangeRegistrationData {
   registration_token: string;
   email: string;
   name: string;
+  avatar?: string | null;
 }
 
 export type GoogleExchangeData =

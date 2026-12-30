@@ -71,6 +71,7 @@ export default function GoogleCallbackPage() {
             registration_token: data.registration_token,
             email: data.email,
             name: data.name,
+            avatar: data.avatar ?? null,
           };
           savePendingGoogleRegistration(pendingRegistration);
           navigate("/auth/google/complete-registration", {
@@ -87,6 +88,7 @@ export default function GoogleCallbackPage() {
             username: data.username,
             name: data.name,
             email: data.email,
+            avatar: data.avatar ?? null,
             role: data.role,
             is_fundraiser: data.is_fundraiser,
           },

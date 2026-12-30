@@ -1,12 +1,13 @@
 import {
   ApiError,
   apiDelete,
+  apiFetch,
   apiGet,
   apiPut,
   getAuthToken,
   type ApiResponse,
 } from "@/shared/lib/api-client";
-import { STORAGE_KEYS } from "@/shared/constants/storage";
+import { updateStoredAuthUser } from "@/shared/lib/auth";
 
 export interface VerifiedIdentity {
   full_name: string;
@@ -42,6 +43,7 @@ export interface ProfileData {
 export interface UpdateProfilePayload {
   name?: string;
   phone?: string;
+  avatar?: string | null;
 }
 
 export interface UpdateBankAccountPayload {
@@ -137,24 +139,93 @@ export async function updateProfile(
 
   const profile = toProfile(data);
 
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.user);
-    const stored = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
-    localStorage.setItem(
-      STORAGE_KEYS.user,
-      JSON.stringify({
-        ...stored,
-        name: profile.name,
-        email: profile.email,
-        phone: profile.phone ?? stored.phone,
-        created_at: profile.created_at || stored.created_at,
-      }),
-    );
-  } catch {
-    // Penyimpanan lokal gagal tidak menggagalkan update profil.
-  }
+  updateStoredAuthUser({
+    name: profile.name,
+    email: profile.email,
+    phone: profile.phone ?? undefined,
+    avatar: profile.avatar,
+    created_at: profile.created_at || undefined,
+  });
 
   return profile;
+}
+
+function toUploadFields(payload: unknown): Record<string, string[]> {
+  if (!payload || typeof payload !== "object") return {};
+  const record = payload as Record<string, unknown>;
+  const meta =
+    record.meta && typeof record.meta === "object"
+      ? (record.meta as Record<string, unknown>)
+      : null;
+  const errors = (meta?.errors ?? record.errors) as
+    | Record<string, unknown>
+    | undefined;
+
+  if (!errors || typeof errors !== "object") return {};
+
+  const fields: Record<string, string[]> = {};
+  for (const [key, value] of Object.entries(errors)) {
+    if (Array.isArray(value)) {
+      const messages = value.filter(
+        (item): item is string => typeof item === "string" && item.trim() !== "",
+      );
+      if (messages.length > 0) fields[key] = messages;
+    } else if (typeof value === "string" && value.trim()) {
+      fields[key] = [value.trim()];
+    }
+  }
+  return fields;
+}
+
+async function uploadAvatar(file: File): Promise<string> {
+  const token = getAuthToken();
+  if (!token) throw new ApiError("Belum masuk.", 401);
+
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("type", "avatar");
+
+  const response = await apiFetch(
+    "uploads",
+    {
+      method: "POST",
+      body: formData,
+    },
+    { token },
+  );
+
+  const payload = (await response.json().catch(() => null)) as
+    | {
+        meta?: { message?: string; errors?: Record<string, unknown> };
+        data?: { path?: string; url?: string };
+        message?: string;
+        errors?: Record<string, unknown>;
+      }
+    | null;
+
+  if (!response.ok) {
+    const message =
+      payload?.meta?.message ||
+      payload?.message ||
+      "Gagal mengunggah foto profil.";
+    throw new ApiError(
+      message,
+      response.status,
+      toUploadFields(payload),
+    );
+  }
+
+  const path = textOrNull(payload?.data?.path) ?? textOrNull(payload?.data?.url);
+  if (!path) {
+    throw new ApiError("Server tidak mengembalikan path foto profil.", 500);
+  }
+
+  return path;
+}
+
+export async function updateProfileAvatar(file: File): Promise<ProfileData> {
+  const path = await uploadAvatar(file);
+  return updateProfile({ avatar: path });
 }
 
 export async function updateProfileBankAccount(

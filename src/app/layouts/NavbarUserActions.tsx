@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import "@/features/account/styles/account.css";
@@ -222,6 +222,7 @@ export function NotificationBell({
 interface ProfileMenuProps {
   name: string;
   email?: string;
+  avatar?: string | null;
   isOpen: boolean;
   onOpen: () => void;
   onClose: () => void;
@@ -231,6 +232,7 @@ interface ProfileMenuProps {
 
 export function ProfileMenu({
   name,
+  avatar,
   isOpen,
   onOpen,
   onClose,
@@ -239,6 +241,8 @@ export function ProfileMenu({
 }: ProfileMenuProps) {
   const navigate = useNavigate();
   const initials = getUserInitials(name);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const showAvatar = Boolean(avatar) && failedAvatarUrl !== avatar;
 
   const handleNavigate = (to: string) => {
     onClose();
@@ -256,16 +260,34 @@ export function ProfileMenu({
         aria-label={`Menu profil ${name}`}
         aria-expanded={isOpen}
         onClick={() => (isOpen ? onClose() : onOpen())}
-        className="grid size-9 place-items-center rounded-full bg-black/[0.06] text-[13px] font-bold text-brand-500 transition-all duration-200 hover:scale-105 hover:bg-[#edf9f6] hover:ring-2 hover:ring-brand-500/25 active:scale-95 sm:size-10"
+        className="grid size-9 place-items-center overflow-hidden rounded-full bg-black/[0.06] text-[13px] font-bold text-brand-500 transition-all duration-200 hover:scale-105 hover:bg-[#edf9f6] hover:ring-2 hover:ring-brand-500/25 active:scale-95 sm:size-10"
       >
-        {initials}
+        {showAvatar ? (
+          <img
+            src={avatar ?? undefined}
+            alt=""
+            className="size-full object-cover"
+            onError={() => setFailedAvatarUrl(avatar ?? null)}
+          />
+        ) : (
+          initials
+        )}
       </button>
 
       <Dropdown isOpen={isOpen} onClose={onClose}>
         <div className="account-dropdown-in absolute top-[calc(100%+10px)] right-0 z-[60] w-[330px] max-w-[calc(100vw-32px)] overflow-hidden rounded-[8px] border border-line/60 bg-white shadow-[0_4px_4px_rgba(0,0,0,0.25)] sm:w-[377px]">
           <div className="flex items-center gap-3.5 px-6 py-4">
-            <span className="grid size-[50px] shrink-0 place-items-center rounded-full bg-black/[0.06] text-[15px] font-bold text-brand-500">
-              {initials}
+            <span className="grid size-[50px] shrink-0 place-items-center overflow-hidden rounded-full bg-black/[0.06] text-[15px] font-bold text-brand-500">
+              {showAvatar ? (
+                <img
+                  src={avatar ?? undefined}
+                  alt=""
+                  className="size-full object-cover"
+                  onError={() => setFailedAvatarUrl(avatar ?? null)}
+                />
+              ) : (
+                initials
+              )}
             </span>
 
             <div className="min-w-0">

@@ -1,4 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { Link } from "react-router-dom";
 
 import { getUserInitials } from "@/app/layouts/navbarMenuData";
@@ -6,12 +12,16 @@ import { AccountShell } from "@/features/account/components/AccountShell";
 import {
   getProfile,
   updateProfile,
+  updateProfileAvatar,
   type ProfileData,
 } from "@/features/account/api/profileApi";
 import { Icon } from "@/shared/components/ui/Icon";
 import { ScrollReveal } from "@/shared/components/ui/ScrollReveal";
 import { getStoredAuthUser } from "@/shared/lib/auth";
 import { formatError, getApiFieldErrors } from "@/shared/lib/api-client";
+
+const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
 
 interface ProfileField {
   label: string;
@@ -45,6 +55,15 @@ export default function ProfilePage() {
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ name: "", phone: "" });
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState("");
+  const [avatarNotice, setAvatarNotice] = useState("");
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  const avatarUrl = profile?.avatar ?? storedUser?.avatar ?? null;
+  const showAvatarImage =
+    Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -124,6 +143,37 @@ export default function ProfilePage() {
     setIsEditing((prev) => !prev);
   };
 
+  const handleAvatarChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || uploadingAvatar) return;
+
+    setAvatarError("");
+    setAvatarNotice("");
+
+    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+      setAvatarError("Format foto profil harus JPG, PNG, atau WEBP.");
+      return;
+    }
+
+    if (file.size > MAX_AVATAR_SIZE) {
+      setAvatarError("Ukuran foto profil maksimal 5 MB.");
+      return;
+    }
+
+    setUploadingAvatar(true);
+
+    try {
+      const updated = await updateProfileAvatar(file);
+      setProfile(updated);
+      setAvatarNotice("Foto profil berhasil diperbarui.");
+    } catch (error) {
+      setAvatarError(formatError(error));
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving) return;
@@ -181,23 +231,41 @@ export default function ProfilePage() {
         </div>
 
         {/* Kartu identitas: avatar, status verifikasi, nama lengkap, email */}
-        <div className="mt-6 flex items-center gap-4 rounded-[10px] border border-black/35 bg-white px-5 py-4">
-          <span
-            className="grid size-[60px] shrink-0 place-items-center overflow-hidden rounded-full bg-black/[0.06] text-[17px] font-bold text-brand-500"
-            aria-hidden="true"
+        <div className="mt-6 flex flex-wrap items-center gap-4 rounded-[10px] border border-black/35 bg-white px-5 py-4">
+          <button
+            type="button"
+            onClick={() => avatarInputRef.current?.click()}
+            disabled={uploadingAvatar || loading}
+            aria-label={
+              avatarUrl ? "Ganti foto profil" : "Unggah foto profil"
+            }
+            className="group relative shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-wait disabled:opacity-70"
           >
-            {profile?.avatar ? (
-              <img
-                src={profile.avatar}
-                alt=""
-                className="size-full object-cover"
-              />
-            ) : (
-              initials
-            )}
-          </span>
+            <span className="grid size-[64px] place-items-center overflow-hidden rounded-full bg-black/[0.06] text-[18px] font-bold text-brand-500">
+              {avatarUrl && showAvatarImage ? (
+                <img
+                  src={avatarUrl}
+                  alt={`Foto profil ${displayName}`}
+                  className="size-full object-cover"
+                  onError={() => setFailedAvatarUrl(avatarUrl)}
+                />
+              ) : (
+                <span aria-hidden="true">{initials}</span>
+              )}
+            </span>
+            <span
+              className="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full border-2 border-white bg-brand-500 text-white shadow-sm transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none"
+              aria-hidden="true"
+            >
+              {uploadingAvatar ? (
+                <span className="size-3 animate-spin rounded-full border-2 border-white border-t-transparent motion-reduce:animate-none" />
+              ) : (
+                <Icon name="camera" size={12} />
+              )}
+            </span>
+          </button>
 
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#06865D]">
               <Icon name="shield-check" size={14} />
               {statusLabel}
@@ -207,7 +275,52 @@ export default function ProfilePage() {
             </p>
             <p className="truncate text-[14px] text-black/50">{displayEmail}</p>
           </div>
+
+          <div className="flex flex-col items-start gap-1 sm:items-end">
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={uploadingAvatar || loading}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-brand-500 px-4 py-1.5 text-[12.5px] font-medium text-brand-500 transition-all duration-200 hover:bg-[#edf9f6] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100"
+            >
+              <Icon name="camera" size={14} />
+              {uploadingAvatar
+                ? "Mengunggah..."
+                : avatarUrl
+                  ? "Ganti Foto"
+                  : "Unggah Foto"}
+            </button>
+            <span className="text-[11px] text-black/50">
+              JPG, PNG, WEBP · Maks 5 MB
+            </span>
+          </div>
+
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={(event) => void handleAvatarChange(event)}
+          />
         </div>
+
+        {avatarError && (
+          <p
+            role="alert"
+            className="mt-3 rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-600"
+          >
+            {avatarError}
+          </p>
+        )}
+
+        {avatarNotice && (
+          <p
+            role="status"
+            className="mt-3 rounded-[10px] border border-brand-500/30 bg-[#edf9f6] px-4 py-3 text-[13px] text-brand-600"
+          >
+            {avatarNotice}
+          </p>
+        )}
 
         {isEditing ? (
           <form onSubmit={handleSubmit} className="mt-6 grid gap-4">

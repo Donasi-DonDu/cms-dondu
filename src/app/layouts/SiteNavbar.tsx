@@ -14,6 +14,7 @@ import {
 import { searchCampaigns } from "@/features/catalog/api/campaignsApi";
 import { CATALOG_ITEMS } from "@/features/catalog/data/catalog";
 import {
+  AUTH_CHANGED_EVENT,
   clearStoredSession,
   getStoredAuthUser,
   getStoredRefreshToken,
@@ -154,10 +155,12 @@ export function SiteNavbar({
     window.addEventListener("storage", syncAuth);
     window.addEventListener(SESSION_EXPIRED_EVENT, syncAuth);
     window.addEventListener(SESSION_RESTORED_EVENT, syncAuth);
+    window.addEventListener(AUTH_CHANGED_EVENT, syncAuth);
     return () => {
       window.removeEventListener("storage", syncAuth);
       window.removeEventListener(SESSION_EXPIRED_EVENT, syncAuth);
       window.removeEventListener(SESSION_RESTORED_EVENT, syncAuth);
+      window.removeEventListener(AUTH_CHANGED_EVENT, syncAuth);
     };
   }, []);
 
@@ -738,6 +741,7 @@ export function SiteNavbar({
               <ProfileMenu
                 name={authUser.name}
                 email={authUser.email}
+                avatar={authUser.avatar ?? null}
                 isOpen={openMenu === "profile"}
                 onOpen={() => openNavbarMenu("profile")}
                 onClose={closeNavbarMenu}

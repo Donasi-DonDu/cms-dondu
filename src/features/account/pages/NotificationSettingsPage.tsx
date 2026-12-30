@@ -12,60 +12,131 @@ import type { IconName } from "@/shared/types";
 
 const STORAGE_KEY = "dondu-notification-settings";
 
-type ToggleKey = "donationStatus" | "savedCampaignUpdates" | "distributionReports";
+type PreferenceKey = keyof NotificationPreferences;
+type PendingKey = PreferenceKey | "reset";
 
-const TOGGLE_GROUPS: Record<ToggleKey, (keyof NotificationPreferences)[]> = {
-  donationStatus: ["money_donation_status", "item_donation_status"],
-  savedCampaignUpdates: ["saved_campaign_reminders"],
-  distributionReports: ["campaign_updates"],
-};
-
-const NOTIFICATION_ITEMS: {
-  key: ToggleKey;
+const NOTIFICATION_SECTIONS: {
+  id: string;
   title: string;
-  description: string;
-  icon: IconName;
+  items: {
+    key: PreferenceKey;
+    title: string;
+    description: string;
+    icon: IconName;
+  }[];
 }[] = [
   {
-    key: "donationStatus",
-    title: "Notifikasi Status Donasi",
-    description:
-      "Pemberitahuan konfirmasi pembayaran, status verifikasi transaksi, dan tanda terima donasi.",
-    icon: "check-circle",
+    id: "donasi",
+    title: "Donasi",
+    items: [
+      {
+        key: "money_donation_status",
+        title: "Notifikasi Status Donasi Uang",
+        description:
+          "Pemberitahuan konfirmasi pembayaran, status verifikasi transaksi, dan tanda terima donasi uang.",
+        icon: "wallet",
+      },
+      {
+        key: "item_donation_status",
+        title: "Notifikasi Status Donasi Barang",
+        description:
+          "Pemberitahuan konfirmasi, status verifikasi, dan pembaruan pengiriman donasi barang.",
+        icon: "package",
+      },
+    ],
   },
   {
-    key: "savedCampaignUpdates",
-    title: "Perkembangan Campaign Tersimpan",
-    description:
-      "Pembaruan progres dana terkumpul dan pengingat batas waktu untuk campaign yang kamu tandai.",
-    icon: "bookmark",
+    id: "campaign",
+    title: "Campaign",
+    items: [
+      {
+        key: "campaign_updates",
+        title: "Pembaruan Campaign",
+        description:
+          "Pembaruan progres dana terkumpul dan kabar terbaru dari campaign yang kamu ikuti.",
+        icon: "progress-check",
+      },
+      {
+        key: "saved_campaign_reminders",
+        title: "Pengingat Campaign Tersimpan",
+        description:
+          "Pengingat batas waktu dan perkembangan untuk campaign yang kamu tandai.",
+        icon: "bookmark",
+      },
+    ],
   },
   {
-    key: "distributionReports",
-    title: "Laporan Penyaluran Dana",
-    description:
-      "Informasi dokumentasi penyaluran bantuan dan laporan transparansi dari penggalang dana.",
-    icon: "file-text",
+    id: "penggalang-dana",
+    title: "Penggalang Dana",
+    items: [
+      {
+        key: "fundraiser_status_changes",
+        title: "Perubahan Status Pengajuan",
+        description:
+          "Pemberitahuan saat status pengajuan penggalang dana berubah, seperti disetujui atau ditolak.",
+        icon: "badge-check",
+      },
+      {
+        key: "fundraiser_revision_requests",
+        title: "Permintaan Revisi Pengajuan",
+        description:
+          "Pemberitahuan bila pengajuan penggalang dana perlu diperbaiki atau dilengkapi.",
+        icon: "file-text",
+      },
+      {
+        key: "fundraiser_reminders",
+        title: "Pengingat Penggalang Dana",
+        description:
+          "Pengingat tahapan dan tenggat proses pengajuan penggalang dana.",
+        icon: "clock",
+      },
+    ],
+  },
+  {
+    id: "keamanan-akun",
+    title: "Keamanan Akun",
+    items: [
+      {
+        key: "login_activity",
+        title: "Aktivitas Masuk Akun",
+        description:
+          "Pemberitahuan setiap ada aktivitas masuk ke akun DonDu kamu.",
+        icon: "shield-check",
+      },
+      {
+        key: "account_data_changes",
+        title: "Perubahan Data Akun",
+        description:
+          "Pemberitahuan saat data profil atau informasi akun kamu diubah.",
+        icon: "user-circle",
+      },
+      {
+        key: "bank_account_changes",
+        title: "Perubahan Rekening Bank",
+        description:
+          "Pemberitahuan saat rekening bank untuk pencairan dana diubah.",
+        icon: "lock",
+      },
+    ],
   },
 ];
 
-function deriveToggle(
-  preferences: NotificationPreferences,
-  key: ToggleKey,
-): boolean {
-  return TOGGLE_GROUPS[key].every((field) => preferences[field]);
-}
+const ALL_PREFERENCE_KEYS = NOTIFICATION_SECTIONS.flatMap((section) =>
+  section.items.map((item) => item.key),
+);
 
 function readLocalFallback(): NotificationPreferences {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_NOTIFICATION_PREFERENCES };
 
-    const parsed = JSON.parse(raw) as Partial<Record<ToggleKey, boolean>>;
+    const parsed = JSON.parse(raw) as Partial<
+      Record<PreferenceKey, unknown>
+    >;
     const merged = { ...DEFAULT_NOTIFICATION_PREFERENCES };
-    for (const key of Object.keys(TOGGLE_GROUPS) as ToggleKey[]) {
+    for (const key of ALL_PREFERENCE_KEYS) {
       if (typeof parsed[key] === "boolean") {
-        for (const field of TOGGLE_GROUPS[key]) merged[field] = parsed[key];
+        merged[key] = parsed[key];
       }
     }
     return merged;
@@ -76,14 +147,7 @@ function readLocalFallback(): NotificationPreferences {
 
 function persistLocal(preferences: NotificationPreferences): void {
   try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        donationStatus: deriveToggle(preferences, "donationStatus"),
-        savedCampaignUpdates: deriveToggle(preferences, "savedCampaignUpdates"),
-        distributionReports: deriveToggle(preferences, "distributionReports"),
-      }),
-    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
   } catch {
     // Penyimpanan lokal opsional; state tetap diperbarui di memori.
   }
@@ -95,7 +159,7 @@ export default function NotificationSettingsPage() {
   );
   const [savedFeedback, setSavedFeedback] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [pendingKey, setPendingKey] = useState<ToggleKey | null>(null);
+  const [pendingKey, setPendingKey] = useState<PendingKey | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
 
   // Muat preferensi server saat mount; fallback lokal bila tanpa token/offline.
@@ -136,13 +200,11 @@ export default function NotificationSettingsPage() {
     }, 2500);
   };
 
-  const handleToggle = async (key: ToggleKey) => {
+  const handleToggle = async (key: PreferenceKey) => {
     if (pendingKey) return;
 
-    const nextValue = !deriveToggle(preferences, key);
-    const patch = Object.fromEntries(
-      TOGGLE_GROUPS[key].map((field) => [field, nextValue]),
-    ) as Partial<NotificationPreferences>;
+    const nextValue = !preferences[key];
+    const patch: Partial<NotificationPreferences> = { [key]: nextValue };
 
     const previous = preferences;
     const optimistic: NotificationPreferences = { ...preferences, ...patch };
@@ -178,14 +240,12 @@ export default function NotificationSettingsPage() {
     const previous = preferences;
     const defaults = { ...DEFAULT_NOTIFICATION_PREFERENCES };
     const patch = Object.fromEntries(
-      Object.keys(TOGGLE_GROUPS)
-        .flatMap((key) => TOGGLE_GROUPS[key as ToggleKey])
-        .map((field) => [field, defaults[field]]),
+      ALL_PREFERENCE_KEYS.map((key) => [key, defaults[key]]),
     ) as Partial<NotificationPreferences>;
 
     setPreferences(defaults);
     setErrorMessage("");
-    setPendingKey("donationStatus");
+    setPendingKey("reset");
     persistLocal(defaults);
 
     try {
@@ -206,10 +266,8 @@ export default function NotificationSettingsPage() {
     }
   };
 
-  const isDefault = (Object.keys(TOGGLE_GROUPS) as ToggleKey[]).every(
-    (key) =>
-      deriveToggle(preferences, key) ===
-      deriveToggle(DEFAULT_NOTIFICATION_PREFERENCES, key),
+  const isDefault = ALL_PREFERENCE_KEYS.every(
+    (key) => preferences[key] === DEFAULT_NOTIFICATION_PREFERENCES[key],
   );
 
   return (
@@ -223,77 +281,85 @@ export default function NotificationSettingsPage() {
           penggalangan dana.
         </p>
 
-        <div className="mt-6 flex flex-col gap-3.5">
-          {NOTIFICATION_ITEMS.map((item) => {
-            const enabled = deriveToggle(preferences, item.key);
-            const isPending = pendingKey === item.key;
-            const labelId = `notif-label-${item.key}`;
-            const descId = `notif-desc-${item.key}`;
+        {NOTIFICATION_SECTIONS.map((section) => (
+          <section key={section.id} className="mt-6">
+            <h3 className="px-1 text-[12px] font-semibold tracking-[0.08em] text-black/55 uppercase">
+              {section.title}
+            </h3>
 
-            return (
-              <div
-                key={item.key}
-                className={[
-                  "group flex items-start justify-between gap-4 rounded-[14px] border p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-brand-500/60 hover:shadow-[0_14px_28px_-18px_rgba(6,134,93,0.32)] sm:items-center sm:p-6 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-                  enabled
-                    ? "border-brand-500/45 bg-[#edf9f6]/40"
-                    : "border-black/35 bg-white",
-                ].join(" ")}
-              >
-                <div className="flex items-start gap-3.5">
-                  <span
+            <div className="mt-3 flex flex-col gap-3.5">
+              {section.items.map((item) => {
+                const enabled = preferences[item.key];
+                const isPending = pendingKey === item.key;
+                const labelId = `notif-label-${item.key}`;
+                const descId = `notif-desc-${item.key}`;
+
+                return (
+                  <div
+                    key={item.key}
                     className={[
-                      "mt-0.5 grid size-9 shrink-0 place-items-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100",
+                      "group flex items-start justify-between gap-4 rounded-[14px] border p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-brand-500/60 hover:shadow-[0_14px_28px_-18px_rgba(6,134,93,0.32)] sm:items-center sm:p-6 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
                       enabled
-                        ? "bg-[#edf9f6] text-brand-500"
-                        : "bg-black/5 text-black/45",
+                        ? "border-brand-500/45 bg-[#edf9f6]/40"
+                        : "border-black/35 bg-white",
                     ].join(" ")}
                   >
-                    <Icon name={item.icon} size={17} />
-                  </span>
+                    <div className="flex items-start gap-3.5">
+                      <span
+                        className={[
+                          "mt-0.5 grid size-9 shrink-0 place-items-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100",
+                          enabled
+                            ? "bg-[#edf9f6] text-brand-500"
+                            : "bg-black/5 text-black/45",
+                        ].join(" ")}
+                      >
+                        <Icon name={item.icon} size={17} />
+                      </span>
 
-                  <div>
-                    <p
-                      id={labelId}
-                      className="text-[14px] font-semibold text-black sm:text-[15px]"
+                      <div>
+                        <p
+                          id={labelId}
+                          className="text-[14px] font-semibold text-black sm:text-[15px]"
+                        >
+                          {item.title}
+                        </p>
+                        <p
+                          id={descId}
+                          className="mt-1 text-[12.5px] leading-relaxed text-black/70 sm:text-[13px]"
+                        >
+                          {item.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={enabled}
+                      aria-labelledby={labelId}
+                      aria-describedby={descId}
+                      aria-busy={isPending}
+                      disabled={isPending}
+                      onClick={() => void handleToggle(item.key)}
+                      className={[
+                        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-[background-color,transform] duration-300 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 motion-reduce:transition-none motion-reduce:active:scale-100",
+                        isPending ? "cursor-wait opacity-70" : "",
+                        enabled ? "bg-brand-500" : "bg-black/20",
+                      ].join(" ")}
                     >
-                      {item.title}
-                    </p>
-                    <p
-                      id={descId}
-                      className="mt-1 text-[12.5px] leading-relaxed text-black/70 sm:text-[13px]"
-                    >
-                      {item.description}
-                    </p>
+                      <span
+                        className={[
+                          "inline-block size-4.5 rounded-full bg-white shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none",
+                          enabled ? "translate-x-[22px]" : "translate-x-[3px]",
+                        ].join(" ")}
+                      />
+                    </button>
                   </div>
-                </div>
-
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={enabled}
-                  aria-labelledby={labelId}
-                  aria-describedby={descId}
-                  aria-busy={isPending}
-                  disabled={isPending}
-                  onClick={() => void handleToggle(item.key)}
-                  className={[
-                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-[background-color,transform] duration-300 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 motion-reduce:transition-none motion-reduce:active:scale-100",
-                    isPending ? "cursor-wait opacity-70" : "",
-                    enabled ? "bg-brand-500" : "bg-black/20",
-                  ].join(" ")}
-                >
-                  <span
-                    className={[
-                      "inline-block size-4.5 rounded-full bg-white shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none",
-                      enabled ? "translate-x-[22px]" : "translate-x-[3px]",
-                    ].join(" ")}
-                  />
-                </button>
-              </div>
-            );
-          })}
-        </div>
+                );
+              })}
+            </div>
+          </section>
+        ))}
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1">
           <p className="inline-flex items-center gap-1.5 text-[12.5px] text-black/65">
