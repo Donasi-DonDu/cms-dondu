@@ -66,6 +66,7 @@ const AdminGoodsRequestsPage = lazy(() => import("@/features/admin/pages/AdminGo
 const AdminCampaignsPage = lazy(() => import("@/features/admin/pages/AdminCampaignsPage"));
 const AdminUsersPage = lazy(() => import("@/features/admin/pages/AdminUsersPage"));
 const AdminMoneyDonationsPage = lazy(() => import("@/features/admin/pages/AdminMoneyDonationsPage"));
+const AdminPaymentLogsPage = lazy(() => import("@/features/admin/pages/AdminPaymentLogsPage"));
 const AdminWithdrawalsPage = lazy(() => import("@/features/admin/pages/AdminWithdrawalsPage"));
 const AdminUserReportsPage = lazy(() => import("@/features/admin/pages/AdminUserReportsPage"));
 const AdminTransparencyPage = lazy(() => import("@/features/admin/pages/AdminTransparencyPage"));
@@ -79,6 +80,7 @@ const AdminProfilePage = lazy(() => import("@/features/admin/pages/AdminProfileP
 const AdminNotificationsPage = lazy(() => import("@/features/admin/pages/AdminNotificationsPage"));
 const AdminActivityLogsPage = lazy(() => import("@/features/admin/pages/AdminActivityLogsPage"));
 const AdminSettingsPage = lazy(() => import("@/features/admin/pages/AdminSettingsPage"));
+const AdminFaqsPage = lazy(() => import("@/features/admin/pages/AdminFaqsPage"));
 
 export function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -184,9 +186,11 @@ export function AppRoutes() {
         <Route path="barang/kategori" element={<AdminCategoriesPage />} />
         <Route path="permintaan-barang" element={<AdminGoodsRequestsPage />} />
         <Route path="donasi-uang" element={<AdminMoneyDonationsPage />} />
+        <Route path="riwayat-pembayaran" element={<AdminPaymentLogsPage />} />
         <Route path="pencairan-dana" element={<AdminWithdrawalsPage />} />
         <Route path="laporan-pengguna" element={<AdminUserReportsPage />} />
         <Route path="transparansi" element={<AdminTransparencyPage />} />
+        <Route path="faq" element={<AdminFaqsPage />} />
         <Route path="notifikasi" element={<AdminNotificationsPage />} />
         <Route path="profil" element={<AdminProfilePage />} />
         <Route path="pengaturan" element={<AdminSettingsPage />} />

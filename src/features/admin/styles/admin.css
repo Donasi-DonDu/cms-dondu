@@ -32,10 +32,10 @@
   --color-line: #e6ece9;
   --color-shell: #f6f8f7;
   --color-soft: #fafafa;
-  --color-sidebar: #083d2c;
-  --color-sidebar-active: #0e9468;
+  --color-sidebar: #083f30;
+  --color-sidebar-active: #087f5a;
   --color-sidebar-text: #c2d6ce;
-  --color-sidebar-muted: #79a796;
+  --color-sidebar-muted: #8fb3a4;
 }
 
 :root:has(.admin-root) {
@@ -69,6 +69,10 @@
 .admin-root :where(h1, h2, h3, h4) {
   font-family: var(--font-sans);
   color: inherit;
+}
+
+.admin-root :where(button, input, select, textarea) {
+  font-family: var(--font-sans);
 }
 
 /* Aturan R-39: setiap kontrol interaktif aktif memakai cursor pointer. */
@@ -339,11 +343,13 @@
 
 .admin-btn--primary {
   background: #06865d;
+  border-color: #056b4a;
   color: #ffffff;
 }
 
 .admin-btn--primary:hover:not(:disabled) {
   background: #056b4a;
+  border-color: #04573c;
 }
 
 .admin-btn--secondary {
@@ -354,26 +360,30 @@
 
 .admin-btn--secondary:hover:not(:disabled) {
   background: #edf9f6;
+  border-color: #056b4a;
 }
 
 .admin-btn--quiet {
   background: #ffffff;
   color: #616161;
-  border-color: #e6e6e6;
+  border-color: #d5ddd8;
 }
 
 .admin-btn--quiet:hover:not(:disabled) {
   background: #f6f6f6;
+  border-color: #b8c2bc;
   color: #000000;
 }
 
 .admin-btn--danger {
   background: #d92d20;
+  border-color: #b42318;
   color: #ffffff;
 }
 
 .admin-btn--danger:hover:not(:disabled) {
   background: #b42318;
+  border-color: #8f1b13;
 }
 
 .admin-btn--danger-quiet {
@@ -384,6 +394,7 @@
 
 .admin-btn--danger-quiet:hover:not(:disabled) {
   background: #fff1f1;
+  border-color: #d92d20;
 }
 
 .admin-btn--warning {
@@ -394,12 +405,47 @@
 
 .admin-btn--warning:hover:not(:disabled) {
   background: #fff1e6;
+  border-color: #d98b5f;
+}
+
+.admin-btn--primary:active:not(:disabled) {
+  background: #044f37;
+  border-color: #044f37;
+}
+
+.admin-btn--secondary:active:not(:disabled) {
+  background: #d7efe6;
+  border-color: #04573c;
+  color: #04573c;
+}
+
+.admin-btn--quiet:active:not(:disabled) {
+  background: #e3ebe7;
+  border-color: #9eaaa4;
+  color: #000000;
+}
+
+.admin-btn--danger:active:not(:disabled) {
+  background: #8f1b13;
+  border-color: #8f1b13;
+}
+
+.admin-btn--danger-quiet:active:not(:disabled) {
+  background: #fbd5d2;
+  border-color: #b42318;
+  color: #8f1b13;
+}
+
+.admin-btn--warning:active:not(:disabled) {
+  background: #ffe3cf;
+  border-color: #b54103;
+  color: #8f3402;
 }
 
 .admin-btn:disabled {
   background: #e6e6e6;
   color: #9e9e9e;
-  border-color: transparent;
+  border-color: #d9d9d9;
 }
 
 .admin-icon-btn {
@@ -421,6 +467,17 @@
 .admin-icon-btn:hover {
   background: #f6f6f6;
   color: #000000;
+}
+
+.admin-icon-btn:active:not(:disabled) {
+  background: #e3ebe7;
+  border-color: #9eaaa4;
+  color: #000000;
+}
+
+.admin-icon-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* ---------------------------------------------------------------- Chip & Tab */
@@ -545,12 +602,13 @@
 .admin-nav-item {
   display: flex;
   align-items: center;
-  gap: 11px;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: 10px;
-  font-size: 13.5px;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 13px;
   font-weight: 400;
+  line-height: 1.35;
   color: var(--color-sidebar-text);
   transition:
     background-color 0.15s ease,
@@ -558,7 +616,7 @@
 }
 
 .admin-nav-item:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.07);
   color: #ffffff;
 }
 
@@ -569,7 +627,7 @@
 }
 
 .admin-nav-item--active:hover {
-  background: #0d855e;
+  background: #076b4b;
   color: #ffffff;
 }
 

@@ -1,305 +1,465 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import {
+  CheckCircle2,
+  Clock3,
+  Eye,
+  ReceiptText,
+  RefreshCw,
+  Wallet,
+} from 'lucide-react'
 
+import {
+  getAdminMoneyDonationDetail,
+  listAdminMoneyDonations,
+  type AdminMoneyDonation,
+  type AdminMoneyDonationSummary,
+} from '@/features/admin/api/adminMoneyDonationsApi'
 import { AdminShell } from '@/features/admin/components/AdminShell'
-import { AdminTableCard } from '@/features/admin/components/AdminTableCard'
-import { DataStateBoundary } from '@/features/admin/components/DataStateBoundary'
-import { FilterSearch } from '@/features/admin/components/FilterBar'
-import { PageHeader } from '@/features/admin/components/PageHeader'
-import { SlideOverDrawer } from '@/features/admin/components/SlideOverDrawer'
-import { StatCard } from '@/features/admin/components/StatCard'
-import { StatusBadge } from '@/features/admin/components/StatusBadge'
-import { UnderlineTabs } from '@/features/admin/components/UnderlineTabs'
-import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
-import type { MoneyPaymentStatus, MoneyTransaction } from '@/features/admin/types/admin'
-import { formatRupiah } from '@/features/admin/utils/formatters'
+import {
+  AdminDetailGrid,
+  AdminDetailItem,
+  AdminDetailSection,
+  AdminDetailSkeleton,
+  AdminInfoNotice,
+  AdminListFooter,
+  AdminPageHeader,
+  AdminPanel,
+  AdminSearchInput,
+  AdminSkeletonRows,
+  AdminStatGrid,
+  AdminStatusPill,
+  AdminTableMessage,
+  type AdminStatItem,
+  type StatusTone,
+} from '@/features/admin/components/console/AdminConsole'
+import { AdminFilterMenu } from '@/features/admin/components/console/AdminFilterMenu'
+import { AdminDrawer } from '@/features/admin/components/console/AdminModal'
+import { useAdminQuery } from '@/features/admin/hooks/useAdminQuery'
+import { useDebouncedValue } from '@/features/admin/hooks/useDebouncedValue'
+import {
+  formatDateShort,
+  formatDateTime,
+  formatNumber,
+  formatRupiah,
+} from '@/features/admin/utils/formatters'
+import '@/features/admin/styles/admin-pages.css'
 
-export default function AdminMoneyDonationsPage() {
-  const {
-    moneyTransactions,
-    viewStateOverride,
-    setViewStateOverride,
-  } = useAdminSimulation()
+const PER_PAGE = 10
 
-  const [statusFilter, setStatusFilter] = useState<'Semua' | MoneyPaymentStatus>('Semua')
-  const [search, setSearch] = useState('')
-  const [selectedTrx, setSelectedTrx] = useState<MoneyTransaction | null>(null)
-  const [showWebhookLog, setShowWebhookLog] = useState(false)
+type PaymentStatus = '' | 'pending' | 'paid' | 'failed' | 'expired'
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return moneyTransactions.filter((t) => {
-      if (statusFilter !== 'Semua' && t.status !== statusFilter) return false
-      if (
-        q &&
-        !t.transactionCode.toLowerCase().includes(q) &&
-        !t.donorName.toLowerCase().includes(q) &&
-        !t.campaignTitle.toLowerCase().includes(q)
-      ) {
-        return false
-      }
-      return true
-    })
-  }, [moneyTransactions, statusFilter, search])
+const STATUS_OPTIONS = [
+  { value: '', label: 'Semua status' },
+  { value: 'pending', label: 'Menunggu' },
+  { value: 'paid', label: 'Berhasil' },
+  { value: 'failed', label: 'Gagal' },
+  { value: 'expired', label: 'Kedaluwarsa' },
+]
 
-  const summary = useMemo(() => {
-    let successTotal = 0
-    let successCount = 0
-    let pendingTotal = 0
-    let pendingCount = 0
-    let failedTotal = 0
-    let failedCount = 0
+const PAYMENT_STATUS_META: Record<string, { label: string; tone: StatusTone }> = {
+  pending: { label: 'Menunggu pembayaran', tone: 'warning' },
+  paid: { label: 'Berhasil', tone: 'success' },
+  failed: { label: 'Gagal', tone: 'danger' },
+  expired: { label: 'Kedaluwarsa', tone: 'neutral' },
+}
 
-    for (const trx of moneyTransactions) {
-      if (trx.status === 'Success') {
-        successTotal += trx.amount
-        successCount += 1
-      } else if (trx.status === 'Pending') {
-        pendingTotal += trx.amount
-        pendingCount += 1
-      } else if (trx.status === 'Failed') {
-        failedTotal += trx.amount
-        failedCount += 1
-      }
+const PAYMENT_METHOD_LABEL: Record<string, string> = {
+  bank_transfer: 'Transfer bank',
+  virtual_account: 'Virtual account',
+  va: 'Virtual account',
+  qris: 'QRIS',
+  gopay: 'GoPay',
+  shopeepay: 'ShopeePay',
+  credit_card: 'Kartu kredit',
+  echannel: 'Mandiri bill',
+  permata_va: 'Permata VA',
+  bca_va: 'BCA VA',
+  bni_va: 'BNI VA',
+  bri_va: 'BRI VA',
+}
+
+function paymentStatusMeta(status: string) {
+  return (
+    PAYMENT_STATUS_META[status] ?? {
+      label: status || 'Tidak diketahui',
+      tone: 'neutral' as StatusTone,
     }
-
-    return {
-      successTotal,
-      successCount,
-      pendingTotal,
-      pendingCount,
-      failedTotal,
-      failedCount,
-    }
-  }, [moneyTransactions])
-
-  const filteredTotal = useMemo(
-    () => filtered.reduce((sum, trx) => sum + trx.amount, 0),
-    [filtered],
   )
+}
 
-  const effectiveState =
-    viewStateOverride !== 'normal'
-      ? viewStateOverride
-      : filtered.length === 0
-        ? 'empty'
-        : 'normal'
+function paymentMethodLabel(method: string): string {
+  if (!method || method === '-') return '-'
+  const normalized = method.toLowerCase()
+  return (
+    PAYMENT_METHOD_LABEL[normalized] ??
+    normalized
+      .replace(/[_-]+/g, ' ')
+      .replace(/^./, (char) => char.toUpperCase())
+  )
+}
+
+function buildSummaryItems(summary: AdminMoneyDonationSummary): AdminStatItem[] {
+  const attentionCount = summary.pendingCount + summary.failedCount + summary.expiredCount
+  return [
+    {
+      label: 'Total transaksi',
+      value: formatNumber(summary.transactionCount),
+      hint: `${formatNumber(summary.paidCount)} berhasil · ${formatNumber(summary.pendingCount)} menunggu`,
+      icon: ReceiptText,
+    },
+    {
+      label: 'Total nominal donasi',
+      value: formatRupiah(summary.totalAmount),
+      hint: summary.fromApi
+        ? 'Sesuai filter yang sedang aktif'
+        : 'Dihitung dari transaksi pada halaman ini',
+      icon: Wallet,
+    },
+    {
+      label: 'Donasi berhasil',
+      value: formatRupiah(summary.paidAmount),
+      hint: `${formatNumber(summary.paidCount)} transaksi lunas`,
+      icon: CheckCircle2,
+    },
+    {
+      label: 'Perlu perhatian',
+      value: formatNumber(attentionCount),
+      hint: `${formatNumber(summary.pendingCount)} menunggu · ${formatNumber(summary.failedCount)} gagal · ${formatNumber(summary.expiredCount)} kedaluwarsa`,
+      icon: Clock3,
+    },
+  ]
+}
+
+function MoneyDonationDetailDrawer({
+  row,
+  onClose,
+}: {
+  row: AdminMoneyDonation
+  onClose: () => void
+}) {
+  const { data: detail, status, error, reload } = useAdminQuery(
+    `money-donation-detail:${row.id}`,
+    () => getAdminMoneyDonationDetail(row.id),
+  )
+  const meta = paymentStatusMeta(detail?.paymentStatus ?? row.paymentStatus)
 
   return (
-    <AdminShell title="Transaksi Donasi Uang">
-      <PageHeader
-        title="Transaksi Donasi Uang"
-        description="Pantau seluruh pembayaran donasi uang yang masuk melalui Midtrans: status pembayaran, metode, nominal, dan riwayat webhook untuk setiap transaksi."
-      />
+    <AdminDrawer
+      title={detail?.transactionCode ?? row.transactionCode}
+      eyebrow="Detail donasi uang"
+      meta={`ID transaksi ${row.id}`}
+      badges={<AdminStatusPill tone={meta.tone}>{meta.label}</AdminStatusPill>}
+      onClose={onClose}
+      wide
+    >
+      {status === 'loading' && <AdminDetailSkeleton />}
 
-      <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard
-            label="Donasi Berhasil"
-            value={formatRupiah(summary.successTotal)}
-            hint={`${summary.successCount} transaksi terkonfirmasi`}
-            accent
-          />
-          <StatCard
-            label="Transaksi Berhasil"
-            value={String(summary.successCount)}
-            hint={formatRupiah(summary.successTotal)}
-          />
-          <StatCard
-            label="Menunggu Pembayaran"
-            value={String(summary.pendingCount)}
-            hint={formatRupiah(summary.pendingTotal)}
-          />
-          <StatCard
-            label="Pembayaran Gagal"
-            value={String(summary.failedCount)}
-            hint={formatRupiah(summary.failedTotal)}
-          />
+      {status === 'error' && (
+        <div className="admu-state" role="alert">
+          <h3 className="admu-state__title">Detail donasi uang belum bisa dimuat</h3>
+          <p className="admu-state__text">{error}</p>
+          <button type="button" className="admu-btn admu-btn--quiet" onClick={reload}>
+            <RefreshCw size={15} strokeWidth={1.9} aria-hidden="true" />
+            Coba lagi
+          </button>
         </div>
+      )}
 
-        <DataStateBoundary
-          state={effectiveState}
-          loadingLabel="Memuat transaksi donasi uang..."
-          emptyTitle="Belum ada transaksi sesuai filter"
-          onEmptyAction={() => {
-            setStatusFilter('Semua')
-            setSearch('')
-            setViewStateOverride('normal')
-          }}
-          onRetry={() => setViewStateOverride('normal')}
-        >
-          <AdminTableCard
-            tabs={
-              <UnderlineTabs
-                ariaLabel="Filter status pembayaran"
-                value={statusFilter}
-                onChange={setStatusFilter}
-                items={(
-                  [
-                    { id: 'Semua', label: 'Semua' },
-                    { id: 'Success', label: 'Berhasil' },
-                    { id: 'Pending', label: 'Menunggu' },
-                    { id: 'Failed', label: 'Gagal' },
-                  ] as const
-                ).map((st) => ({
-                  id: st.id,
-                  label: st.label,
-                  count:
-                    st.id === 'Semua'
-                      ? moneyTransactions.length
-                      : moneyTransactions.filter((t) => t.status === st.id).length,
-                }))}
-              />
-            }
-            toolbar={
-              <>
-                <FilterSearch
-                  label="Cari transaksi donasi uang"
-                  value={search}
-                  onChange={setSearch}
-                  placeholder="Cari kode Midtrans, pendonasi, atau campaign..."
-                />
-                {(statusFilter !== 'Semua' || search) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStatusFilter('Semua')
-                      setSearch('')
-                    }}
-                    className="admin-btn admin-btn--sm admin-btn--quiet"
-                  >
-                    Atur ulang filter
-                  </button>
+      {status === 'success' && detail && (
+        <>
+          <AdminDetailSection title="Informasi transaksi">
+            <AdminDetailGrid>
+              <AdminDetailItem label="Kode transaksi">
+                {detail.transactionCode}
+              </AdminDetailItem>
+              <AdminDetailItem label="Status pembayaran">
+                <AdminStatusPill tone={meta.tone}>{meta.label}</AdminStatusPill>
+              </AdminDetailItem>
+              <AdminDetailItem label="Dibuat pada">
+                {formatDateTime(detail.createdAt)}
+              </AdminDetailItem>
+              <AdminDetailItem label="Dibayar pada">
+                {formatDateTime(detail.paidAt)}
+              </AdminDetailItem>
+              <AdminDetailItem label="Kedaluwarsa pada">
+                {formatDateTime(detail.expiredAt)}
+              </AdminDetailItem>
+              <AdminDetailItem label="Terakhir diperbarui">
+                {formatDateTime(detail.updatedAt)}
+              </AdminDetailItem>
+            </AdminDetailGrid>
+          </AdminDetailSection>
+
+          <AdminDetailSection title="Donatur dan campaign">
+            <AdminDetailGrid>
+              <AdminDetailItem label="Nama donatur">
+                {detail.donorName}
+                {detail.isAnonymous && (
+                  <span className="admu-cell-sub"> (disamarkan)</span>
                 )}
-              </>
-            }
-            footerText={`Menampilkan ${filtered.length} transaksi`}
-            footerRight={
-              <span className="admin-tabular font-semibold text-black">
-                Total terfilter: {formatRupiah(filteredTotal)}
-              </span>
-            }
-          >
-            <table className="admin-table admin-table--clickable min-w-[840px]">
+              </AdminDetailItem>
+              <AdminDetailItem label="Email">
+                {detail.donorEmail ?? '-'}
+              </AdminDetailItem>
+              <AdminDetailItem label="Nomor telepon">
+                {detail.donorPhone ?? '-'}
+              </AdminDetailItem>
+              <AdminDetailItem label="Campaign">
+                {detail.campaignTitle ?? '-'}
+              </AdminDetailItem>
+            </AdminDetailGrid>
+          </AdminDetailSection>
+
+          <AdminDetailSection title="Rincian pembayaran">
+            <AdminDetailGrid>
+              <AdminDetailItem label="Nominal donasi">
+                {formatRupiah(detail.amount)}
+              </AdminDetailItem>
+              <AdminDetailItem label="Biaya layanan">
+                {formatRupiah(detail.serviceFee)}
+              </AdminDetailItem>
+              <AdminDetailItem label="Total pembayaran">
+                {formatRupiah(detail.totalAmount)}
+              </AdminDetailItem>
+              <AdminDetailItem label="Metode pembayaran">
+                {paymentMethodLabel(detail.paymentMethod)}
+              </AdminDetailItem>
+              <AdminDetailItem label="Kode pembayaran">
+                {detail.paymentCode ?? '-'}
+              </AdminDetailItem>
+              <AdminDetailItem label="Tautan pembayaran">
+                {detail.paymentUrl ? (
+                  <a href={detail.paymentUrl} target="_blank" rel="noreferrer">
+                    Buka halaman pembayaran
+                  </a>
+                ) : (
+                  '-'
+                )}
+              </AdminDetailItem>
+            </AdminDetailGrid>
+          </AdminDetailSection>
+
+          {detail.message && (
+            <AdminDetailSection title="Pesan donatur">
+              <p className="admu-text-block">{detail.message}</p>
+            </AdminDetailSection>
+          )}
+
+          <AdminInfoNotice>
+            Data donasi uang ditampilkan sebagai riwayat baca saja. Perubahan status pembayaran
+            hanya terjadi melalui callback payment gateway yang terverifikasi.
+          </AdminInfoNotice>
+        </>
+      )}
+    </AdminDrawer>
+  )
+}
+
+export default function AdminMoneyDonationsPage() {
+  const [statusFilter, setStatusFilter] = useState<PaymentStatus>('')
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [selectedRow, setSelectedRow] = useState<AdminMoneyDonation | null>(null)
+
+  const debouncedSearch = useDebouncedValue(search.trim(), 350)
+
+  const { data, status, error, reload, isLoading } = useAdminQuery(
+    `admin-money-donations:${statusFilter}:${page}:${debouncedSearch}`,
+    () =>
+      listAdminMoneyDonations({
+        paymentStatus: statusFilter || undefined,
+        search: debouncedSearch || undefined,
+        page,
+        perPage: PER_PAGE,
+      }),
+  )
+
+  const rows = data?.items ?? []
+  const pagination = data?.pagination ?? null
+  const summary = data?.summary ?? null
+  const isInitialLoading = status === 'loading' && !data
+  const hasSearch = Boolean(search.trim())
+  const hasAnyFilter = Boolean(statusFilter || hasSearch)
+
+  const resetFilters = () => {
+    setSearch('')
+    setStatusFilter('')
+    setPage(1)
+  }
+
+  return (
+    <AdminShell title="Donasi Uang" showDataNotice={false}>
+      <div className="admu">
+        <AdminPageHeader
+          title="Donasi Uang"
+          description="Pantau transaksi donasi uang yang masuk melalui payment gateway DonDu."
+        />
+
+        {summary && status === 'success' && <AdminStatGrid items={buildSummaryItems(summary)} />}
+
+        <AdminPanel busy={isLoading} progress={status === 'loading' && Boolean(data)}>
+          <div className="admu-toolbar">
+            <AdminSearchInput
+              value={search}
+              onChange={(value) => {
+                setSearch(value)
+                setPage(1)
+              }}
+              placeholder="Cari kode transaksi atau nama donatur"
+              label="Cari donasi uang"
+            />
+            <AdminFilterMenu
+              panelLabel="Filter status pembayaran donasi uang"
+              fields={[
+                {
+                  id: 'status',
+                  label: 'Status pembayaran',
+                  value: statusFilter,
+                  options: STATUS_OPTIONS,
+                  onChange: (value) => {
+                    setStatusFilter(value as PaymentStatus)
+                    setPage(1)
+                  },
+                },
+              ]}
+            />
+          </div>
+
+          <div className="admu-table-wrap">
+            <table className="admu-table admu-table--fluid admu-table--xwide">
+              <caption className="sr-only">Daftar transaksi donasi uang DonDu</caption>
               <thead>
                 <tr>
-                  <th scope="col">Kode Transaksi</th>
-                  <th scope="col">Pendonasi</th>
+                  <th scope="col">Transaksi</th>
+                  <th scope="col">Donatur</th>
                   <th scope="col">Campaign</th>
-                  <th scope="col" className="text-right">
-                    Nominal
+                  <th scope="col">Nominal</th>
+                  <th scope="col" className="admu-col-method" style={{ width: 150 }}>
+                    Metode
                   </th>
-                  <th scope="col">Metode</th>
-                  <th scope="col">Waktu</th>
                   <th scope="col">Status</th>
+                  <th scope="col" className="admu-col-actions">
+                    Aksi
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((trx) => (
-                  <tr
-                    key={trx.id}
-                    tabIndex={0}
-                    onClick={() => {
-                      setSelectedTrx(trx)
-                      setShowWebhookLog(false)
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        setSelectedTrx(trx)
-                        setShowWebhookLog(false)
-                      }
-                    }}
-                  >
-                    <td>
-                      <p className="admin-tabular font-medium">{trx.transactionCode}</p>
-                      <p className="admin-table__sub admin-tabular">{trx.id}</p>
-                    </td>
-                    <td>{trx.donorName}</td>
-                    <td className="text-[#616161]">{trx.campaignTitle}</td>
-                    <td className="admin-tabular text-right font-semibold text-[#056B4A]">
-                      {formatRupiah(trx.amount)}
-                    </td>
-                    <td className="text-[#616161]">{trx.paymentMethod}</td>
-                    <td className="admin-tabular text-[13px] text-[#616161]">
-                      {trx.transactedAt}
-                    </td>
-                    <td>
-                      <StatusBadge status={trx.status} />
-                    </td>
-                  </tr>
-                ))}
+                {isInitialLoading && <AdminSkeletonRows columns={7} />}
+
+                {status === 'error' && (
+                  <AdminTableMessage
+                    colSpan={7}
+                    tone="error"
+                    title="Donasi uang belum bisa dimuat"
+                    text={error}
+                    onRetry={reload}
+                  />
+                )}
+
+                {status === 'success' && rows.length === 0 && (
+                  <AdminTableMessage
+                    colSpan={7}
+                    title={
+                      hasSearch
+                        ? 'Tidak ada transaksi yang cocok'
+                        : 'Belum ada transaksi donasi uang'
+                    }
+                    text={
+                      hasSearch
+                        ? 'Coba kata kunci lain atau ubah filter status pembayaran.'
+                        : 'Transaksi donasi uang akan muncul setelah donatur membuat pembayaran.'
+                    }
+                    action={
+                      hasAnyFilter ? (
+                        <button
+                          type="button"
+                          className="admu-btn admu-btn--quiet"
+                          onClick={resetFilters}
+                        >
+                          Atur ulang filter
+                        </button>
+                      ) : undefined
+                    }
+                  />
+                )}
+
+                {status === 'success' &&
+                  rows.map((row) => {
+                    const meta = paymentStatusMeta(row.paymentStatus)
+                    return (
+                      <tr key={row.id}>
+                        <td className="admu-cell">
+                          <div className="admu-cell-stack">
+                            <p className="admu-cell-title admu-nowrap">
+                              {row.transactionCode}
+                            </p>
+                            <p className="admu-cell-sub admu-nowrap">
+                              {formatDateShort(row.createdAt)}
+                            </p>
+                          </div>
+                        </td>
+                        <td className="admu-cell">
+                          <p className="admu-cell-title">{row.donorName}</p>
+                          <p className="admu-cell-sub">{row.donorEmail ?? '-'}</p>
+                        </td>
+                        <td className="admu-cell">
+                          <p className="admu-cell-title admu-clamp">
+                            {row.campaignTitle ?? '-'}
+                          </p>
+                        </td>
+                        <td className="admu-cell admu-nowrap admu-tabular">
+                          <p className="admu-cell-title">{formatRupiah(row.amount)}</p>
+                          {row.serviceFee > 0 && (
+                            <p className="admu-cell-sub">
+                              Total {formatRupiah(row.totalAmount)}
+                            </p>
+                          )}
+                        </td>
+                        <td className="admu-cell admu-col-method">
+                          <p
+                            className="admu-cell-title"
+                            title={paymentMethodLabel(row.paymentMethod)}
+                          >
+                            {paymentMethodLabel(row.paymentMethod)}
+                          </p>
+                        </td>
+                        <td className="admu-cell">
+                          <AdminStatusPill tone={meta.tone}>{meta.label}</AdminStatusPill>
+                        </td>
+                        <td className="admu-cell admu-col-actions">
+                          <button
+                            type="button"
+                            className="admu-btn admu-btn--quiet admu-btn--sm"
+                            onClick={() => setSelectedRow(row)}
+                          >
+                            <Eye size={14} strokeWidth={1.9} aria-hidden="true" />
+                            Detail
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
               </tbody>
             </table>
-          </AdminTableCard>
-        </DataStateBoundary>
+          </div>
+
+          <AdminListFooter
+            pagination={pagination}
+            itemCount={rows.length}
+            itemLabel="transaksi"
+            loading={isInitialLoading}
+            onPageChange={setPage}
+            paginationLabel="Paginasi donasi uang"
+          />
+        </AdminPanel>
       </div>
 
-      <SlideOverDrawer
-        isOpen={Boolean(selectedTrx)}
-        onClose={() => setSelectedTrx(null)}
-        title={selectedTrx?.transactionCode ?? ''}
-        subtitle={selectedTrx ? `${selectedTrx.id} · ${selectedTrx.transactedAt}` : ''}
-        status={selectedTrx?.status}
-      >
-        {selectedTrx && (
-          <div className="space-y-5">
-            <dl className="grid gap-3 rounded-xl border border-[#E6E6E6] bg-[#FAFAFA] p-4 sm:grid-cols-2">
-              <div>
-                <dt className="text-[12px] text-[#616161]">Pendonasi</dt>
-                <dd className="mt-0.5 text-[13.5px] font-medium text-[#000000]">
-                  {selectedTrx.donorName}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[12px] text-[#616161]">Nominal Donasi</dt>
-                <dd className="admin-tabular mt-0.5 text-[15px] font-semibold text-[#056B4A]">
-                  {formatRupiah(selectedTrx.amount)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[12px] text-[#616161]">Metode Pembayaran</dt>
-                <dd className="mt-0.5 text-[13.5px] font-medium text-[#000000]">
-                  {selectedTrx.paymentMethod}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[12px] text-[#616161]">Campaign</dt>
-                <dd className="mt-0.5 text-[13.5px] font-medium text-[#000000]">
-                  {selectedTrx.campaignTitle}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="rounded-xl border border-[#E6E6E6] bg-white">
-              <button
-                type="button"
-                aria-expanded={showWebhookLog}
-                onClick={() => setShowWebhookLog((prev) => !prev)}
-                className="flex min-h-[44px] w-full items-center justify-between px-4 text-[13.5px] font-medium text-[#000000] hover:bg-[#FAFAFA]"
-              >
-                <span>Detail Payment Webhook ({selectedTrx.webhookLogs.length})</span>
-                <span className="text-[12px] text-[#056B4A]">
-                  {showWebhookLog ? 'Tutup' : 'Lihat'}
-                </span>
-              </button>
-              {showWebhookLog && (
-                <div className="space-y-2 border-t border-[#E6E6E6] p-4">
-                  {selectedTrx.webhookLogs.map((wh) => (
-                    <div key={wh.id} className="rounded-lg bg-[#FAFAFA] p-3 text-[12px]">
-                      <div className="flex items-center justify-between font-medium text-[#000000]">
-                        <span>Event: {wh.event} (HTTP {wh.httpStatus})</span>
-                        <span className="admin-tabular text-[#616161]">{wh.receivedAt}</span>
-                      </div>
-                      <p className="mt-1 break-all font-mono text-[11px] text-[#616161]">
-                        {wh.payloadSummary}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </SlideOverDrawer>
+      {selectedRow && (
+        <MoneyDonationDetailDrawer
+          row={selectedRow}
+          onClose={() => setSelectedRow(null)}
+        />
+      )}
     </AdminShell>
   )
 }

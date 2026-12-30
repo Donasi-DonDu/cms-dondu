@@ -1,222 +1,497 @@
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useId, useState } from 'react'
+import { Plus, Send } from 'lucide-react'
 
+import {
+  listAdminNotifications,
+  sendAdminNotification,
+  type AdminNotificationRow,
+  type SendNotificationInput,
+} from '@/features/admin/api/adminNotificationsApi'
 import { AdminShell } from '@/features/admin/components/AdminShell'
-import { AdminTableCard } from '@/features/admin/components/AdminTableCard'
-import { DataStateBoundary } from '@/features/admin/components/DataStateBoundary'
-import { FilterBar, FilterSelect } from '@/features/admin/components/FilterBar'
-import { PageHeader } from '@/features/admin/components/PageHeader'
-import { StatCard } from '@/features/admin/components/StatCard'
-import { UnderlineTabs } from '@/features/admin/components/UnderlineTabs'
+import {
+  AdminListFooter,
+  AdminPageHeader,
+  AdminPanel,
+  AdminSearchInput,
+  AdminSkeletonRows,
+  AdminTableMessage,
+} from '@/features/admin/components/console/AdminConsole'
+import { AdminFilterMenu } from '@/features/admin/components/console/AdminFilterMenu'
+import { AdminModal } from '@/features/admin/components/console/AdminModal'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
-import type { AdminNotificationCategory } from '@/features/admin/types/admin'
+import { useAdminQuery } from '@/features/admin/hooks/useAdminQuery'
+import { useDebouncedValue } from '@/features/admin/hooks/useDebouncedValue'
+import { formatDateTime } from '@/features/admin/utils/formatters'
+import { formatError } from '@/shared/lib/api-client'
+import '@/features/admin/styles/admin-pages.css'
 
-type CategoryFilter = 'Semua' | AdminNotificationCategory
+const PER_PAGE = 10
 
-const CATEGORIES: CategoryFilter[] = [
-  'Semua',
-  'Moderasi',
-  'Campaign',
-  'Penggalang',
-  'Laporan',
-  'Pencairan',
-  'Transaksi',
-  'Sistem',
+type TargetFilter = '' | 'user' | 'role' | 'admin' | 'general'
+type ReadFilter = '' | 'read' | 'unread'
+
+const TARGET_OPTIONS = [
+  { value: '', label: 'Semua target' },
+  { value: 'user', label: 'Pengguna tertentu' },
+  { value: 'role', label: 'Semua pengguna' },
+  { value: 'admin', label: 'Semua admin' },
+  { value: 'general', label: 'Umum' },
 ]
 
-const CATEGORY_TARGETS: Record<AdminNotificationCategory, string> = {
-  Moderasi: 'Barang',
-  Campaign: 'Campaign',
-  Penggalang: 'Penggalang',
-  Laporan: 'Laporan',
-  Pencairan: 'Pencairan',
-  Transaksi: 'Transaksi',
-  Sistem: 'Sistem',
+const READ_OPTIONS = [
+  { value: '', label: 'Semua status baca' },
+  { value: 'read', label: 'Sudah dibaca' },
+  { value: 'unread', label: 'Belum dibaca' },
+]
+
+function targetCategory(notification: AdminNotificationRow): Exclude<TargetFilter, ''> {
+  if (notification.userId) return 'user'
+  const role = notification.targetRole?.toLowerCase()
+  if (role === 'admin') return 'admin'
+  if (role) return 'role'
+  return 'general'
 }
 
-export default function AdminNotificationsPage() {
-  const navigate = useNavigate()
-  const {
-    notifications,
-    markNotificationRead,
-    markAllNotificationsRead,
-    viewStateOverride,
-    setViewStateOverride,
-  } = useAdminSimulation()
-
-  const [tab, setTab] = useState<'all' | 'unread'>('all')
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('Semua')
-
-  const unreadCount = useMemo(
-    () => notifications.filter((n) => !n.read).length,
-    [notifications],
-  )
-
-  const categoryCounts = useMemo(() => {
-    const counts = new Map<AdminNotificationCategory, number>()
-    for (const item of notifications) {
-      counts.set(item.category, (counts.get(item.category) ?? 0) + 1)
+function targetLabel(notification: AdminNotificationRow): string {
+  if (notification.userId) {
+    if (notification.userName && notification.userEmail) {
+      return `${notification.userName} (${notification.userEmail})`
     }
-    return counts
-  }, [notifications])
+    if (notification.userName) return notification.userName
+    return `Pengguna #${notification.userId}`
+  }
+  if (notification.targetRole) {
+    const role = notification.targetRole.toLowerCase()
+    return role === 'admin' ? 'Semua admin' : 'Semua pengguna'
+  }
+  return 'Umum'
+}
 
-  const filtered = useMemo(() => {
-    return notifications.filter((item) => {
-      if (tab === 'unread' && item.read) return false
-      if (categoryFilter !== 'Semua' && item.category !== categoryFilter) return false
-      return true
-    })
-  }, [notifications, tab, categoryFilter])
+function CreateNotificationModal({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void
+  onCreated: () => void
+}) {
+  const [targetType, setTargetType] = useState<'role' | 'user'>('role')
+  const [targetRole, setTargetRole] = useState('user')
+  const [userId, setUserId] = useState('')
+  const [title, setTitle] = useState('')
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const groupName = useId()
+  const roleId = useId()
+  const userIdField = useId()
+  const titleId = useId()
+  const messageId = useId()
 
-  const resetFilters = () => {
-    setTab('all')
-    setCategoryFilter('Semua')
-    setViewStateOverride('normal')
+  const handleSubmit = async () => {
+    if (targetType === 'user' && !userId.trim()) {
+      setError('ID pengguna tujuan wajib diisi.')
+      return
+    }
+    if (!title.trim()) {
+      setError('Judul notifikasi wajib diisi.')
+      return
+    }
+    if (!message.trim()) {
+      setError('Isi pesan wajib diisi.')
+      return
+    }
+
+    const payload: SendNotificationInput = {
+      targetType,
+      targetRole: targetType === 'role' ? targetRole : undefined,
+      userId: targetType === 'user' ? userId : undefined,
+      title,
+      message,
+    }
+
+    setSubmitting(true)
+    setError('')
+    try {
+      await sendAdminNotification(payload)
+      onCreated()
+    } catch (submitError) {
+      setError(formatError(submitError))
+      setSubmitting(false)
+    }
   }
 
-  const effectiveState =
-    viewStateOverride !== 'normal'
-      ? viewStateOverride
-      : filtered.length === 0
-        ? 'empty'
-        : 'normal'
-
   return (
-    <AdminShell title="Notifikasi Admin">
-      <PageHeader
-        title="Notifikasi Admin"
-        description="Peringatan aktivitas platform yang memerlukan pemeriksaan atau tindak lanjut: unggahan baru, pengajuan campaign, laporan pengguna, dan proses pencairan dana."
-        actions={
+    <AdminModal
+      title="Buat notifikasi"
+      description="Kirim pengumuman ke seluruh pengguna dengan role tertentu atau ke satu pengguna."
+      size="wide"
+      onClose={() => {
+        if (!submitting) onClose()
+      }}
+      onSubmit={handleSubmit}
+      busy={submitting}
+      footer={
+        <>
           <button
             type="button"
-            className="admin-btn admin-btn--primary"
-            onClick={markAllNotificationsRead}
-            disabled={unreadCount === 0}
+            className="admu-btn admu-btn--quiet"
+            onClick={onClose}
+            disabled={submitting}
+            data-autofocus
           >
-            Tandai semua dibaca
+            Batal
           </button>
-        }
-      />
+          <button
+            type="submit"
+            className="admu-btn admu-btn--primary"
+            disabled={submitting}
+            aria-busy={submitting}
+          >
+            <Send size={15} strokeWidth={1.9} aria-hidden="true" />
+            {submitting ? 'Mengirim...' : 'Kirim notifikasi'}
+          </button>
+        </>
+      }
+    >
+      <fieldset className="admu-radio-group">
+        <legend className="admu-field__label">Target penerima</legend>
+        <label className={`admu-radio${targetType === 'role' ? ' is-checked' : ''}`}>
+          <input
+            type="radio"
+            name={groupName}
+            value="role"
+            checked={targetType === 'role'}
+            onChange={() => {
+              setTargetType('role')
+              if (error) setError('')
+            }}
+            disabled={submitting}
+          />
+          <span className="admu-radio__text">
+            <span className="admu-radio__label">Berdasarkan role</span>
+            <span className="admu-radio__desc">
+              Semua pengguna dengan role yang dipilih menerima notifikasi.
+            </span>
+          </span>
+        </label>
+        <label className={`admu-radio${targetType === 'user' ? ' is-checked' : ''}`}>
+          <input
+            type="radio"
+            name={groupName}
+            value="user"
+            checked={targetType === 'user'}
+            onChange={() => {
+              setTargetType('user')
+              if (error) setError('')
+            }}
+            disabled={submitting}
+          />
+          <span className="admu-radio__text">
+            <span className="admu-radio__label">Pengguna tertentu</span>
+            <span className="admu-radio__desc">
+              Kirim hanya kepada satu pengguna berdasarkan ID pengguna.
+            </span>
+          </span>
+        </label>
+      </fieldset>
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          label="Belum Dibaca"
-          value={String(unreadCount)}
-          hint="Perlu ditindaklanjuti"
-          accent={unreadCount > 0}
-        />
-        <StatCard
-          label="Total Notifikasi"
-          value={String(notifications.length)}
-          hint="Seluruh peringatan tercatat"
-        />
-        <StatCard
-          label="Kategori Aktif"
-          value={String(categoryCounts.size)}
-          hint="Jenis notifikasi masuk"
-        />
-        <StatCard
-          label="Notifikasi Terbaru"
-          value={notifications[0]?.createdAt ?? 'Belum ada'}
-          hint="Waktu peringatan terakhir"
+      {targetType === 'role' ? (
+        <div className="admu-field">
+          <label htmlFor={roleId} className="admu-field__label">
+            Role penerima
+          </label>
+          <select
+            id={roleId}
+            className="admu-select"
+            value={targetRole}
+            onChange={(event) => setTargetRole(event.target.value)}
+            disabled={submitting}
+          >
+            <option value="user">Semua pengguna (user)</option>
+            <option value="admin">Semua admin</option>
+          </select>
+        </div>
+      ) : (
+        <div className="admu-field">
+          <label htmlFor={userIdField} className="admu-field__label">
+            ID pengguna
+          </label>
+          <input
+            id={userIdField}
+            type="text"
+            inputMode="numeric"
+            className="admu-input"
+            value={userId}
+            onChange={(event) => {
+              setUserId(event.target.value)
+              if (error) setError('')
+            }}
+            placeholder="Contoh: 12"
+            disabled={submitting}
+          />
+          <p className="admu-field__hint">
+            Gunakan ID pengguna yang tertera pada halaman Manajemen Pengguna.
+          </p>
+        </div>
+      )}
+
+      <div className="admu-field">
+        <label htmlFor={titleId} className="admu-field__label">
+          Judul notifikasi
+        </label>
+        <input
+          id={titleId}
+          type="text"
+          className="admu-input"
+          value={title}
+          onChange={(event) => {
+            setTitle(event.target.value)
+            if (error) setError('')
+          }}
+          placeholder="Contoh: Fitur baru DonDu"
+          disabled={submitting}
         />
       </div>
 
-      <FilterBar
-        onReset={resetFilters}
-        meta={
-          <span className="text-[12.5px] text-[#616161]">
-            {filtered.length} notifikasi
-          </span>
-        }
-      >
-        <FilterSelect
-          label="Filter kategori notifikasi"
-          value={categoryFilter}
-          onChange={(v) => setCategoryFilter(v as CategoryFilter)}
-          options={CATEGORIES.map((cat) => ({
-            value: cat,
-            label: cat === 'Semua' ? 'Semua Kategori' : cat,
-          }))}
+      <div className="admu-field">
+        <label htmlFor={messageId} className="admu-field__label">
+          Isi pesan
+        </label>
+        <textarea
+          id={messageId}
+          className="admu-textarea"
+          value={message}
+          onChange={(event) => {
+            setMessage(event.target.value)
+            if (error) setError('')
+          }}
+          placeholder="Tulis isi pengumuman yang akan diterima pengguna."
+          rows={4}
+          disabled={submitting}
         />
-      </FilterBar>
+      </div>
 
-      <DataStateBoundary
-        state={effectiveState}
-        loadingLabel="Memuat notifikasi Admin..."
-        emptyTitle={
-          tab === 'unread' && categoryFilter === 'Semua'
-            ? 'Semua notifikasi sudah ditangani'
-            : 'Tidak ada notifikasi sesuai filter'
-        }
-        emptyDescription={
-          tab === 'unread' && categoryFilter === 'Semua'
-            ? 'Tidak ada notifikasi belum dibaca saat ini.'
-            : 'Ubah filter kategori atau tampilkan seluruh notifikasi.'
-        }
-        emptyActionLabel="Lihat Semua"
-        onEmptyAction={resetFilters}
-        onRetry={() => setViewStateOverride('normal')}
-      >
-        <AdminTableCard
-          tabs={
-            <UnderlineTabs
-              ariaLabel="Filter status pembacaan notifikasi"
-              value={tab}
-              onChange={setTab}
-              items={[
-                { id: 'all', label: 'Semua', count: notifications.length },
-                { id: 'unread', label: 'Belum Dibaca', count: unreadCount },
+      {error && (
+        <p className="admu-form-error" role="alert">
+          {error}
+        </p>
+      )}
+    </AdminModal>
+  )
+}
+
+export default function AdminNotificationsPage() {
+  const { pushToast } = useAdminSimulation()
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [targetFilter, setTargetFilter] = useState<TargetFilter>('')
+  const [readFilter, setReadFilter] = useState<ReadFilter>('')
+  const [createOpen, setCreateOpen] = useState(false)
+
+  const debouncedSearch = useDebouncedValue(search.trim(), 350)
+
+  const { data, status, error, reload, isLoading } = useAdminQuery(
+    `admin-notifications:${page}:${debouncedSearch}`,
+    () =>
+      listAdminNotifications({
+        search: debouncedSearch || undefined,
+        page,
+        perPage: PER_PAGE,
+      }),
+  )
+
+  const notifications = data?.items ?? []
+  const pagination = data?.pagination ?? null
+  const isInitialLoading = status === 'loading' && !data
+  const hasSearch = Boolean(search.trim())
+  const hasAnyFilter = Boolean(hasSearch || targetFilter || readFilter)
+
+  const searchTerm = search.trim().toLowerCase()
+  const filteredNotifications = notifications.filter((notification) => {
+    if (searchTerm) {
+      const haystack = `${notification.title} ${notification.message}`.toLowerCase()
+      if (!haystack.includes(searchTerm)) return false
+    }
+    if (targetFilter && targetCategory(notification) !== targetFilter) return false
+    if (readFilter === 'read' && !notification.readAt) return false
+    if (readFilter === 'unread' && notification.readAt) return false
+    return true
+  })
+
+  const resetFilters = () => {
+    setSearch('')
+    setTargetFilter('')
+    setReadFilter('')
+    setPage(1)
+  }
+
+  return (
+    <AdminShell title="Notifikasi" showDataNotice={false}>
+      <div className="admu">
+        <AdminPageHeader
+          title="Notifikasi"
+          description="Pantau notifikasi sistem dan kirim pengumuman kepada pengguna DonDu."
+          actions={
+            <button
+              type="button"
+              className="admu-btn admu-btn--primary"
+              onClick={() => setCreateOpen(true)}
+            >
+              <Plus size={15} strokeWidth={2} aria-hidden="true" />
+              Buat notifikasi
+            </button>
+          }
+        />
+
+        <AdminPanel busy={isLoading} progress={status === 'loading' && Boolean(data)}>
+          <div className="admu-toolbar">
+            <AdminSearchInput
+              value={search}
+              onChange={(value) => {
+                setSearch(value)
+                setPage(1)
+              }}
+              placeholder="Cari judul atau isi notifikasi"
+              label="Cari notifikasi"
+            />
+            <AdminFilterMenu
+              panelLabel="Filter daftar notifikasi"
+              fields={[
+                {
+                  id: 'target',
+                  label: 'Target penerima',
+                  value: targetFilter,
+                  options: TARGET_OPTIONS,
+                  onChange: (value) => {
+                    setTargetFilter(value as TargetFilter)
+                    setPage(1)
+                  },
+                },
+                {
+                  id: 'read',
+                  label: 'Status baca',
+                  value: readFilter,
+                  options: READ_OPTIONS,
+                  onChange: (value) => {
+                    setReadFilter(value as ReadFilter)
+                    setPage(1)
+                  },
+                },
               ]}
             />
-          }
-          footerText={`Menampilkan ${filtered.length} dari ${notifications.length} notifikasi (${unreadCount} belum dibaca)`}
-        >
-          <ul className="divide-y divide-[#F0F0F0]">
-            {filtered.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    markNotificationRead(item.id)
-                    navigate(item.targetRoute)
-                  }}
-                  className="group flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[#FAFAFA]"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {!item.read && (
-                        <span
-                          aria-label="Belum dibaca"
-                          className="h-2 w-2 shrink-0 rounded-full bg-[#06865D]"
-                        />
-                      )}
-                      <span className="admin-badge admin-badge--neutral">
-                        {item.category} · {CATEGORY_TARGETS[item.category]}
-                      </span>
-                      <span className="admin-tabular text-[12px] text-[#616161]">
-                        {item.createdAt}
-                      </span>
-                    </div>
-                    <p
-                      className={`mt-1.5 text-[14px] text-[#000000] group-hover:text-[#06865D] ${
-                        item.read ? 'font-medium' : 'font-semibold'
-                      }`}
-                    >
-                      {item.title}
-                    </p>
-                    <p className="mt-0.5 truncate text-[13px] text-[#616161]">{item.detail}</p>
-                  </div>
+          </div>
 
-                  <span className="shrink-0 text-[12.5px] font-medium text-[#056B4A]">
-                    Buka
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </AdminTableCard>
-      </DataStateBoundary>
+          <div className="admu-table-wrap">
+            <table className="admu-table admu-table--fluid">
+              <caption className="sr-only">Daftar notifikasi sistem DonDu</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Notifikasi</th>
+                  <th scope="col">Target penerima</th>
+                  <th scope="col">Waktu pengiriman</th>
+                </tr>
+              </thead>
+              <tbody>
+                {isInitialLoading && <AdminSkeletonRows columns={3} />}
+
+                {status === 'error' && (
+                  <AdminTableMessage
+                    colSpan={3}
+                    tone="error"
+                    title="Notifikasi belum bisa dimuat"
+                    text={error}
+                    onRetry={reload}
+                  />
+                )}
+
+                {status === 'success' && filteredNotifications.length === 0 && (
+                  <AdminTableMessage
+                    colSpan={3}
+                    title={
+                      hasAnyFilter
+                        ? 'Tidak ada notifikasi yang cocok'
+                        : 'Belum ada notifikasi'
+                    }
+                    text={
+                      hasAnyFilter
+                        ? 'Coba kata kunci lain atau ubah filter target dan status baca.'
+                        : 'Notifikasi sistem dan pengumuman yang dikirim admin akan tampil di halaman ini.'
+                    }
+                    action={
+                      hasAnyFilter ? (
+                        <button
+                          type="button"
+                          className="admu-btn admu-btn--quiet"
+                          onClick={resetFilters}
+                        >
+                          Atur ulang filter
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="admu-btn admu-btn--quiet"
+                          onClick={() => setCreateOpen(true)}
+                        >
+                          Buat notifikasi pertama
+                        </button>
+                      )
+                    }
+                  />
+                )}
+
+                {status === 'success' &&
+                  filteredNotifications.map((notification) => (
+                    <tr key={notification.id}>
+                      <td className="admu-cell">
+                        <div className="admu-cell-stack">
+                          <p className="admu-cell-title">{notification.title}</p>
+                          <p
+                            className="admu-cell-sub admu-clamp"
+                            title={notification.message}
+                          >
+                            {notification.message}
+                          </p>
+                        </div>
+                      </td>
+                      <td className="admu-cell">
+                        <span className="admu-cell-sub">{targetLabel(notification)}</span>
+                      </td>
+                      <td className="admu-cell admu-nowrap">
+                        <div className="admu-cell-stack">
+                          <span>{formatDateTime(notification.createdAt)}</span>
+                          <span className="admu-cell-sub">
+                            {notification.readAt ? 'Sudah dibaca' : 'Belum dibaca'}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+
+          <AdminListFooter
+            pagination={pagination}
+            itemCount={filteredNotifications.length}
+            itemLabel="notifikasi"
+            loading={isInitialLoading}
+            onPageChange={setPage}
+            paginationLabel="Paginasi daftar notifikasi"
+          />
+        </AdminPanel>
+      </div>
+
+      {createOpen && (
+        <CreateNotificationModal
+          onClose={() => setCreateOpen(false)}
+          onCreated={() => {
+            pushToast('success', 'Notifikasi berhasil dikirim.')
+            setCreateOpen(false)
+            setPage(1)
+            reload()
+          }}
+        />
+      )}
     </AdminShell>
   )
 }

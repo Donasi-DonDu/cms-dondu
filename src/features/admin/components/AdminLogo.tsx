@@ -11,7 +11,7 @@ export function AdminLogo({
         <img
           src="/images/dondu-logo-white.png"
           alt="DonDu — Donasi Lebih Mudah, Kebaikan Lebih Luas"
-          className="h-9 w-auto max-w-[180px] object-contain"
+          className="h-10 w-auto max-w-[150px] object-contain"
         />
       </span>
     )

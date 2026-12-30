@@ -4,12 +4,11 @@ import { ActionReasonModal } from '@/features/admin/components/ActionReasonModal
 import { AdminShell } from '@/features/admin/components/AdminShell'
 import { AdminTableCard } from '@/features/admin/components/AdminTableCard'
 import { DataStateBoundary } from '@/features/admin/components/DataStateBoundary'
-import { FilterBar, FilterSearch } from '@/features/admin/components/FilterBar'
+import { FilterBar, FilterSearch, FilterSelect } from '@/features/admin/components/FilterBar'
 import { PageHeader } from '@/features/admin/components/PageHeader'
 import { SlideOverDrawer } from '@/features/admin/components/SlideOverDrawer'
 import { StatCard } from '@/features/admin/components/StatCard'
 import { StatusBadge } from '@/features/admin/components/StatusBadge'
-import { UnderlineTabs } from '@/features/admin/components/UnderlineTabs'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
 import type { GoodsRequest, GoodsRequestStatus } from '@/features/admin/types/admin'
 
@@ -34,6 +33,11 @@ const TAB_LABELS: Record<'Semua' | GoodsRequestStatus, string> = {
   Rejected: 'Ditolak',
   Cancelled: 'Dibatalkan',
 }
+
+const STATUS_FILTER_OPTIONS = REQUEST_STATUSES.map((status) => ({
+  value: status,
+  label: status === 'Semua' ? 'Semua status' : TAB_LABELS[status],
+}))
 
 export default function AdminGoodsRequestsPage() {
   const { goodsRequests, resolveGoodsRequestDispute, viewStateOverride, setViewStateOverride } =
@@ -130,20 +134,6 @@ export default function AdminGoodsRequestsPage() {
       </div>
 
       <div className="space-y-4">
-        <UnderlineTabs
-          ariaLabel="Filter status permintaan barang"
-          value={statusFilter}
-          onChange={setStatusFilter}
-          items={REQUEST_STATUSES.map((st) => ({
-            id: st,
-            label: TAB_LABELS[st],
-            count:
-              st === 'Semua'
-                ? goodsRequests.length
-                : goodsRequests.filter((r) => r.status === st).length,
-          }))}
-        />
-
         <FilterBar
           onReset={resetFilters}
           meta={
@@ -158,13 +148,21 @@ export default function AdminGoodsRequestsPage() {
             onChange={setSearch}
             placeholder="Cari ID permintaan, barang, atau penerima..."
           />
+          <FilterSelect
+            label="Filter status permintaan barang"
+            value={statusFilter}
+            onChange={(nextStatus) =>
+              setStatusFilter(nextStatus as 'Semua' | GoodsRequestStatus)
+            }
+            options={STATUS_FILTER_OPTIONS}
+          />
         </FilterBar>
 
         <DataStateBoundary
           state={effectiveState}
           loadingLabel="Memuat daftar permintaan barang..."
-          emptyTitle="Tidak ada permintaan pada status ini"
-          emptyDescription="Ubah kata kunci pencarian atau pilih tab status permintaan lain."
+          emptyTitle="Tidak ada permintaan pada filter ini"
+          emptyDescription="Ubah kata kunci pencarian atau pilih status permintaan lain."
           onEmptyAction={resetFilters}
           onRetry={() => setViewStateOverride('normal')}
         >
