@@ -1,346 +1,449 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { ArrowLeftRight, Box, Megaphone, RefreshCw, TrendingUp, Wallet } from 'lucide-react'
 
+import { getAdminMonitoring } from '@/features/admin/api/adminMonitoringApi'
 import { AdminShell } from '@/features/admin/components/AdminShell'
-import { AdminTableCard } from '@/features/admin/components/AdminTableCard'
-import { DataStateBoundary } from '@/features/admin/components/DataStateBoundary'
-import { FilterBar, FilterSearch, FilterSelect } from '@/features/admin/components/FilterBar'
-import { PageHeader } from '@/features/admin/components/PageHeader'
-import { SlideOverDrawer } from '@/features/admin/components/SlideOverDrawer'
-import { StatCard } from '@/features/admin/components/StatCard'
-import { StatusBadge } from '@/features/admin/components/StatusBadge'
-import { UnderlineTabs } from '@/features/admin/components/UnderlineTabs'
-import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
-import { formatRupiah } from '@/features/admin/utils/formatters'
+import {
+  AdminInfoNotice,
+  AdminPageHeader,
+  AdminSearchInput,
+  AdminStatGrid,
+  AdminStatusPill,
+  AdminTableMessage,
+  type AdminStatItem,
+  type StatusTone,
+} from '@/features/admin/components/console/AdminConsole'
+import { AdminFilterMenu } from '@/features/admin/components/console/AdminFilterMenu'
+import { useAdminQuery } from '@/features/admin/hooks/useAdminQuery'
+import {
+  formatDateShort,
+  formatNumber,
+  formatPercent,
+  formatRupiah,
+} from '@/features/admin/utils/formatters'
+import '@/features/admin/styles/admin-pages.css'
 
-type UsageTab = 'Semua' | 'Penggunaan Dana' | 'Penyaluran Barang'
-type Section = 'laporan' | 'campaign'
+const CAMPAIGN_STATUS_META: Record<string, { label: string; tone: StatusTone }> = {
+  draft: { label: 'Draf', tone: 'neutral' },
+  pending_verification: { label: 'Menunggu verifikasi', tone: 'warning' },
+  revision_needed: { label: 'Perlu revisi', tone: 'info' },
+  active: { label: 'Aktif', tone: 'success' },
+  completed: { label: 'Selesai', tone: 'neutral' },
+  rejected: { label: 'Ditolak', tone: 'danger' },
+  deactivated: { label: 'Dinonaktifkan', tone: 'neutral' },
+}
+
+function campaignStatusMeta(status: string) {
+  return (
+    CAMPAIGN_STATUS_META[status] ?? {
+      label: status || 'Tidak diketahui',
+      tone: 'neutral' as StatusTone,
+    }
+  )
+}
+
+function progressOf(target: number, collected: number): number {
+  if (target <= 0) return 0
+  return Math.min(100, Math.max(0, (collected / target) * 100))
+}
+
+const CAMPAIGN_STATUS_OPTIONS = [
+  { value: '', label: 'Semua status' },
+  { value: 'pending_verification', label: 'Menunggu verifikasi' },
+  { value: 'revision_needed', label: 'Perlu revisi' },
+  { value: 'draft', label: 'Draf' },
+  { value: 'active', label: 'Aktif' },
+  { value: 'completed', label: 'Selesai' },
+  { value: 'rejected', label: 'Ditolak' },
+  { value: 'deactivated', label: 'Dinonaktifkan' },
+]
+
+function reportStatusLabel(status: string): string {
+  const normalized = status.replace(/_/g, ' ')
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1)
+}
 
 export default function AdminTransparencyPage() {
-  const { usageReports, campaigns, verifyUsageReport, viewStateOverride, setViewStateOverride } =
-    useAdminSimulation()
+  const { data, status, error, reload } = useAdminQuery('admin-monitoring', getAdminMonitoring)
+  const [campaignSearch, setCampaignSearch] = useState('')
+  const [campaignStatus, setCampaignStatus] = useState('')
+  const [reportSearch, setReportSearch] = useState('')
+  const [reportStatus, setReportStatus] = useState('')
 
-  const [section, setSection] = useState<Section>('laporan')
-  const [tab, setTab] = useState<UsageTab>('Semua')
-  const [search, setSearch] = useState('')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const summaryItems: AdminStatItem[] = data
+    ? [
+        {
+          label: 'Total donasi uang',
+          value: formatRupiah(data.summary.totalMoneyDonations),
+          hint: 'Akumulasi donasi uang yang tercatat sistem',
+          icon: Wallet,
+        },
+        {
+          label: 'Total donasi barang',
+          value: formatNumber(data.summary.totalItemDonations),
+          hint: 'Jumlah barang yang didonasikan',
+          icon: Box,
+        },
+        {
+          label: 'Dana terkumpul',
+          value: formatRupiah(data.summary.totalCollected),
+          hint: `${formatNumber(data.summary.campaignsTotal)} campaign terdaftar`,
+          icon: TrendingUp,
+        },
+        {
+          label: 'Dana disalurkan',
+          value: formatRupiah(data.summary.totalWithdrawn),
+          hint: 'Total pencairan yang sudah diproses',
+          icon: ArrowLeftRight,
+        },
+      ]
+    : []
 
-  const counts = useMemo(() => {
-    const pending = usageReports.filter((u) => !u.verifiedByAdmin).length
-    return {
-      total: usageReports.length,
-      pending,
-      verified: usageReports.length - pending,
-      campaign: campaigns.length,
+  const campaigns = data?.campaigns ?? []
+  const reports = data?.reports ?? []
+
+  const hasCampaignFilter = Boolean(campaignSearch.trim() || campaignStatus)
+  const hasReportFilter = Boolean(reportSearch.trim() || reportStatus)
+
+  const campaignSearchTerm = campaignSearch.trim().toLowerCase()
+  const filteredCampaigns = campaigns.filter((campaign) => {
+    if (campaignStatus && campaign.status !== campaignStatus) return false
+    if (campaignSearchTerm && !campaign.title.toLowerCase().includes(campaignSearchTerm)) {
+      return false
     }
-  }, [usageReports, campaigns])
+    return true
+  })
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return usageReports.filter((u) => {
-      if (tab !== 'Semua' && u.reportType !== tab) return false
-      if (
-        q &&
-        !u.campaignTitle.toLowerCase().includes(q) &&
-        !u.fundraiserName.toLowerCase().includes(q) &&
-        !u.id.toLowerCase().includes(q)
-      )
-        return false
-      return true
-    })
-  }, [usageReports, tab, search])
+  const reportSearchTerm = reportSearch.trim().toLowerCase()
+  const filteredReports = reports.filter((report) => {
+    if (reportStatus && (report.status ?? '') !== reportStatus) return false
+    if (reportSearchTerm) {
+      const haystack = `${report.title} ${report.description ?? ''} ${report.campaignTitle ?? ''}`
+      if (!haystack.toLowerCase().includes(reportSearchTerm)) return false
+    }
+    return true
+  })
 
-  const selected = usageReports.find((u) => u.id === selectedId) ?? null
+  const reportStatusOptions = [
+    { value: '', label: 'Semua status' },
+    ...Array.from(
+      new Set(
+        reports
+          .map((report) => report.status)
+          .filter((reportStatusValue): reportStatusValue is string =>
+            Boolean(reportStatusValue),
+          ),
+      ),
+    ).map((reportStatusValue) => ({
+      value: reportStatusValue,
+      label: reportStatusLabel(reportStatusValue),
+    })),
+  ]
 
-  const resetFilters = () => {
-    setTab('Semua')
-    setSearch('')
-    setViewStateOverride('normal')
+  const resetCampaignFilters = () => {
+    setCampaignSearch('')
+    setCampaignStatus('')
   }
 
-  const effectiveState =
-    viewStateOverride !== 'normal' ? viewStateOverride : filtered.length === 0 ? 'empty' : 'normal'
+  const resetReportFilters = () => {
+    setReportSearch('')
+    setReportStatus('')
+  }
 
   return (
-    <AdminShell title="Laporan dan Transparansi">
-      <PageHeader
-        title="Laporan dan Transparansi"
-        description="Verifikasi laporan penggunaan dana dan penyaluran barang dari penggalang, lalu pastikan alokasi dana yang ditampilkan pada halaman publik selalu berbasis bukti yang terdokumentasi."
-      />
-
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          label="Menunggu Verifikasi"
-          value={String(counts.pending)}
-          hint="Laporan belum diverifikasi"
-          accent={counts.pending > 0}
-        />
-        <StatCard label="Terverifikasi" value={String(counts.verified)} hint="Siap ditampilkan publik" />
-        <StatCard
-          label="Total Laporan"
-          value={String(counts.total)}
-          hint="Penggunaan dana & penyaluran barang"
-        />
-        <StatCard
-          label="Dana Dialokasikan"
-          value={formatRupiah(campaigns.reduce((sum, c) => sum + c.collectedAmount, 0))}
-          hint={`${counts.campaign} campaign aktif`}
-        />
-      </div>
-
-      <div className="space-y-6">
-        <UnderlineTabs
-          ariaLabel="Pilih bagian halaman transparansi"
-          value={section}
-          onChange={setSection}
-          items={[
-            { id: 'laporan', label: 'Laporan Penggunaan', count: counts.total },
-            { id: 'campaign', label: 'Alokasi Dana Campaign', count: counts.campaign },
-          ]}
+    <AdminShell title="Monitoring & Transparansi" showDataNotice={false}>
+      <div className="admu">
+        <AdminPageHeader
+          title="Monitoring & Transparansi"
+          description="Pantau ringkasan donasi, dana terkumpul, dan penyaluran dana pada setiap campaign DonDu."
         />
 
-        {section === 'laporan' ? (
-          <DataStateBoundary
-            state={effectiveState}
-            loadingLabel="Memuat laporan penggunaan dana..."
-            emptyTitle="Tidak ada laporan pada filter ini"
-            emptyDescription="Ubah kata kunci pencarian atau pilih jenis laporan lain."
-            onEmptyAction={resetFilters}
-            onRetry={() => setViewStateOverride('normal')}
-          >
-            <div className="space-y-4">
-              <FilterBar
-                onReset={resetFilters}
-                meta={
-                  <span className="text-[12.5px] text-[#616161]">{filtered.length} laporan</span>
-                }
-              >
-                <FilterSearch
-                  label="Cari laporan penggunaan"
-                  value={search}
-                  onChange={setSearch}
-                  placeholder="Cari campaign, penggalang, atau ID..."
+        {status === 'loading' && (
+          <div className="admu-stats" role="status" aria-live="polite">
+            <span className="sr-only">Memuat ringkasan monitoring</span>
+            {[0, 1, 2, 3].map((item) => (
+              <article key={item} className="admu-stat">
+                <div className="admu-stat__text">
+                  <span className="admu-skeleton admu-skeleton--line admu-skeleton--w40" />
+                  <span
+                    className="admu-skeleton admu-skeleton--line admu-skeleton--w80"
+                    style={{ marginTop: 10, height: 18 }}
+                  />
+                  <span
+                    className="admu-skeleton admu-skeleton--line admu-skeleton--w60"
+                    style={{ marginTop: 10 }}
+                  />
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+
+        {status === 'error' && (
+          <section className="admu-card">
+            <div className="admu-state" role="alert">
+              <h2 className="admu-state__title">Data monitoring belum bisa dimuat</h2>
+              <p className="admu-state__text">{error}</p>
+              <button type="button" className="admu-btn admu-btn--quiet" onClick={reload}>
+                <RefreshCw size={15} strokeWidth={1.9} aria-hidden="true" />
+                Coba lagi
+              </button>
+            </div>
+          </section>
+        )}
+
+        {status === 'success' && data && (
+          <div className="admu-section-gap">
+            <AdminStatGrid items={summaryItems} />
+
+            <AdminInfoNotice>
+              Ringkasan dan rincian di halaman ini mengikuti data monitoring terbaru dari server.
+              Halaman ini bersifat baca saja untuk menjaga integritas catatan keuangan.
+            </AdminInfoNotice>
+
+            <section className="admu-card" aria-labelledby="monitoring-campaign-title">
+              <div className="admu-card__head">
+                <div>
+                  <h2 id="monitoring-campaign-title" className="admu-card__title">
+                    Rincian dana per campaign
+                  </h2>
+                  <p className="admu-card__desc">
+                    Perbandingan target, dana terkumpul, dana disalurkan, dan sisa saldo setiap
+                    campaign.
+                  </p>
+                </div>
+                <AdminStatusPill tone="neutral">
+                  <Megaphone size={13} strokeWidth={1.9} aria-hidden="true" />
+                  {formatNumber(filteredCampaigns.length)} campaign
+                </AdminStatusPill>
+              </div>
+
+              <div className="admu-toolbar">
+                <AdminSearchInput
+                  value={campaignSearch}
+                  onChange={setCampaignSearch}
+                  placeholder="Cari nama campaign"
+                  label="Cari campaign pada monitoring dana"
                 />
-                <FilterSelect
-                  label="Filter jenis laporan"
-                  value={tab}
-                  onChange={(v) => setTab(v as UsageTab)}
-                  options={[
-                    { value: 'Semua', label: 'Semua Jenis Laporan' },
-                    { value: 'Penggunaan Dana', label: 'Penggunaan Dana' },
-                    { value: 'Penyaluran Barang', label: 'Penyaluran Barang' },
+                <AdminFilterMenu
+                  panelLabel="Filter status campaign pada monitoring dana"
+                  fields={[
+                    {
+                      id: 'campaign-status',
+                      label: 'Status campaign',
+                      value: campaignStatus,
+                      options: CAMPAIGN_STATUS_OPTIONS,
+                      onChange: setCampaignStatus,
+                    },
                   ]}
                 />
-              </FilterBar>
+              </div>
 
-              <AdminTableCard footerText={`Menampilkan ${filtered.length} laporan`}>
-                <table className="admin-table admin-table--clickable min-w-[940px]">
+              <div className="admu-table-wrap">
+                <table className="admu-table admu-table--fluid admu-table--xwide">
+                  <caption className="sr-only">Rincian dana per campaign</caption>
                   <thead>
                     <tr>
                       <th scope="col">Campaign</th>
-                      <th scope="col">Penggalang</th>
-                      <th scope="col">Jenis Laporan</th>
-                      <th scope="col" className="text-right">
-                        Dana / Jumlah
-                      </th>
-                      <th scope="col">Diajukan</th>
-                      <th scope="col">Status</th>
-                      <th scope="col" className="text-right">
-                        Aksi
-                      </th>
+                      <th scope="col">Target</th>
+                      <th scope="col">Terkumpul</th>
+                      <th scope="col">Disalurkan</th>
+                      <th scope="col">Sisa saldo</th>
+                      <th scope="col">Progres</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filtered.map((u) => (
-                      <tr
-                        key={u.id}
-                        tabIndex={0}
-                        onClick={() => setSelectedId(u.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') setSelectedId(u.id)
-                        }}
-                      >
-                        <td className="max-w-[300px]">
-                          <p className="truncate font-medium">{u.campaignTitle}</p>
-                          <p className="admin-table__sub admin-tabular">{u.id}</p>
-                        </td>
-                        <td className="text-[#616161]">{u.fundraiserName}</td>
-                        <td className="text-[#616161]">{u.reportType}</td>
-                        <td className="admin-tabular text-right font-medium">
-                          {u.amountUsedOrQty}
-                        </td>
-                        <td className="admin-tabular text-[13px] text-[#616161]">
-                          {u.submittedAt}
-                        </td>
-                        <td>
-                          <StatusBadge status={u.verifiedByAdmin ? 'Approved' : 'Pending'} />
-                        </td>
-                        <td onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-1.5">
+                    {campaigns.length === 0 ? (
+                      <AdminTableMessage
+                        colSpan={6}
+                        title="Belum ada data campaign"
+                        text="Ringkasan dana campaign akan muncul di sini setelah campaign tersedia."
+                      />
+                    ) : filteredCampaigns.length === 0 ? (
+                      <AdminTableMessage
+                        colSpan={6}
+                        title="Tidak ada campaign yang cocok"
+                        text="Coba kata kunci lain atau atur ulang filter status campaign."
+                        action={
+                          hasCampaignFilter ? (
                             <button
                               type="button"
-                              className="admin-btn admin-btn--sm admin-btn--quiet"
-                              onClick={() => setSelectedId(u.id)}
+                              className="admu-btn admu-btn--quiet"
+                              onClick={resetCampaignFilters}
                             >
-                              Detail
+                              Atur ulang filter
                             </button>
-                            {!u.verifiedByAdmin && (
-                              <button
-                                type="button"
-                                className="admin-btn admin-btn--sm admin-btn--primary"
-                                onClick={() => verifyUsageReport(u.id)}
-                              >
-                                Verifikasi
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                          ) : undefined
+                        }
+                      />
+                    ) : (
+                      filteredCampaigns.map((campaign) => {
+                        const statusInfo = campaignStatusMeta(campaign.status)
+                        const progress = progressOf(
+                          campaign.targetAmount,
+                          campaign.collectedAmount,
+                        )
+                        return (
+                          <tr key={campaign.id}>
+                            <td className="admu-cell">
+                              <div className="admu-cell-stack">
+                                <p className="admu-cell-title">{campaign.title}</p>
+                                <div>
+                                  <AdminStatusPill tone={statusInfo.tone}>
+                                    {statusInfo.label}
+                                  </AdminStatusPill>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="admu-cell admu-nowrap admu-tabular">
+                              {formatRupiah(campaign.targetAmount)}
+                            </td>
+                            <td className="admu-cell admu-nowrap admu-tabular">
+                              {formatRupiah(campaign.collectedAmount)}
+                            </td>
+                            <td className="admu-cell admu-nowrap admu-tabular">
+                              {formatRupiah(campaign.disbursedAmount)}
+                            </td>
+                            <td className="admu-cell admu-nowrap admu-tabular">
+                              {formatRupiah(campaign.remainingBalance)}
+                            </td>
+                            <td className="admu-cell">
+                              <div className="admu-cell-stack">
+                                <p className="admu-cell-sub admu-tabular">
+                                  {formatPercent(progress, 1)}
+                                </p>
+                                <div
+                                  className="admu-meter"
+                                  role="progressbar"
+                                  aria-valuemin={0}
+                                  aria-valuemax={100}
+                                  aria-valuenow={Math.round(progress)}
+                                  aria-label={`Progres dana campaign ${campaign.title}`}
+                                >
+                                  <div
+                                    className="admu-meter__fill"
+                                    style={{ width: `${progress}%` }}
+                                  />
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )
+                      })
+                    )}
                   </tbody>
                 </table>
-              </AdminTableCard>
-            </div>
-          </DataStateBoundary>
-        ) : (
-          <AdminTableCard
-            toolbar={
-              <div>
-                <p className="admin-section-title">Alokasi Dana per Campaign</p>
-                <p className="text-[12.5px] text-[#616161]">
-                  Dasar angka yang ditampilkan pada halaman transparansi publik
-                </p>
               </div>
-            }
-            footerText={`${campaigns.length} campaign tercatat`}
-          >
-            <table className="admin-table min-w-[860px]">
-              <thead>
-                <tr>
-                  <th scope="col">Campaign</th>
-                  <th scope="col">Penggalang</th>
-                  <th scope="col" className="text-right">
-                    Target
-                  </th>
-                  <th scope="col" className="text-right">
-                    Terkumpul
-                  </th>
-                  <th scope="col" className="text-right">
-                    Capaian
-                  </th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {campaigns.map((c) => {
-                  const progress =
-                    c.targetAmount > 0
-                      ? Math.min(100, Math.round((c.collectedAmount / c.targetAmount) * 100))
-                      : 0
-                  return (
-                    <tr key={c.id}>
-                      <td className="max-w-[300px]">
-                        <p className="truncate font-medium">{c.title}</p>
-                        <p className="admin-table__sub admin-tabular">{c.id}</p>
-                      </td>
-                      <td className="text-[#616161]">{c.fundraiserName}</td>
-                      <td className="admin-tabular text-right">
-                        {formatRupiah(c.targetAmount)}
-                      </td>
-                      <td className="admin-tabular text-right font-medium text-[#056B4A]">
-                        {formatRupiah(c.collectedAmount)}
-                      </td>
-                      <td>
-                        <div className="flex items-center justify-end gap-2">
-                          <span className="admin-tabular text-[13px] font-medium">
-                            {progress}%
-                          </span>
-                          <span
-                            aria-hidden="true"
-                            className="h-1.5 w-16 overflow-hidden rounded-full bg-[#EFEFEF]"
-                          >
-                            <span
-                              className="block h-full rounded-full bg-[#06865D]"
-                              style={{ width: `${progress}%` }}
-                            />
-                          </span>
-                        </div>
-                      </td>
-                      <td>
-                        <StatusBadge status={c.status} />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </AdminTableCard>
-        )}
-      </div>
+            </section>
 
-      <SlideOverDrawer
-        isOpen={Boolean(selected)}
-        onClose={() => setSelectedId(null)}
-        title={selected?.campaignTitle ?? ''}
-        subtitle={selected ? `${selected.id} · Diajukan ${selected.submittedAt}` : ''}
-        status={selected ? (selected.verifiedByAdmin ? 'Approved' : 'Pending') : undefined}
-        footer={
-          selected && !selected.verifiedByAdmin ? (
-            <button
-              type="button"
-              className="admin-btn admin-btn--sm admin-btn--primary"
-              onClick={() => {
-                verifyUsageReport(selected.id)
-                setSelectedId(null)
-              }}
-            >
-              Verifikasi Laporan
-            </button>
-          ) : (
-            <p className="text-[12.5px] text-[#616161]">
-              Laporan ini sudah diverifikasi dan siap ditampilkan pada halaman transparansi.
-            </p>
-          )
-        }
-      >
-        {selected && (
-          <div className="space-y-4">
-            <dl className="admin-panel grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
-              <div>
-                <dt className="admin-eyebrow">Penggalang</dt>
-                <dd className="mt-1 text-[14px] font-medium text-black">
-                  {selected.fundraiserName}
-                </dd>
-              </div>
-              <div>
-                <dt className="admin-eyebrow">Jenis Laporan</dt>
-                <dd className="mt-1 text-[14px] font-medium text-black">{selected.reportType}</dd>
-              </div>
-              <div>
-                <dt className="admin-eyebrow">Dana / Jumlah</dt>
-                <dd className="admin-tabular mt-1 text-[14px] font-semibold text-[#056B4A]">
-                  {selected.amountUsedOrQty}
-                </dd>
-              </div>
-              <div>
-                <dt className="admin-eyebrow">ID Laporan</dt>
-                <dd className="admin-tabular mt-1 text-[14px] font-medium text-black">
-                  {selected.id}
-                </dd>
-              </div>
-            </dl>
+            {reports.length > 0 && (
+              <section className="admu-card" aria-labelledby="monitoring-report-title">
+                <div className="admu-card__head">
+                  <div>
+                    <h2 id="monitoring-report-title" className="admu-card__title">
+                      Laporan penggunaan dana
+                    </h2>
+                    <p className="admu-card__desc">
+                      Catatan penyaluran dan penggunaan dana yang dilaporkan untuk campaign.
+                    </p>
+                  </div>
+                </div>
 
-            <div className="admin-panel px-4 py-3">
-              <p className="admin-eyebrow">Uraian Kegiatan</p>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed text-black">{selected.summary}</p>
-            </div>
+                <div className="admu-toolbar">
+                  <AdminSearchInput
+                    value={reportSearch}
+                    onChange={setReportSearch}
+                    placeholder="Cari laporan atau nama campaign"
+                    label="Cari laporan penggunaan dana"
+                  />
+                  <AdminFilterMenu
+                    panelLabel="Filter status laporan penggunaan dana"
+                    fields={[
+                      {
+                        id: 'report-status',
+                        label: 'Status laporan',
+                        value: reportStatus,
+                        options: reportStatusOptions,
+                        onChange: setReportStatus,
+                      },
+                    ]}
+                  />
+                </div>
 
-            <div className="admin-panel px-4 py-3">
-              <p className="admin-eyebrow">Dokumentasi</p>
-              <p className="mt-1.5 text-[13.5px] text-black">{selected.documentationLabel}</p>
-            </div>
+                <div className="admu-table-wrap">
+                  <table className="admu-table admu-table--fluid admu-table--wide">
+                    <caption className="sr-only">Laporan penggunaan dana campaign</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Laporan</th>
+                        <th scope="col">Campaign</th>
+                        <th scope="col">Nominal</th>
+                        <th scope="col">Tanggal</th>
+                        <th scope="col">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredReports.length === 0 ? (
+                        <AdminTableMessage
+                          colSpan={5}
+                          title="Tidak ada laporan yang cocok"
+                          text="Coba kata kunci lain atau atur ulang filter status laporan."
+                          action={
+                            hasReportFilter ? (
+                              <button
+                                type="button"
+                                className="admu-btn admu-btn--quiet"
+                                onClick={resetReportFilters}
+                              >
+                                Atur ulang filter
+                              </button>
+                            ) : undefined
+                          }
+                        />
+                      ) : (
+                        filteredReports.map((report) => (
+                          <tr key={report.id}>
+                            <td className="admu-cell">
+                              <div className="admu-cell-stack">
+                                <p className="admu-cell-title">{report.title}</p>
+                                {report.description && (
+                                  <p
+                                    className="admu-cell-sub admu-clamp"
+                                    title={report.description}
+                                  >
+                                    {report.description}
+                                  </p>
+                                )}
+                              </div>
+                            </td>
+                            <td className="admu-cell">{report.campaignTitle ?? '-'}</td>
+                            <td className="admu-cell admu-nowrap admu-tabular">
+                              {formatRupiah(report.amount)}
+                            </td>
+                            <td className="admu-cell admu-nowrap">
+                              {formatDateShort(report.date)}
+                            </td>
+                            <td className="admu-cell">
+                              {report.status ? (
+                                <AdminStatusPill tone="neutral">
+                                  {reportStatusLabel(report.status)}
+                                </AdminStatusPill>
+                              ) : (
+                                '-'
+                              )}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
           </div>
         )}
-      </SlideOverDrawer>
+
+      </div>
     </AdminShell>
   )
 }

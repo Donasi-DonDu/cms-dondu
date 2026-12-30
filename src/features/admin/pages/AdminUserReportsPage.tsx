@@ -9,7 +9,6 @@ import { PageHeader } from '@/features/admin/components/PageHeader'
 import { SlideOverDrawer } from '@/features/admin/components/SlideOverDrawer'
 import { StatCard } from '@/features/admin/components/StatCard'
 import { StatusBadge } from '@/features/admin/components/StatusBadge'
-import { UnderlineTabs } from '@/features/admin/components/UnderlineTabs'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
 import type { ReportStatus } from '@/features/admin/types/admin'
 
@@ -23,11 +22,18 @@ const TAB_LABELS: Record<ReportTab, string> = {
   Semua: 'Semua',
 }
 
+const STATUS_FILTER_OPTIONS = (
+  ['Pending', 'In Review', 'Resolved', 'Rejected', 'Semua'] as ReportTab[]
+).map((status) => ({
+  value: status,
+  label: status === 'Semua' ? 'Semua status' : TAB_LABELS[status],
+}))
+
 export default function AdminUserReportsPage() {
   const { reports, updateReportStatus, viewStateOverride, setViewStateOverride } =
     useAdminSimulation()
 
-  const [tab, setTab] = useState<ReportTab>('Pending')
+  const [tab, setTab] = useState<ReportTab>('Semua')
   const [typeFilter, setTypeFilter] = useState('Semua')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -104,20 +110,11 @@ export default function AdminUserReportsPage() {
         state={effectiveState}
         loadingLabel="Memuat daftar laporan pengguna..."
         emptyTitle="Tidak ada laporan pada filter ini"
-        emptyDescription="Ubah kata kunci, pilih tab status lain, atau atur ulang filter objek laporan."
+        emptyDescription="Ubah kata kunci, pilih status atau objek laporan lain, atau atur ulang filter."
         onEmptyAction={resetFilters}
         onRetry={() => setViewStateOverride('normal')}
       >
         <div className="space-y-4">
-          <UnderlineTabs
-            ariaLabel="Filter status laporan"
-            value={tab}
-            onChange={setTab}
-            items={(
-              ['Pending', 'In Review', 'Resolved', 'Rejected', 'Semua'] as ReportTab[]
-            ).map((t) => ({ id: t, label: TAB_LABELS[t], count: counts[t] }))}
-          />
-
           <FilterBar
             onReset={resetFilters}
             meta={<span className="text-[12.5px] text-[#616161]">{filtered.length} laporan</span>}
@@ -127,6 +124,12 @@ export default function AdminUserReportsPage() {
               value={search}
               onChange={setSearch}
               placeholder="Cari kategori, pelapor, atau ID..."
+            />
+            <FilterSelect
+              label="Filter status laporan"
+              value={tab}
+              onChange={(nextStatus) => setTab(nextStatus as ReportTab)}
+              options={STATUS_FILTER_OPTIONS}
             />
             <FilterSelect
               label="Filter objek laporan"

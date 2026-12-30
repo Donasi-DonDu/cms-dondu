@@ -1,411 +1,518 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { Eye, ImageOff, RefreshCw } from 'lucide-react'
 
-import { ActionReasonModal } from '@/features/admin/components/ActionReasonModal'
+import {
+  getAdminItemDonationDetail,
+  listAdminItemDonations,
+  moderateItemDonation,
+  type AdminItemDonationRow,
+} from '@/features/admin/api/adminItemDonationsApi'
 import { AdminShell } from '@/features/admin/components/AdminShell'
-import { AdminTableCard } from '@/features/admin/components/AdminTableCard'
-import { DataStateBoundary } from '@/features/admin/components/DataStateBoundary'
-import { FilterBar, FilterSearch, FilterSelect } from '@/features/admin/components/FilterBar'
-import { PageHeader } from '@/features/admin/components/PageHeader'
-import { SlideOverDrawer } from '@/features/admin/components/SlideOverDrawer'
-import { StatCard } from '@/features/admin/components/StatCard'
-import { StatusBadge } from '@/features/admin/components/StatusBadge'
-import { UnderlineTabs } from '@/features/admin/components/UnderlineTabs'
+import {
+  AdminDetailGrid,
+  AdminDetailItem,
+  AdminDetailSection,
+  AdminDetailSkeleton,
+  AdminInfoNotice,
+  AdminListFooter,
+  AdminPageHeader,
+  AdminPanel,
+  AdminSearchInput,
+  AdminSkeletonRows,
+  AdminStatusPill,
+  AdminTableMessage,
+  AdminThumb,
+  type StatusTone,
+} from '@/features/admin/components/console/AdminConsole'
+import { AdminFilterMenu } from '@/features/admin/components/console/AdminFilterMenu'
+import { AdminDrawer, AdminReasonModal } from '@/features/admin/components/console/AdminModal'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
-import type { GoodsModerationStatus } from '@/features/admin/types/admin'
+import { useAdminQuery } from '@/features/admin/hooks/useAdminQuery'
+import { useDebouncedValue } from '@/features/admin/hooks/useDebouncedValue'
+import {
+  formatDateShort,
+  formatDateTime,
+  formatNumber,
+  getInitials,
+} from '@/features/admin/utils/formatters'
+import '@/features/admin/styles/admin-pages.css'
 
-type ModTab = 'Pending' | 'Revision' | 'Available' | 'Rejected' | 'Semua'
-type ModerationAction = {
-  status: GoodsModerationStatus
-  label: string
-  tone: 'primary' | 'danger' | 'warning' | 'quiet'
-}
+const PER_PAGE = 10
 
-const ACTIONS: ModerationAction[] = [
-  { status: 'Available', label: 'Setujui', tone: 'primary' },
-  { status: 'Revision', label: 'Minta Revisi', tone: 'warning' },
-  { status: 'Rejected', label: 'Tolak', tone: 'danger' },
+type GoodsStatus =
+  | ''
+  | 'pending_moderation'
+  | 'available'
+  | 'rejected'
+  | 'unavailable'
+  | 'draft'
+
+type ModerationAction = 'approve' | 'reject'
+
+const STATUS_OPTIONS = [
+  { value: '', label: 'Semua status' },
+  { value: 'pending_moderation', label: 'Menunggu moderasi' },
+  { value: 'available', label: 'Tersedia' },
+  { value: 'rejected', label: 'Ditolak' },
+  { value: 'unavailable', label: 'Tidak tersedia' },
+  { value: 'draft', label: 'Draf' },
 ]
 
+const STATUS_META: Record<string, { label: string; tone: StatusTone }> = {
+  draft: { label: 'Draf', tone: 'neutral' },
+  pending_moderation: { label: 'Menunggu moderasi', tone: 'warning' },
+  available: { label: 'Tersedia', tone: 'success' },
+  unavailable: { label: 'Tidak tersedia', tone: 'neutral' },
+  rejected: { label: 'Ditolak', tone: 'danger' },
+}
+
+const CONDITION_LABEL: Record<string, string> = {
+  new: 'Baru',
+  like_new: 'Seperti baru',
+  used: 'Bekas',
+  good: 'Baik',
+  fair: 'Cukup',
+  damaged: 'Rusak',
+  needs_repair: 'Perlu perbaikan',
+}
+
+function statusMeta(status: string) {
+  return STATUS_META[status] ?? { label: status || 'Tidak diketahui', tone: 'neutral' as StatusTone }
+}
+
+function conditionLabel(value: string | null): string {
+  if (!value) return '-'
+  return CONDITION_LABEL[value.toLowerCase()] ?? value.replace(/_/g, ' ')
+}
+
+function preferenceLabel(value: string): string {
+  return value.replace(/_/g, ' ').replace(/^./, (char) => char.toUpperCase())
+}
+
+function GalleryImage({
+  src,
+  alt,
+  onError,
+}: {
+  src: string
+  alt: string
+  onError: () => void
+}) {
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className="admu-gallery__item"
+      loading="lazy"
+      onError={onError}
+    />
+  )
+}
+
+function GoodsDetailDrawer({
+  row,
+  onClose,
+  onAction,
+  suspended,
+}: {
+  row: AdminItemDonationRow
+  onClose: () => void
+  onAction: (action: ModerationAction, row: AdminItemDonationRow) => void
+  suspended: boolean
+}) {
+  const { data: detail, status, error, reload } = useAdminQuery(
+    `goods-detail:${row.id}`,
+    () => getAdminItemDonationDetail(row.id),
+  )
+  const [failedPhotos, setFailedPhotos] = useState<Record<string, boolean>>({})
+
+  const currentStatus = detail?.status ?? row.status
+  const meta = statusMeta(currentStatus)
+  const photos = (detail?.photoUrls ?? row.photoUrls).filter((url) => !failedPhotos[url])
+  const canModerate = currentStatus === 'pending_moderation'
+
+  return (
+    <AdminDrawer
+      title={detail?.title ?? row.title}
+      eyebrow="Moderasi donasi barang"
+      meta={`ID donasi barang ${row.id}`}
+      badges={<AdminStatusPill tone={meta.tone}>{meta.label}</AdminStatusPill>}
+      onClose={onClose}
+      suspended={suspended}
+      wide
+      footer={
+        canModerate ? (
+          <div className="admu-drawer__actions">
+            <button
+              type="button"
+              className="admu-btn admu-btn--danger"
+              onClick={() => onAction('reject', row)}
+            >
+              Tolak
+            </button>
+            <button
+              type="button"
+              className="admu-btn admu-btn--primary"
+              onClick={() => onAction('approve', row)}
+            >
+              Setujui
+            </button>
+          </div>
+        ) : (
+          <p className="admu-drawer__note">
+            {currentStatus === 'available'
+              ? 'Barang ini sudah tayang dan dapat diklaim.'
+              : currentStatus === 'rejected'
+                ? 'Donasi barang ini sudah ditolak.'
+                : 'Tidak ada tindakan moderasi yang tersedia untuk status barang ini.'}
+          </p>
+        )
+      }
+    >
+      {status === 'loading' && <AdminDetailSkeleton />}
+
+      {status === 'error' && (
+        <div className="admu-state" role="alert">
+          <h3 className="admu-state__title">Detail donasi barang belum bisa dimuat</h3>
+          <p className="admu-state__text">{error}</p>
+          <button type="button" className="admu-btn admu-btn--quiet" onClick={reload}>
+            <RefreshCw size={15} strokeWidth={1.9} aria-hidden="true" />
+            Coba lagi
+          </button>
+        </div>
+      )}
+
+      {status === 'success' && detail && (
+        <>
+          <AdminDetailSection title="Galeri barang">
+            {photos.length > 0 ? (
+              <div className="admu-gallery">
+                {photos.map((url, index) => (
+                  <GalleryImage
+                    key={url}
+                    src={url}
+                    alt={`Foto barang ${detail.title} ${index + 1}`}
+                    onError={() =>
+                      setFailedPhotos((previous) => ({ ...previous, [url]: true }))
+                    }
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="admu-poster-empty">
+                <ImageOff size={22} strokeWidth={1.7} aria-hidden="true" />
+                Foto barang belum tersedia.
+              </div>
+            )}
+          </AdminDetailSection>
+
+          <AdminDetailSection title="Detail barang">
+            <AdminDetailGrid>
+              <AdminDetailItem label="Kategori">{detail.categoryName ?? '-'}</AdminDetailItem>
+              <AdminDetailItem label="Kondisi">{conditionLabel(detail.condition)}</AdminDetailItem>
+              <AdminDetailItem label="Jumlah">
+                {formatNumber(detail.quantity)} {detail.unit ?? ''}
+              </AdminDetailItem>
+              <AdminDetailItem label="Kota / kecamatan">
+                {[detail.city, detail.district].filter(Boolean).join(', ') || '-'}
+              </AdminDetailItem>
+              <AdminDetailItem label="Tanggal unggah">
+                {formatDateShort(detail.createdAt)}
+              </AdminDetailItem>
+              <AdminDetailItem label="Preferensi serah terima">
+                {detail.meetupPreferences.length > 0
+                  ? detail.meetupPreferences.map(preferenceLabel).join(', ')
+                  : '-'}
+              </AdminDetailItem>
+            </AdminDetailGrid>
+            <p className="admu-text-block">
+              {detail.description ?? 'Deskripsi barang belum diisi.'}
+            </p>
+          </AdminDetailSection>
+
+          <AdminDetailSection title="Informasi donatur">
+            <AdminDetailGrid>
+              <AdminDetailItem label="Nama donatur">{detail.donorName}</AdminDetailItem>
+              <AdminDetailItem label="Email">{detail.donorEmail ?? '-'}</AdminDetailItem>
+              <AdminDetailItem label="Nomor telepon">{detail.donorPhone ?? '-'}</AdminDetailItem>
+              <AdminDetailItem label="Waktu unggah">
+                {formatDateTime(detail.createdAt)}
+              </AdminDetailItem>
+            </AdminDetailGrid>
+          </AdminDetailSection>
+
+          {detail.status === 'available' && (
+            <AdminInfoNotice tone="warning">
+              Data kontak donatur hanya digunakan untuk koordinasi serah terima barang. Jangan
+              membagikan informasi ini di luar keperluan operasional DonDu.
+            </AdminInfoNotice>
+          )}
+
+          {detail.rejectionReason && (
+            <AdminDetailSection title="Alasan penolakan">
+              <AdminInfoNotice tone="warning">{detail.rejectionReason}</AdminInfoNotice>
+            </AdminDetailSection>
+          )}
+        </>
+      )}
+    </AdminDrawer>
+  )
+}
+
 export default function AdminGoodsModerationPage() {
-  const { goods, moderateGoods, deleteGoods, viewStateOverride, setViewStateOverride } =
-    useAdminSimulation()
-
+  const { pushToast } = useAdminSimulation()
+  const [statusFilter, setStatusFilter] = useState<GoodsStatus>('')
+  const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [tab, setTab] = useState<ModTab>('Pending')
-  const [categoryFilter, setCategoryFilter] = useState('Semua')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [detailTab, setDetailTab] = useState<'detail' | 'riwayat'>('detail')
-  const [action, setAction] = useState<ModerationAction | null>(null)
-  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [selectedRow, setSelectedRow] = useState<AdminItemDonationRow | null>(null)
+  const [actionTarget, setActionTarget] = useState<{
+    action: ModerationAction
+    row: AdminItemDonationRow
+  } | null>(null)
 
-  const counts = useMemo(() => {
-    const count = (s: GoodsModerationStatus) => goods.filter((g) => g.status === s).length
-    return {
-      Pending: count('Pending'),
-      Revision: count('Revision'),
-      Available: count('Available'),
-      Rejected: count('Rejected'),
-      Semua: goods.length,
-    }
-  }, [goods])
+  const debouncedSearch = useDebouncedValue(search.trim(), 350)
 
-  const categoryOptions = useMemo(() => {
-    const used = Array.from(new Set(goods.map((g) => g.category)))
-    return [
-      { value: 'Semua', label: 'Semua Kategori' },
-      ...used.map((n) => ({ value: n, label: n })),
-    ]
-  }, [goods])
+  const { data, status, error, reload, isLoading } = useAdminQuery(
+    `admin-goods:${statusFilter}:${page}:${debouncedSearch}`,
+    () =>
+      listAdminItemDonations({
+        status: statusFilter || undefined,
+        search: debouncedSearch || undefined,
+        page,
+        perPage: PER_PAGE,
+      }),
+  )
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return goods.filter((item) => {
-      if (tab !== 'Semua' && item.status !== tab) return false
-      if (categoryFilter !== 'Semua' && item.category !== categoryFilter) return false
-      if (
-        q &&
-        !item.name.toLowerCase().includes(q) &&
-        !item.donorName.toLowerCase().includes(q) &&
-        !item.id.toLowerCase().includes(q)
-      )
-        return false
-      return true
-    })
-  }, [goods, search, tab, categoryFilter])
-
-  const selected = goods.find((g) => g.id === selectedId) ?? null
+  const rows = data?.items ?? []
+  const pagination = data?.pagination ?? null
+  const isInitialLoading = status === 'loading' && !data
+  const hasSearch = Boolean(search.trim())
+  const hasAnyFilter = Boolean(statusFilter || hasSearch)
 
   const resetFilters = () => {
     setSearch('')
-    setCategoryFilter('Semua')
-    setViewStateOverride('normal')
+    setStatusFilter('')
+    setPage(1)
   }
 
-  const effectiveState =
-    viewStateOverride !== 'normal' ? viewStateOverride : filtered.length === 0 ? 'empty' : 'normal'
+  const handleConfirmAction = async (reason: string) => {
+    if (!actionTarget) return
+    await moderateItemDonation(actionTarget.row.id, actionTarget.action, reason)
+    pushToast(
+      'success',
+      actionTarget.action === 'approve'
+        ? 'Donasi barang berhasil disetujui dan ditayangkan.'
+        : 'Donasi barang berhasil ditolak.',
+    )
+    setSelectedRow(null)
+    setPage(1)
+    reload()
+  }
 
   return (
-    <AdminShell title="Moderasi Donasi Barang">
-      <PageHeader
-        title="Moderasi Donasi Barang"
-        description="Periksa unggahan barang yang menunggu pemeriksaan: kondisi, jumlah, kategori, foto, dan lokasi. Keputusan setujui, revisi, atau tolak wajib disertai alasan yang tercatat di log aktivitas."
-      />
-
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          label="Menunggu Moderasi"
-          value={String(counts.Pending)}
-          hint="Belum tampil di katalog"
-          accent={counts.Pending > 0}
+    <AdminShell title="Moderasi Donasi Barang" showDataNotice={false}>
+      <div className="admu">
+        <AdminPageHeader
+          title="Moderasi Donasi Barang"
+          description="Periksa donasi barang yang diunggah donatur sebelum ditayangkan kepada penggalang."
         />
-        <StatCard label="Tampil di Katalog" value={String(counts.Available)} hint="Disetujui Admin" />
-        <StatCard label="Perlu Revisi" value={String(counts.Revision)} hint="Dikembalikan ke pengunggah" />
-        <StatCard label="Ditolak" value={String(counts.Rejected)} hint="Tidak lolos pemeriksaan" />
-      </div>
 
-      <DataStateBoundary
-        state={effectiveState}
-        loadingLabel="Memuat antrean moderasi barang..."
-        emptyTitle="Tidak ada barang pada filter ini"
-        emptyDescription="Ubah kata kunci, pilih tab status lain, atau atur ulang filter kategori."
-        onEmptyAction={resetFilters}
-        onRetry={() => setViewStateOverride('normal')}
-      >
-        <div className="space-y-4">
-          <UnderlineTabs
-            ariaLabel="Filter status moderasi barang"
-            value={tab}
-            onChange={setTab}
-            items={[
-              { id: 'Pending', label: 'Menunggu', count: counts.Pending },
-              { id: 'Revision', label: 'Perlu Revisi', count: counts.Revision },
-              { id: 'Available', label: 'Tampil', count: counts.Available },
-              { id: 'Rejected', label: 'Ditolak', count: counts.Rejected },
-              { id: 'Semua', label: 'Semua', count: counts.Semua },
-            ]}
-          />
-
-          <FilterBar
-            onReset={resetFilters}
-            meta={<span className="text-[12.5px] text-[#616161]">{filtered.length} barang</span>}
-          >
-            <FilterSearch
-              label="Cari barang"
+        <AdminPanel busy={isLoading} progress={status === 'loading' && Boolean(data)}>
+          <div className="admu-toolbar">
+            <AdminSearchInput
               value={search}
-              onChange={setSearch}
-              placeholder="Cari nama barang, donatur, atau ID..."
+              onChange={(value) => {
+                setSearch(value)
+                setPage(1)
+              }}
+              placeholder="Cari nama atau deskripsi barang"
+              label="Cari donasi barang"
             />
-            <FilterSelect
-              label="Filter kategori"
-              value={categoryFilter}
-              onChange={setCategoryFilter}
-              options={categoryOptions}
+            <AdminFilterMenu
+              panelLabel="Filter status donasi barang"
+              fields={[
+                {
+                  id: 'status',
+                  label: 'Status donasi barang',
+                  value: statusFilter,
+                  options: STATUS_OPTIONS,
+                  onChange: (value) => {
+                    setStatusFilter(value as GoodsStatus)
+                    setPage(1)
+                  },
+                },
+              ]}
             />
-          </FilterBar>
+          </div>
 
-          <AdminTableCard footerText={`Menampilkan ${filtered.length} unggahan barang`}>
-            <table className="admin-table admin-table--clickable min-w-[980px]">
+          <div className="admu-table-wrap">
+            <table className="admu-table admu-table--fluid admu-table--wide">
+              <caption className="sr-only">Daftar donasi barang DonDu</caption>
               <thead>
                 <tr>
                   <th scope="col">Barang</th>
                   <th scope="col">Donatur</th>
-                  <th scope="col">Kategori</th>
-                  <th scope="col" className="text-right">
-                    Jumlah
-                  </th>
                   <th scope="col">Kondisi</th>
-                  <th scope="col">Lokasi</th>
                   <th scope="col">Status</th>
-                  <th scope="col" className="text-right">
+                  <th scope="col">Diunggah</th>
+                  <th scope="col" className="admu-col-actions">
                     Aksi
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((item) => (
-                  <tr
-                    key={item.id}
-                    tabIndex={0}
-                    onClick={() => {
-                      setSelectedId(item.id)
-                      setDetailTab('detail')
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        setSelectedId(item.id)
-                        setDetailTab('detail')
-                      }
-                    }}
-                  >
-                    <td>
-                      <p className="font-medium">{item.name}</p>
-                      <p className="admin-table__sub admin-tabular">
-                        {item.id} · {item.uploadedAt}
-                      </p>
-                    </td>
-                    <td className="text-[#616161]">{item.donorName}</td>
-                    <td className="text-[#616161]">{item.category}</td>
-                    <td className="admin-tabular text-right font-medium">
-                      {item.quantity} {item.unit}
-                    </td>
-                    <td className="text-[#616161]">{item.condition}</td>
-                    <td className="text-[#616161]">{item.location}</td>
-                    <td>
-                      <StatusBadge status={item.status} />
-                    </td>
-                    <td onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1.5">
+                {isInitialLoading && <AdminSkeletonRows columns={6} />}
+
+                {status === 'error' && (
+                  <AdminTableMessage
+                    colSpan={6}
+                    tone="error"
+                    title="Donasi barang belum bisa dimuat"
+                    text={error}
+                    onRetry={reload}
+                  />
+                )}
+
+                {status === 'success' && rows.length === 0 && (
+                  <AdminTableMessage
+                    colSpan={6}
+                    title={
+                      hasSearch
+                        ? 'Tidak ada barang yang cocok'
+                        : statusFilter === 'pending_moderation'
+                          ? 'Tidak ada barang yang menunggu moderasi'
+                          : 'Tidak ada donasi barang pada filter ini'
+                    }
+                    text={
+                      hasSearch
+                        ? 'Coba kata kunci lain atau ubah filter status donasi barang.'
+                        : 'Donasi barang yang diunggah donatur akan tampil di sini sesuai statusnya.'
+                    }
+                    action={
+                      hasAnyFilter ? (
                         <button
                           type="button"
-                          className="admin-btn admin-btn--sm admin-btn--quiet"
-                          onClick={() => {
-                            setSelectedId(item.id)
-                            setDetailTab('detail')
-                          }}
+                          className="admu-btn admu-btn--quiet"
+                          onClick={resetFilters}
                         >
-                          Detail
+                          Atur ulang filter
                         </button>
-                        {item.status === 'Pending' && (
+                      ) : undefined
+                    }
+                  />
+                )}
+
+                {status === 'success' &&
+                  rows.map((row) => {
+                    const meta = statusMeta(row.status)
+                    return (
+                      <tr key={row.id}>
+                        <td className="admu-cell">
+                          <div className="admu-user">
+                            <AdminThumb
+                              src={row.photoUrls[0]}
+                              alt={`Foto ${row.title}`}
+                              wide
+                            />
+                            <div className="admu-user__text">
+                              <p className="admu-cell-title admu-clamp">{row.title}</p>
+                              <p className="admu-cell-sub">
+                                {row.categoryName ?? 'Tanpa kategori'} ·{' '}
+                                {formatNumber(row.quantity)} {row.unit ?? ''}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="admu-cell">
+                          <div className="admu-user">
+                            <span className="admu-avatar" aria-hidden="true">
+                              {getInitials(row.donorName)}
+                            </span>
+                            <div className="admu-user__text">
+                              <p className="admu-cell-title">{row.donorName}</p>
+                              <p className="admu-cell-sub">
+                                {row.city ?? row.donorEmail ?? '-'}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="admu-cell admu-nowrap">
+                          {conditionLabel(row.condition)}
+                        </td>
+                        <td className="admu-cell">
+                          <AdminStatusPill tone={meta.tone}>{meta.label}</AdminStatusPill>
+                        </td>
+                        <td className="admu-cell admu-nowrap">
+                          {formatDateShort(row.createdAt)}
+                        </td>
+                        <td className="admu-cell admu-col-actions">
                           <button
                             type="button"
-                            className="admin-btn admin-btn--sm admin-btn--primary"
-                            onClick={() => setAction(ACTIONS[0])}
+                            className="admu-btn admu-btn--quiet admu-btn--sm"
+                            onClick={() => setSelectedRow(row)}
                           >
-                            Setujui
+                            <Eye size={14} strokeWidth={1.9} aria-hidden="true" />
+                            Tinjau
                           </button>
-                        )}
-                        {item.status === 'Available' && (
-                          <button
-                            type="button"
-                            className="admin-btn admin-btn--sm admin-btn--quiet"
-                            onClick={() => setDeleteOpen(true)}
-                          >
-                            Arsipkan
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                        </td>
+                      </tr>
+                    )
+                  })}
               </tbody>
             </table>
-          </AdminTableCard>
-        </div>
-      </DataStateBoundary>
-
-      <SlideOverDrawer
-        isOpen={Boolean(selected)}
-        onClose={() => setSelectedId(null)}
-        title={selected?.name ?? ''}
-        subtitle={selected ? `${selected.id} · Diunggah ${selected.uploadedAt}` : ''}
-        status={selected?.status}
-        footer={
-          selected && (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {selected.status !== 'Available' && (
-                <button
-                  type="button"
-                  className="admin-btn admin-btn--sm admin-btn--primary"
-                  onClick={() => setAction(ACTIONS[0])}
-                >
-                  Setujui
-                </button>
-              )}
-              {selected.status === 'Pending' && (
-                <>
-                  <button
-                    type="button"
-                    className="admin-btn admin-btn--sm admin-btn--secondary"
-                    onClick={() => setAction(ACTIONS[1])}
-                  >
-                    Minta Revisi
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-btn admin-btn--sm admin-btn--danger-quiet"
-                    onClick={() => setAction(ACTIONS[2])}
-                  >
-                    Tolak
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                className="admin-btn admin-btn--sm admin-btn--danger-quiet"
-                onClick={() => setDeleteOpen(true)}
-              >
-                Hapus
-              </button>
-            </div>
-          )
-        }
-      >
-        {selected && (
-          <div className="space-y-5">
-            <UnderlineTabs
-              ariaLabel="Bagian detail barang"
-              value={detailTab}
-              onChange={setDetailTab}
-              items={[
-                { id: 'detail', label: 'Detail Barang' },
-                { id: 'riwayat', label: 'Catatan Moderasi' },
-              ]}
-            />
-
-            {detailTab === 'detail' && (
-              <>
-                <div className="admin-panel p-4">
-                  <p className="admin-eyebrow">Foto Unggahan</p>
-                  <p className="mt-1.5 text-[14px] font-medium text-black">{selected.photoLabel}</p>
-                </div>
-
-                <dl className="admin-panel grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
-                  <div>
-                    <dt className="admin-eyebrow">Donatur</dt>
-                    <dd className="mt-1 text-[14px] font-medium text-black">
-                      {selected.donorName}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="admin-eyebrow">Kategori</dt>
-                    <dd className="mt-1 text-[14px] font-medium text-black">
-                      {selected.category}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="admin-eyebrow">Jumlah</dt>
-                    <dd className="admin-tabular mt-1 text-[14px] font-medium text-black">
-                      {selected.quantity} {selected.unit}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="admin-eyebrow">Kondisi</dt>
-                    <dd className="mt-1 text-[14px] font-medium text-black">
-                      {selected.condition}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="admin-eyebrow">Lokasi Penyerahan</dt>
-                    <dd className="mt-1 text-[14px] font-medium text-black">
-                      {selected.location}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="admin-eyebrow">Permintaan Aktif</dt>
-                    <dd className="admin-tabular mt-1 text-[14px] font-medium text-black">
-                      {selected.activeRequestCount}
-                    </dd>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <dt className="admin-eyebrow">Deskripsi</dt>
-                    <dd className="mt-1 text-[13.5px] leading-relaxed text-black">
-                      {selected.description}
-                    </dd>
-                  </div>
-                </dl>
-              </>
-            )}
-
-            {detailTab === 'riwayat' && (
-              <div className="space-y-3">
-                {selected.moderationNote ? (
-                  <div className="admin-panel px-4 py-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="admin-eyebrow">Catatan Terakhir</span>
-                      <StatusBadge status={selected.status} />
-                    </div>
-                    <p className="mt-1.5 text-[13.5px] text-black">{selected.moderationNote}</p>
-                  </div>
-                ) : (
-                  <p className="text-[13.5px] text-[#616161]">
-                    Belum ada catatan moderasi. Barang ini menunggu pemeriksaan pertama.
-                  </p>
-                )}
-                <div className="admin-panel px-4 py-3">
-                  <p className="admin-eyebrow">Dampak Keputusan</p>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#616161]">
-                    Persetujuan menampilkan barang di katalog publik. Permintaan revisi
-                    mengembalikan unggahan ke donatur beserta alasan. Penolakan menyembunyikan
-                    barang dan mengirimkan pemberitahuan ke donatur.
-                  </p>
-                </div>
-              </div>
-            )}
           </div>
-        )}
-      </SlideOverDrawer>
 
-      <ActionReasonModal
-        isOpen={Boolean(selected && action)}
-        onClose={() => setAction(null)}
-        title={`${action?.label ?? ''} Unggahan Barang`}
-        description={selected ? `${selected.name} (${selected.id})` : ''}
-        confirmLabel={action?.label ?? 'Simpan'}
-        tone={action?.tone === 'primary' ? 'primary' : action?.tone === 'warning' ? 'warning' : 'danger'}
-        reasonLabel="Alasan keputusan"
-        reasonPlaceholder="Tuliskan kondisi foto, jumlah, atau kriteria yang tidak terpenuhi..."
-        onConfirm={(reason) => {
-          if (!selected || !action) return
-          moderateGoods(selected.id, action.status, reason)
-          setAction(null)
-        }}
-      />
+          <AdminListFooter
+            pagination={pagination}
+            itemCount={rows.length}
+            itemLabel="donasi barang"
+            loading={isInitialLoading}
+            onPageChange={setPage}
+            paginationLabel="Paginasi moderasi donasi barang"
+          />
+        </AdminPanel>
+      </div>
 
-      <ActionReasonModal
-        isOpen={Boolean(selected && deleteOpen)}
-        onClose={() => setDeleteOpen(false)}
-        title="Hapus Unggahan Barang"
-        description={selected ? `${selected.name} (${selected.id})` : ''}
-        confirmLabel="Hapus"
-        tone="danger"
-        warningMessage="Barang akan dihapus permanen dari daftar dan permintaan aktifnya dibatalkan."
-        onConfirm={(reason) => {
-          if (!selected) return
-          deleteGoods(selected.id, reason)
-          setDeleteOpen(false)
-          setSelectedId(null)
-        }}
-      />
+      {selectedRow && (
+        <GoodsDetailDrawer
+          row={selectedRow}
+          onClose={() => setSelectedRow(null)}
+          onAction={(action, row) => setActionTarget({ action, row })}
+          suspended={Boolean(actionTarget)}
+        />
+      )}
+
+      {actionTarget && (
+        <AdminReasonModal
+          title={
+            actionTarget.action === 'approve'
+              ? 'Setujui donasi barang?'
+              : 'Tolak donasi barang?'
+          }
+          description={
+            actionTarget.action === 'approve' ? (
+              <>
+                Barang <strong>{actionTarget.row.title}</strong> akan ditayangkan dan dapat
+                diklaim oleh penggalang.
+              </>
+            ) : (
+              <>
+                Barang <strong>{actionTarget.row.title}</strong> akan ditolak dan tidak ditampilkan
+                kepada penggalang.
+              </>
+            )
+          }
+          confirmLabel={
+            actionTarget.action === 'approve' ? 'Setujui barang' : 'Tolak barang'
+          }
+          tone={actionTarget.action === 'approve' ? 'primary' : 'danger'}
+          requireReason={actionTarget.action === 'reject'}
+          reasonLabel="Alasan penolakan"
+          placeholder="Jelaskan alasan penolakan agar donatur mengetahui perbaikannya."
+          onClose={() => setActionTarget(null)}
+          onConfirm={handleConfirmAction}
+        />
+      )}
     </AdminShell>
   )
 }

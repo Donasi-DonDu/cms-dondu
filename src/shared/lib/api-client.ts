@@ -574,3 +574,82 @@ export function apiDelete<T>(
   const { body, ...requestOptions } = options;
   return apiRequest<T>("DELETE", path, body, requestOptions);
 }
+
+async function performFormRequest(
+  method: Extract<ApiMethod, "POST" | "PUT" | "PATCH">,
+  path: string,
+  body: FormData,
+  options: ApiRequestOptions,
+): Promise<PerformResult> {
+  const headers = getDefaultApiHeaders(options.headers);
+
+  if (options.token) {
+    headers.Authorization = `Bearer ${options.token}`;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path), {
+      method,
+      headers,
+      body,
+    });
+  } catch {
+    throw new ApiError(
+      "Tidak bisa terhubung ke server. Periksa koneksi internetmu.",
+      0,
+    );
+  }
+
+  const payload = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const fields = extractPayloadFields(payload);
+    const rawMessage = extractPayloadMessage(payload);
+    const message = normalizeApiMessage(response.status, rawMessage);
+    return { status: response.status, payload: null, error: new ApiError(message, response.status, fields) };
+  }
+
+  return { status: response.status, payload, error: null };
+}
+
+async function submitFormRequest<T>(
+  method: Extract<ApiMethod, "POST" | "PUT" | "PATCH">,
+  path: string,
+  body: FormData,
+  options: ApiRequestOptions,
+): Promise<T> {
+  let result = await performFormRequest(method, path, body, options);
+
+  if (result.error && result.status === 401 && options.token) {
+    const outcome = await lockedAuthRefresh();
+
+    if (outcome.ok) {
+      result = await performFormRequest(method, path, body, { ...options, token: outcome.token });
+    } else if (outcome.sessionExpired) {
+      handleSessionExpired();
+    }
+  }
+
+  if (result.error) {
+    throw result.error;
+  }
+
+  return result.payload as T;
+}
+
+export function apiPutForm<T>(
+  path: string,
+  body: FormData,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  return submitFormRequest<T>("PUT", path, body, options);
+}
+
+export function apiPostForm<T>(
+  path: string,
+  body: FormData,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  return submitFormRequest<T>("POST", path, body, options);
+}

@@ -1,409 +1,595 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { CheckCircle2, Circle, Eye, RefreshCw, XCircle } from 'lucide-react'
 
-import { ActionReasonModal } from '@/features/admin/components/ActionReasonModal'
+import {
+  fetchVerificationKtpBlob,
+  getAdminVerificationDetail,
+  listAdminVerifications,
+  verifyFundraiserApplication,
+  type AdminVerificationRow,
+} from '@/features/admin/api/adminVerificationApi'
 import { AdminShell } from '@/features/admin/components/AdminShell'
-import { AdminTableCard } from '@/features/admin/components/AdminTableCard'
-import { DataStateBoundary } from '@/features/admin/components/DataStateBoundary'
-import { FilterBar, FilterSearch, FilterSelect } from '@/features/admin/components/FilterBar'
-import { PageHeader } from '@/features/admin/components/PageHeader'
-import { SlideOverDrawer } from '@/features/admin/components/SlideOverDrawer'
-import { StatCard } from '@/features/admin/components/StatCard'
-import { StatusBadge } from '@/features/admin/components/StatusBadge'
-import { UnderlineTabs } from '@/features/admin/components/UnderlineTabs'
+import {
+  AdminDetailGrid,
+  AdminDetailItem,
+  AdminDetailSection,
+  AdminDetailSkeleton,
+  AdminInfoNotice,
+  AdminListFooter,
+  AdminPageHeader,
+  AdminPanel,
+  AdminSearchInput,
+  AdminSkeletonRows,
+  AdminStatusPill,
+  AdminTableMessage,
+  type StatusTone,
+} from '@/features/admin/components/console/AdminConsole'
+import { AdminFilterMenu } from '@/features/admin/components/console/AdminFilterMenu'
+import { AdminDrawer, AdminReasonModal } from '@/features/admin/components/console/AdminModal'
 import { useAdminSimulation } from '@/features/admin/data/adminSimulationStore'
-import type { FundraiserAppStatus } from '@/features/admin/types/admin'
+import { useAdminQuery } from '@/features/admin/hooks/useAdminQuery'
+import { useDebouncedValue } from '@/features/admin/hooks/useDebouncedValue'
+import { formatDateTime, formatPercent, getInitials } from '@/features/admin/utils/formatters'
+import { formatError } from '@/shared/lib/api-client'
+import '@/features/admin/styles/admin-pages.css'
 
-type AppTab = 'Semua' | FundraiserAppStatus
-type Decision = 'Approved' | 'Rejected' | 'Revision'
+const PER_PAGE = 10
+
+type ReviewStatus = '' | 'pending' | 'revision_needed' | 'approved' | 'rejected'
+type ReviewAction = 'approve' | 'reject' | 'revision'
+
+const STATUS_OPTIONS = [
+  { value: '', label: 'Semua status' },
+  { value: 'pending', label: 'Menunggu' },
+  { value: 'revision_needed', label: 'Perlu revisi' },
+  { value: 'approved', label: 'Disetujui' },
+  { value: 'rejected', label: 'Ditolak' },
+]
+
+function statusMeta(status: string): { label: string; tone: StatusTone } {
+  switch (status) {
+    case 'approved':
+      return { label: 'Disetujui', tone: 'success' }
+    case 'rejected':
+      return { label: 'Ditolak', tone: 'danger' }
+    case 'revision_needed':
+      return { label: 'Perlu revisi', tone: 'info' }
+    case 'pending':
+    case 'pending_verification':
+      return { label: 'Menunggu', tone: 'warning' }
+    default:
+      return { label: status || 'Tidak diketahui', tone: 'neutral' }
+  }
+}
+
+function isActionable(status: string): boolean {
+  return status === 'pending' || status === 'pending_verification' || status === 'revision_needed'
+}
+
+function faceMatchMeta(row: AdminVerificationRow): { label: string; tone: StatusTone; matched: boolean | null } {
+  if (row.faceMatched === null) {
+    return { label: 'Belum diperiksa', tone: 'neutral', matched: null }
+  }
+  const scoreText =
+    row.similarityScore !== null
+      ? ` (${formatPercent(row.similarityScore <= 1 ? row.similarityScore * 100 : row.similarityScore, 1)})`
+      : ''
+  if (row.faceMatched) {
+    return { label: `Cocok${scoreText}`, tone: 'success', matched: true }
+  }
+  return { label: `Tidak cocok${scoreText}`, tone: 'danger', matched: false }
+}
+
+function FaceMatchCell({ row }: { row: AdminVerificationRow }) {
+  const meta = faceMatchMeta(row)
+  return (
+    <span className={`admu-verification admu-verification--${meta.matched === true ? 'verified' : meta.matched === false ? 'rejected' : 'not_applicable'}`}>
+      {meta.matched === true && <CheckCircle2 size={14} strokeWidth={2} aria-hidden="true" />}
+      {meta.matched === false && <XCircle size={14} strokeWidth={2} aria-hidden="true" />}
+      {meta.matched === null && <Circle size={14} strokeWidth={2} aria-hidden="true" />}
+      {meta.label}
+    </span>
+  )
+}
+
+function boolLabel(value: boolean | null): string {
+  if (value === null) return 'Belum diperiksa'
+  return value ? 'Terdeteksi' : 'Tidak terdeteksi'
+}
+
+function VerificationDetailDrawer({
+  row,
+  onClose,
+  onAction,
+  suspended,
+}: {
+  row: AdminVerificationRow
+  onClose: () => void
+  onAction: (action: ReviewAction, row: AdminVerificationRow) => void
+  suspended: boolean
+}) {
+  const { data: detail, status, error, reload } = useAdminQuery(
+    `verification-detail:${row.id}`,
+    () => getAdminVerificationDetail(row.id),
+  )
+  const [ktpState, setKtpState] = useState<{
+    status: 'loading' | 'ready' | 'error'
+    url: string | null
+    error: string
+  }>({ status: 'loading', url: null, error: '' })
+  const [ktpRetry, setKtpRetry] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    let objectUrl: string | null = null
+    setKtpState({ status: 'loading', url: null, error: '' })
+
+    fetchVerificationKtpBlob(row.id).then(
+      (blob) => {
+        if (!active) return
+        objectUrl = URL.createObjectURL(blob)
+        setKtpState({ status: 'ready', url: objectUrl, error: '' })
+      },
+      (ktpError: unknown) => {
+        if (!active) return
+        setKtpState({ status: 'error', url: null, error: formatError(ktpError) })
+      },
+    )
+
+    return () => {
+      active = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [row.id, ktpRetry])
+
+  const statusInfo = statusMeta(detail?.status ?? row.status)
+  const actionable = isActionable(detail?.status ?? row.status)
+
+  return (
+    <AdminDrawer
+      title={detail?.fullName ?? row.applicantName}
+      eyebrow="Verifikasi penggalang"
+      meta={`${detail?.applicationNumber ?? row.applicationNumber} · ${detail?.email ?? row.email}`}
+      badges={<AdminStatusPill tone={statusInfo.tone}>{statusInfo.label}</AdminStatusPill>}
+      onClose={onClose}
+      suspended={suspended}
+      wide
+      footer={
+        actionable ? (
+          <div className="admu-drawer__actions">
+            <button
+              type="button"
+              className="admu-btn admu-btn--danger"
+              onClick={() => onAction('reject', row)}
+            >
+              Tolak
+            </button>
+            <button
+              type="button"
+              className="admu-btn admu-btn--quiet"
+              onClick={() => onAction('revision', row)}
+            >
+              Minta revisi
+            </button>
+            <button
+              type="button"
+              className="admu-btn admu-btn--primary"
+              onClick={() => onAction('approve', row)}
+            >
+              Setujui
+            </button>
+          </div>
+        ) : (
+          <p className="admu-drawer__note">Pengajuan ini sudah selesai ditinjau.</p>
+        )
+      }
+    >
+      {status === 'loading' && <AdminDetailSkeleton />}
+
+      {status === 'error' && (
+        <div className="admu-state" role="alert">
+          <h3 className="admu-state__title">Detail pengajuan belum bisa dimuat</h3>
+          <p className="admu-state__text">{error}</p>
+          <button type="button" className="admu-btn admu-btn--quiet" onClick={reload}>
+            <RefreshCw size={15} strokeWidth={1.9} aria-hidden="true" />
+            Coba lagi
+          </button>
+        </div>
+      )}
+
+      {status === 'success' && detail && (
+        <>
+          <AdminDetailSection title="Dokumen KTP">
+            <div className="admu-ktp-frame">
+              {ktpState.status === 'loading' && (
+                <span className="admu-cell-sub" role="status">
+                  Memuat dokumen KTP...
+                </span>
+              )}
+              {ktpState.status === 'error' && (
+                <div className="admu-state admu-state--compact">
+                  <p className="admu-state__text">{ktpState.error}</p>
+                  <button
+                    type="button"
+                    className="admu-btn admu-btn--quiet admu-btn--sm"
+                    onClick={() => setKtpRetry((value) => value + 1)}
+                  >
+                    Muat ulang KTP
+                  </button>
+                </div>
+              )}
+              {ktpState.status === 'ready' && ktpState.url && (
+                <img src={ktpState.url} alt={`Dokumen KTP ${detail.fullName}`} />
+              )}
+            </div>
+            {ktpState.status === 'ready' && ktpState.url && (
+              <a
+                href={ktpState.url}
+                target="_blank"
+                rel="noreferrer"
+                className="admu-text-btn"
+              >
+                Buka dokumen di tab baru
+              </a>
+            )}
+          </AdminDetailSection>
+
+          <AdminDetailSection title="Data pemohon">
+            <AdminDetailGrid>
+              <AdminDetailItem label="Nama lengkap">{detail.fullName}</AdminDetailItem>
+              <AdminDetailItem label="NIK">{detail.nik}</AdminDetailItem>
+              <AdminDetailItem label="Email">{detail.email}</AdminDetailItem>
+              <AdminDetailItem label="Nomor telepon">{detail.phone ?? '-'}</AdminDetailItem>
+              <AdminDetailItem label="Tempat lahir">{detail.birthPlace ?? '-'}</AdminDetailItem>
+              <AdminDetailItem label="Tanggal lahir">{detail.birthDate ?? '-'}</AdminDetailItem>
+              <AdminDetailItem label="Jenis kelamin">{detail.gender ?? '-'}</AdminDetailItem>
+              <AdminDetailItem label="Alamat KTP">{detail.address ?? '-'}</AdminDetailItem>
+            </AdminDetailGrid>
+          </AdminDetailSection>
+
+          <AdminDetailSection title="Rekening pencairan">
+            <AdminDetailGrid>
+              <AdminDetailItem label="Nama bank">{detail.bankName ?? '-'}</AdminDetailItem>
+              <AdminDetailItem label="Nomor rekening">
+                {detail.bankAccountNumber ?? '-'}
+              </AdminDetailItem>
+              <AdminDetailItem label="Nama pemilik rekening">
+                {detail.bankAccountHolder ?? '-'}
+              </AdminDetailItem>
+              <AdminDetailItem label="Diajukan pada">
+                {formatDateTime(detail.submittedAt)}
+              </AdminDetailItem>
+            </AdminDetailGrid>
+          </AdminDetailSection>
+
+          <AdminDetailSection title="Hasil pemeriksaan KYC">
+            <AdminDetailGrid columns={3}>
+              <AdminDetailItem label="Kecocokan wajah">
+                {detail.faceMatched === null
+                  ? 'Belum diperiksa'
+                  : detail.faceMatched
+                    ? 'Cocok'
+                    : 'Tidak cocok'}
+              </AdminDetailItem>
+              <AdminDetailItem label="Skor kemiripan">
+                {detail.similarityScore === null
+                  ? '-'
+                  : formatPercent(
+                      detail.similarityScore <= 1
+                        ? detail.similarityScore * 100
+                        : detail.similarityScore,
+                      1,
+                    )}
+              </AdminDetailItem>
+              <AdminDetailItem label="Wajah di KTP">
+                {boolLabel(detail.faceDetectedKtp)}
+              </AdminDetailItem>
+              <AdminDetailItem label="Wajah di selfie">
+                {boolLabel(detail.faceDetectedSelfie)}
+              </AdminDetailItem>
+            </AdminDetailGrid>
+            {detail.checklist.length > 0 && (
+              <ul className="admu-checklist">
+                {detail.checklist.map((item) => (
+                  <li
+                    key={item.key}
+                    className={`admu-checklist__item ${item.done ? 'admu-checklist__item--done' : 'admu-checklist__item--todo'}`}
+                  >
+                    {item.done ? (
+                      <CheckCircle2 size={15} strokeWidth={2} aria-hidden="true" />
+                    ) : (
+                      <Circle size={15} strokeWidth={2} aria-hidden="true" />
+                    )}
+                    {item.label}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {detail.kycNotes && (
+              <p className="admu-text-block">Catatan KYC: {detail.kycNotes}</p>
+            )}
+          </AdminDetailSection>
+
+          {(detail.adminNotes || detail.rejectionReason) && (
+            <AdminDetailSection title="Catatan admin">
+              {detail.adminNotes && <p className="admu-text-block">{detail.adminNotes}</p>}
+              {detail.rejectionReason && (
+                <AdminInfoNotice tone="warning">
+                  Alasan penolakan: {detail.rejectionReason}
+                </AdminInfoNotice>
+              )}
+            </AdminDetailSection>
+          )}
+        </>
+      )}
+    </AdminDrawer>
+  )
+}
 
 export default function AdminFundraiserVerificationPage() {
-  const { fundraiserApps, users, decideFundraiserApp, viewStateOverride, setViewStateOverride } =
-    useAdminSimulation()
-
+  const { pushToast } = useAdminSimulation()
+  const [statusFilter, setStatusFilter] = useState<ReviewStatus>('')
   const [search, setSearch] = useState('')
-  const [tab, setTab] = useState<AppTab>('Pending')
-  const [orgFilter, setOrgFilter] = useState('Semua')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [detailTab, setDetailTab] = useState<'identitas' | 'rekening' | 'riwayat'>('identitas')
-  const [decision, setDecision] = useState<Decision | null>(null)
+  const [page, setPage] = useState(1)
+  const [selectedRow, setSelectedRow] = useState<AdminVerificationRow | null>(null)
+  const [actionTarget, setActionTarget] = useState<{
+    action: ReviewAction
+    row: AdminVerificationRow
+  } | null>(null)
 
-  const counts = useMemo(
-    () => ({
-      Semua: fundraiserApps.length,
-      Pending: fundraiserApps.filter((a) => a.status === 'Pending').length,
-      Approved: fundraiserApps.filter((a) => a.status === 'Approved').length,
-      Rejected: fundraiserApps.filter((a) => a.status === 'Rejected').length,
-    }),
-    [fundraiserApps],
+  const debouncedSearch = useDebouncedValue(search.trim(), 350)
+
+  const { data, status, error, reload, isLoading } = useAdminQuery(
+    `admin-verification:${statusFilter}:${page}:${debouncedSearch}`,
+    () =>
+      listAdminVerifications({
+        status: statusFilter || undefined,
+        search: debouncedSearch || undefined,
+        page,
+        perPage: PER_PAGE,
+      }),
   )
 
-  const orgOptions = useMemo(() => {
-    const unique = Array.from(new Set(fundraiserApps.map((a) => a.organizationType)))
-    return [{ value: 'Semua', label: 'Semua Tipe Pengajuan' }, ...unique.map((o) => ({ value: o, label: o }))]
-  }, [fundraiserApps])
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return fundraiserApps.filter((app) => {
-      if (tab !== 'Semua' && app.status !== tab) return false
-      if (orgFilter !== 'Semua' && app.organizationType !== orgFilter) return false
-      if (
-        q &&
-        !app.applicantName.toLowerCase().includes(q) &&
-        !app.email.toLowerCase().includes(q) &&
-        !app.id.toLowerCase().includes(q)
-      )
-        return false
-      return true
-    })
-  }, [fundraiserApps, search, tab, orgFilter])
-
-  const selected = fundraiserApps.find((a) => a.id === selectedId) ?? null
-  const selectedUser = selected ? users.find((u) => u.id === selected.userId) ?? null : null
+  const rows = data?.items ?? []
+  const pagination = data?.pagination ?? null
+  const isInitialLoading = status === 'loading' && !data
+  const hasSearch = Boolean(search.trim())
+  const hasAnyFilter = Boolean(statusFilter || hasSearch)
 
   const resetFilters = () => {
     setSearch('')
-    setOrgFilter('Semua')
-    setViewStateOverride('normal')
+    setStatusFilter('')
+    setPage(1)
   }
 
-  const effectiveState =
-    viewStateOverride !== 'normal' ? viewStateOverride : filtered.length === 0 ? 'empty' : 'normal'
+  const actionCopy: Record<
+    ReviewAction,
+    {
+      title: string
+      confirmLabel: string
+      reasonLabel: string
+      placeholder: string
+      tone: 'primary' | 'danger'
+      description: string
+    }
+  > = {
+    approve: {
+      title: 'Setujui pengajuan penggalang?',
+      confirmLabel: 'Setujui pengajuan',
+      reasonLabel: 'Catatan admin',
+      placeholder: 'Opsional. Tambahkan catatan internal bila diperlukan.',
+      tone: 'primary',
+      description:
+        'Penggalang akan mendapatkan akses untuk membuat dan mengelola kampanye di DonDu setelah disetujui.',
+    },
+    reject: {
+      title: 'Tolak pengajuan penggalang?',
+      confirmLabel: 'Tolak pengajuan',
+      reasonLabel: 'Alasan penolakan',
+      placeholder: 'Jelaskan alasan penolakan agar penggalang dapat memahaminya.',
+      tone: 'danger',
+      description:
+        'Pengajuan akan ditolak dan penggalang tidak dapat mengajukan ulang tanpa menghubungi admin.',
+    },
+    revision: {
+      title: 'Minta revisi pengajuan?',
+      confirmLabel: 'Kirim permintaan revisi',
+      reasonLabel: 'Catatan revisi',
+      placeholder: 'Sebutkan data atau dokumen yang perlu diperbaiki penggalang.',
+      tone: 'primary',
+      description:
+        'Penggalang akan menerima status perlu revisi beserta catatan yang Anda tuliskan.',
+    },
+  }
+
+  const handleConfirmAction = async (reason: string) => {
+    if (!actionTarget) return
+    await verifyFundraiserApplication(actionTarget.row.id, actionTarget.action, reason)
+    const successMessage =
+      actionTarget.action === 'approve'
+        ? 'Pengajuan penggalang berhasil disetujui.'
+        : actionTarget.action === 'reject'
+          ? 'Pengajuan penggalang berhasil ditolak.'
+          : 'Permintaan revisi berhasil dikirim.'
+    pushToast('success', successMessage)
+    setSelectedRow(null)
+    reload()
+  }
 
   return (
-    <AdminShell title="Verifikasi Penggalang Dana">
-      <PageHeader
-        title="Verifikasi Penggalang Dana"
-        description="Periksa identitas KTP, hasil verifikasi wajah, nomor rekening, dan persetujuan aturan DonDu sebelum pengajuan penggalang disetujui, direvisi, atau ditolak."
-      />
-
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          label="Total Pengajuan"
-          value={String(fundraiserApps.length)}
-          hint="Seluruh penggalang terdaftar"
+    <AdminShell title="Verifikasi Penggalang" showDataNotice={false}>
+      <div className="admu">
+        <AdminPageHeader
+          title="Verifikasi Penggalang"
+          description="Tinjau pengajuan penggalang dana, periksa KTP dan rekening, lalu putuskan hasil verifikasinya."
         />
-        <StatCard
-          label="Menunggu Verifikasi"
-          value={String(counts.Pending)}
-          hint="Perlu pemeriksaan Admin"
-          accent={counts.Pending > 0}
-        />
-        <StatCard label="Disetujui" value={String(counts.Approved)} hint="Berhak membuat campaign" />
-        <StatCard label="Ditolak" value={String(counts.Rejected)} hint="Dapat mengajukan ulang" />
-      </div>
 
-      <DataStateBoundary
-        state={effectiveState}
-        loadingLabel="Memuat daftar pengajuan penggalang..."
-        emptyTitle="Tidak ada pengajuan yang cocok"
-        emptyDescription="Ubah kata kunci, pilih tab status lain, atau atur ulang filter tipe pengajuan."
-        onEmptyAction={resetFilters}
-        onRetry={() => setViewStateOverride('normal')}
-      >
-        <div className="space-y-4">
-          <UnderlineTabs
-            ariaLabel="Filter status pengajuan penggalang"
-            value={tab}
-            onChange={setTab}
-            items={[
-              { id: 'Pending', label: 'Menunggu', count: counts.Pending },
-              { id: 'Approved', label: 'Disetujui', count: counts.Approved },
-              { id: 'Rejected', label: 'Ditolak', count: counts.Rejected },
-              { id: 'Semua', label: 'Semua', count: counts.Semua },
-            ]}
-          />
-
-          <FilterBar
-            onReset={resetFilters}
-            meta={
-              <span className="text-[12.5px] text-[#616161]">{filtered.length} pengajuan</span>
-            }
-          >
-            <FilterSearch
-              label="Cari pengajuan penggalang"
+        <AdminPanel busy={isLoading} progress={status === 'loading' && Boolean(data)}>
+          <div className="admu-toolbar">
+            <AdminSearchInput
               value={search}
-              onChange={setSearch}
-              placeholder="Cari nama, email, atau ID..."
+              onChange={(value) => {
+                setSearch(value)
+                setPage(1)
+              }}
+              placeholder="Cari nama, email, atau nomor pengajuan"
+              label="Cari pengajuan verifikasi penggalang"
             />
-            <FilterSelect
-              label="Filter tipe pengajuan"
-              value={orgFilter}
-              onChange={setOrgFilter}
-              options={orgOptions}
+            <AdminFilterMenu
+              panelLabel="Filter status verifikasi penggalang"
+              fields={[
+                {
+                  id: 'status',
+                  label: 'Status verifikasi',
+                  value: statusFilter,
+                  options: STATUS_OPTIONS,
+                  onChange: (value) => {
+                    setStatusFilter(value as ReviewStatus)
+                    setPage(1)
+                  },
+                },
+              ]}
             />
-          </FilterBar>
+          </div>
 
-          <AdminTableCard footerText={`Menampilkan ${filtered.length} pengajuan penggalang`}>
-            <table className="admin-table admin-table--clickable min-w-[940px]">
+          <div className="admu-table-wrap">
+            <table className="admu-table admu-table--fluid">
+              <caption className="sr-only">Daftar pengajuan verifikasi penggalang</caption>
               <thead>
                 <tr>
                   <th scope="col">Pemohon</th>
-                  <th scope="col">Identitas KTP</th>
-                  <th scope="col">Rekening</th>
-                  <th scope="col">Tipe Pengajuan</th>
-                  <th scope="col">Diajukan</th>
+                  <th scope="col">NIK</th>
+                  <th scope="col">Kecocokan wajah</th>
+                  <th scope="col">Tanggal pengajuan</th>
                   <th scope="col">Status</th>
-                  <th scope="col" className="text-right">
+                  <th scope="col" className="admu-col-actions">
                     Aksi
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((app) => (
-                  <tr
-                    key={app.id}
-                    tabIndex={0}
-                    onClick={() => {
-                      setSelectedId(app.id)
-                      setDetailTab('identitas')
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        setSelectedId(app.id)
-                        setDetailTab('identitas')
-                      }
-                    }}
-                  >
-                    <td>
-                      <p className="font-medium">{app.applicantName}</p>
-                      <p className="admin-table__sub truncate">
-                        {app.id} · {app.email}
-                      </p>
-                    </td>
-                    <td className="admin-table__sub">{app.ktpLabel}</td>
-                    <td className="admin-table__sub">
-                      {app.bankName} · {app.bankAccountMasked}
-                    </td>
-                    <td className="text-[#616161]">{app.organizationType}</td>
-                    <td className="admin-tabular text-[13px] text-[#616161]">
-                      {app.submittedAt}
-                    </td>
-                    <td>
-                      <StatusBadge status={app.status} />
-                    </td>
-                    <td onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1.5">
+                {isInitialLoading && <AdminSkeletonRows columns={6} />}
+
+                {status === 'error' && (
+                  <AdminTableMessage
+                    colSpan={6}
+                    tone="error"
+                    title="Pengajuan verifikasi belum bisa dimuat"
+                    text={error}
+                    onRetry={reload}
+                  />
+                )}
+
+                {status === 'success' && rows.length === 0 && (
+                  <AdminTableMessage
+                    colSpan={6}
+                    title={
+                      hasSearch
+                        ? 'Tidak ada pengajuan yang cocok'
+                        : statusFilter === 'pending'
+                          ? 'Tidak ada pengajuan yang menunggu'
+                          : 'Tidak ada pengajuan pada filter ini'
+                    }
+                    text={
+                      hasSearch
+                        ? 'Coba kata kunci lain atau ubah filter status verifikasi.'
+                        : 'Pengajuan penggalang baru akan tampil di sini setelah dikirim oleh pengguna.'
+                    }
+                    action={
+                      hasAnyFilter ? (
                         <button
                           type="button"
-                          className="admin-btn admin-btn--sm admin-btn--quiet"
-                          onClick={() => {
-                            setSelectedId(app.id)
-                            setDetailTab('identitas')
-                          }}
+                          className="admu-btn admu-btn--quiet"
+                          onClick={resetFilters}
                         >
-                          Detail
+                          Atur ulang filter
                         </button>
-                        {app.status === 'Pending' && (
+                      ) : undefined
+                    }
+                  />
+                )}
+
+                {status === 'success' &&
+                  rows.map((row) => {
+                    const meta = statusMeta(row.status)
+                    return (
+                      <tr key={row.id}>
+                        <td className="admu-cell">
+                          <div className="admu-user">
+                            <span className="admu-avatar" aria-hidden="true">
+                              {getInitials(row.applicantName)}
+                            </span>
+                            <div className="admu-user__text">
+                              <p className="admu-cell-title">{row.applicantName}</p>
+                              <p className="admu-cell-sub">{row.email}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="admu-cell admu-nowrap admu-tabular">{row.nikMasked}</td>
+                        <td className="admu-cell">
+                          <FaceMatchCell row={row} />
+                        </td>
+                        <td className="admu-cell admu-nowrap">
+                          {formatDateTime(row.submittedAt)}
+                        </td>
+                        <td className="admu-cell">
+                          <AdminStatusPill tone={meta.tone}>{meta.label}</AdminStatusPill>
+                        </td>
+                        <td className="admu-cell admu-col-actions">
                           <button
                             type="button"
-                            className="admin-btn admin-btn--sm admin-btn--primary"
-                            onClick={() => setDecision('Approved')}
+                            className="admu-btn admu-btn--quiet admu-btn--sm"
+                            onClick={() => setSelectedRow(row)}
                           >
-                            Setujui
+                            <Eye size={14} strokeWidth={1.9} aria-hidden="true" />
+                            Tinjau
                           </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                        </td>
+                      </tr>
+                    )
+                  })}
               </tbody>
             </table>
-          </AdminTableCard>
-        </div>
-      </DataStateBoundary>
-
-      <SlideOverDrawer
-        isOpen={Boolean(selected)}
-        onClose={() => setSelectedId(null)}
-        title={selected?.applicantName ?? ''}
-        subtitle={selected ? `${selected.id} · Diajukan ${selected.submittedAt}` : ''}
-        status={selected?.status}
-        footer={
-          selected && (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {selected.status === 'Pending' ? (
-                <>
-                  <button
-                    type="button"
-                    className="admin-btn admin-btn--sm admin-btn--danger-quiet"
-                    onClick={() => setDecision('Rejected')}
-                  >
-                    Tolak
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-btn admin-btn--sm admin-btn--secondary"
-                    onClick={() => setDecision('Revision')}
-                  >
-                    Minta Revisi
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-btn admin-btn--sm admin-btn--primary"
-                    onClick={() => setDecision('Approved')}
-                  >
-                    Setujui
-                  </button>
-                </>
-              ) : (
-                <p className="text-[12.5px] text-[#616161]">
-                  Keputusan terakhir: {selected.status}. Ajukan ulang lewat penggalang untuk
-                  membuka kembali pemeriksaan.
-                </p>
-              )}
-            </div>
-          )
-        }
-      >
-        {selected && (
-          <div className="space-y-5">
-            <UnderlineTabs
-              ariaLabel="Bagian pemeriksaan penggalang"
-              value={detailTab}
-              onChange={setDetailTab}
-              items={[
-                { id: 'identitas', label: 'Identitas' },
-                { id: 'rekening', label: 'Rekening' },
-                { id: 'riwayat', label: 'Riwayat', count: selected.statusHistory.length },
-              ]}
-            />
-
-            {detailTab === 'identitas' && (
-              <dl className="admin-panel grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
-                <div>
-                  <dt className="admin-eyebrow">Nama Lengkap</dt>
-                  <dd className="mt-1 text-[14px] font-medium text-black">
-                    {selected.applicantName}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="admin-eyebrow">Email</dt>
-                  <dd className="mt-1 text-[14px] font-medium text-black">{selected.email}</dd>
-                </div>
-                <div>
-                  <dt className="admin-eyebrow">NIK</dt>
-                  <dd className="admin-tabular mt-1 text-[14px] font-medium text-black">
-                    {selected.nikMasked}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="admin-eyebrow">Tipe Pengajuan</dt>
-                  <dd className="mt-1 text-[14px] font-medium text-black">
-                    {selected.organizationType}
-                  </dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="admin-eyebrow">Berkas KTP</dt>
-                  <dd className="mt-1 text-[14px] font-medium text-black">
-                    {selected.ktpLabel}
-                  </dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="admin-eyebrow">Verifikasi Wajah</dt>
-                  <dd className="mt-1 text-[14px] font-medium text-black">
-                    {selected.faceCheckLabel}
-                  </dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="admin-eyebrow">Persetujuan Aturan</dt>
-                  <dd className="mt-1 text-[14px] font-medium text-black">
-                    {selected.agreedTerms
-                      ? 'Menyetujui aturan penggalangan dana DonDu'
-                      : 'Belum menyetujui aturan DonDu'}
-                  </dd>
-                </div>
-              </dl>
-            )}
-
-            {detailTab === 'rekening' && (
-              <dl className="admin-panel grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
-                <div>
-                  <dt className="admin-eyebrow">Nama Bank</dt>
-                  <dd className="mt-1 text-[14px] font-medium text-black">{selected.bankName}</dd>
-                </div>
-                <div>
-                  <dt className="admin-eyebrow">Nomor Rekening</dt>
-                  <dd className="admin-tabular mt-1 text-[14px] font-medium text-black">
-                    {selected.bankAccountMasked}
-                  </dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="admin-eyebrow">Atas Nama</dt>
-                  <dd className="mt-1 text-[14px] font-medium text-black">
-                    {selected.accountHolder}
-                  </dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="admin-eyebrow">Catatan Admin</dt>
-                  <dd className="mt-1 text-[13.5px] text-[#616161]">
-                    {selected.adminNote || 'Belum ada catatan keputusan.'}
-                  </dd>
-                </div>
-              </dl>
-            )}
-
-            {detailTab === 'riwayat' && (
-              <>
-                {selectedUser && (
-                  <div className="admin-panel px-4 py-3">
-                    <p className="admin-eyebrow">Akun Terkait</p>
-                    <p className="mt-1 text-[13.5px] text-black">
-                      {selectedUser.name} · {selectedUser.city} · terdaftar{' '}
-                      {selectedUser.registeredAt}
-                    </p>
-                  </div>
-                )}
-                <ol className="space-y-3">
-                  {selected.statusHistory.map((entry, index) => (
-                    <li key={`${entry.status}-${index}`} className="admin-panel px-4 py-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <StatusBadge status={entry.status} />
-                        <span className="admin-tabular text-[12px] text-[#616161]">
-                          {entry.timestamp}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-[13px] text-black">{entry.note}</p>
-                      {entry.by && (
-                        <p className="mt-0.5 text-[12px] text-[#616161]">Oleh: {entry.by}</p>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              </>
-            )}
           </div>
-        )}
-      </SlideOverDrawer>
 
-      <ActionReasonModal
-        isOpen={Boolean(selected && decision)}
-        onClose={() => setDecision(null)}
-        title={
-          decision === 'Approved'
-            ? 'Setujui Pengajuan Penggalang'
-            : decision === 'Revision'
-              ? 'Minta Revisi Pengajuan'
-              : 'Tolak Pengajuan Penggalang'
-        }
-        description={selected ? `${selected.applicantName} (${selected.id})` : ''}
-        confirmLabel={
-          decision === 'Approved' ? 'Setujui' : decision === 'Revision' ? 'Kirim Revisi' : 'Tolak'
-        }
-        tone={decision === 'Approved' ? 'primary' : decision === 'Revision' ? 'warning' : 'danger'}
-        reasonLabel="Catatan keputusan"
-        reasonPlaceholder="Tuliskan hasil pemeriksaan KTP, wajah, atau rekening..."
-        warningMessage={
-          decision === 'Approved'
-            ? 'Akun akan langsung berstatus penggalang dan dapat membuat campaign.'
-            : undefined
-        }
-        onConfirm={(note) => {
-          if (!selected || !decision) return
-          decideFundraiserApp(selected.id, decision, note)
-          setDecision(null)
-        }}
-      />
+          <AdminListFooter
+            pagination={pagination}
+            itemCount={rows.length}
+            itemLabel="pengajuan"
+            loading={isInitialLoading}
+            onPageChange={setPage}
+            paginationLabel="Paginasi verifikasi penggalang"
+          />
+        </AdminPanel>
+      </div>
+
+      {selectedRow && (
+        <VerificationDetailDrawer
+          row={selectedRow}
+          onClose={() => setSelectedRow(null)}
+          onAction={(action, row) => setActionTarget({ action, row })}
+          suspended={Boolean(actionTarget)}
+        />
+      )}
+
+      {actionTarget && (
+        <AdminReasonModal
+          title={actionCopy[actionTarget.action].title}
+          description={
+            <>
+              {actionCopy[actionTarget.action].description} Pengajuan atas nama{' '}
+              <strong>{actionTarget.row.applicantName}</strong>.
+            </>
+          }
+          confirmLabel={actionCopy[actionTarget.action].confirmLabel}
+          tone={actionCopy[actionTarget.action].tone}
+          requireReason={actionTarget.action !== 'approve'}
+          reasonLabel={actionCopy[actionTarget.action].reasonLabel}
+          placeholder={actionCopy[actionTarget.action].placeholder}
+          onClose={() => setActionTarget(null)}
+          onConfirm={handleConfirmAction}
+        />
+      )}
     </AdminShell>
   )
 }

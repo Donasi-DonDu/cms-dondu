@@ -5,7 +5,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import {
   ArrowLeftRight,
@@ -45,7 +45,6 @@ interface NavItemConfig {
   to?: string
   icon: LucideIcon
   end?: boolean
-  isActive?: (pathname: string, search: string) => boolean
   onClick?: () => void
 }
 
@@ -65,14 +64,15 @@ export function AdminShell({
   title,
   actions,
   children,
+  showDataNotice = true,
 }: {
   title: string
   subtitle?: string
   actions?: ReactNode
   children: ReactNode
+  showDataNotice?: boolean
 }) {
   const navigate = useNavigate()
-  const location = useLocation()
   const {
     notifications,
     markNotificationRead,
@@ -82,7 +82,6 @@ export function AdminShell({
     setViewStateOverride,
     toasts,
     dismissToast,
-    pushToast,
   } = useAdminSimulation()
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
@@ -120,42 +119,23 @@ export function AdminShell({
       {
         title: 'Keuangan & Transparansi',
         items: [
-          {
-            label: 'Donasi Uang',
-            to: '/admin/donasi-uang',
-            icon: Wallet,
-            isActive: (pathname, search) =>
-              pathname === '/admin/donasi-uang' && !search.includes('tab=riwayat'),
-          },
+          { label: 'Donasi Uang', to: '/admin/donasi-uang', icon: Wallet },
           { label: 'Pencairan Dana', to: '/admin/pencairan-dana', icon: ArrowLeftRight },
           { label: 'Monitoring & Transparansi', to: '/admin/transparansi', icon: TrendingUp },
-          {
-            label: 'Riwayat Pembayaran',
-            to: '/admin/donasi-uang?tab=riwayat',
-            icon: Clock,
-            isActive: (pathname, search) =>
-              pathname === '/admin/donasi-uang' && search.includes('tab=riwayat'),
-          },
+          { label: 'Riwayat Pembayaran', to: '/admin/riwayat-pembayaran', icon: Clock },
         ],
       },
       {
         title: 'Pengelolaan Platform',
         items: [
           { label: 'Master Data & Kategori', to: '/admin/barang/kategori', icon: Tag },
-          {
-            label: 'FAQ',
-            icon: MessageSquareText,
-            onClick: () => {
-              setMobileNavOpen(false)
-              pushToast('info', 'Halaman FAQ belum tersedia pada simulasi MVP ini.')
-            },
-          },
+          { label: 'FAQ', to: '/admin/faq', icon: MessageSquareText },
           { label: 'Notifikasi', to: '/admin/notifikasi', icon: Bell },
           { label: 'Pengaturan', to: '/admin/pengaturan', icon: Settings },
         ],
       },
     ],
-    [pushToast],
+    [],
   )
 
   useEffect(() => {
@@ -326,7 +306,7 @@ export function AdminShell({
 
   const renderNavContent = (isMobileSheet = false) => (
     <div className="admin-sidebar flex h-full flex-col">
-      <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-white/10 px-5">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-5">
         <Link
           to="/admin"
           aria-label="Beranda Admin DonDu"
@@ -376,28 +356,6 @@ export function AdminShell({
                         />
                         <span className="truncate">{item.label}</span>
                       </button>
-                    </li>
-                  )
-                }
-
-                if (item.isActive) {
-                  const active = item.isActive(location.pathname, location.search)
-                  return (
-                    <li key={item.label}>
-                      <Link
-                        to={item.to}
-                        onClick={() => setMobileNavOpen(false)}
-                        aria-current={active ? 'page' : undefined}
-                        className={`admin-nav-item ${active ? 'admin-nav-item--active' : ''}`}
-                      >
-                        <item.icon
-                          size={18}
-                          strokeWidth={active ? 2 : 1.75}
-                          aria-hidden="true"
-                          className="shrink-0"
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </Link>
                     </li>
                   )
                 }
@@ -472,7 +430,7 @@ export function AdminShell({
 
   return (
     <div className="admin-root flex min-h-svh w-full bg-[#F6F8F7] text-[#111827]">
-      <aside className="hidden w-[250px] shrink-0 lg:sticky lg:top-0 lg:block lg:h-svh">
+      <aside className="hidden w-[240px] shrink-0 lg:sticky lg:top-0 lg:block lg:h-svh">
         {renderNavContent()}
       </aside>
 
@@ -499,7 +457,7 @@ export function AdminShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-40 border-b border-[#E6ECE9] bg-white">
-          <div className="mx-auto flex h-[64px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-7">
+          <div className="mx-auto flex h-[64px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-9">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={mobileTriggerRef}
@@ -617,12 +575,14 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-7">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-9 lg:pb-10 lg:pt-7">
           {actions}
           {children}
-          <p className="mt-6 text-[11px] text-[#9CA3AF]">
-            Data simulasi MVP: seluruh angka berasal dari store simulasi, bukan data produksi.
-          </p>
+          {showDataNotice && (
+            <p className="mt-6 text-[11px] text-[#616161]">
+              Data simulasi MVP: seluruh angka berasal dari store simulasi, bukan data produksi.
+            </p>
+          )}
         </main>
       </div>
 
